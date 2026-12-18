@@ -29,7 +29,7 @@ export function useAppSession() {
     [path, fantasies]
   );
 
-  // При первом касании экрана ставим одну метку поверх точки входа (требование Chrome на Android)
+  // При первом касании экрана ставим метку поверх точки входа
   useEffect(() => {
     const armEntry = () => {
       if (!window.history.state?.__inApp) {
@@ -61,7 +61,7 @@ export function useAppSession() {
   // Перехватываем системную кнопку «Назад»
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      // Если вернулись на самую первую запись (точку входа на сайт) — показываем плашку выхода
+      // Вернулись на точку входа — показываем предупреждение; второй «Назад» закроет вкладку
       if (!e.state?.__inApp) {
         setExitConfirmOpen(true);
         return;
@@ -81,17 +81,10 @@ export function useAppSession() {
   }, []);
 
   const handleStayInApp = () => {
-    // Клик по кнопке «Остаться» — это живое действие пользователя, ставим метку заново
     if (!window.history.state?.__inApp) {
       window.history.pushState({ __inApp: true }, '', window.location.href);
     }
     setExitConfirmOpen(false);
-  };
-
-  const confirmExitApp = () => {
-    setExitConfirmOpen(false);
-    // Мы уже стоим на точке входа на сайт, поэтому -1 возвращает прямо в ВК / мессенджер
-    window.history.back();
   };
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
@@ -251,6 +244,6 @@ export function useAppSession() {
     myFantasies, loadFantasies, refreshTotalUnread,
     goTo, handleOpenBookmarkPath, handleFantasyDeleted,
     handleContinueBranch, handleSignOut, handleDeleteAccount,
-    exitConfirmOpen, setExitConfirmOpen: handleStayInApp, confirmExitApp,
+    exitConfirmOpen, handleStayInApp,
   };
 }
