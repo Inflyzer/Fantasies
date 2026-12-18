@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from './Db';
 import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
@@ -20,6 +20,7 @@ export function useAppSession() {
   const [branchPrefix, setBranchPrefix] = useState<string[]>([]);
   const [view, setView] = useState<RouteView>(initialRoute.view);
   const [totalUnread, setTotalUnread] = useState(0);
+  const isPopNavRef = useRef(false);
 
   const displayPath = useMemo(
     () => (fantasies.length > 0 ? resolveDisplayWords(path, fantasies) : path),
@@ -27,19 +28,26 @@ export function useAppSession() {
   );
 
   useEffect(() => {
-    syncRouteToUrl({ view, path: displayPath, chatKey: sharedChatKey });
+    const push = !isPopNavRef.current;
+    isPopNavRef.current = false;
+    syncRouteToUrl({ view, path: displayPath, chatKey: sharedChatKey }, push);
   }, [view, displayPath, sharedChatKey]);
 
   useEffect(() => {
-    const handleHashChange = () => {
+    const handlePopOrHash = () => {
+      isPopNavRef.current = true;
       const next = parseRouteFromLocation();
       setView(next.view);
       setPath(next.path);
       setSharedChatKey(next.chatKey);
       setBranchPrefix([]);
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handlePopOrHash);
+    window.addEventListener('hashchange', handlePopOrHash);
+    return () => {
+      window.removeEventListener('popstate', handlePopOrHash);
+      window.removeEventListener('hashchange', handlePopOrHash);
+    };
   }, []);
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
