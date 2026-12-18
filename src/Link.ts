@@ -64,8 +64,8 @@ export function syncRouteToUrl(state: AppRouteState, push = true) {
 
   const currentUrl = window.location.pathname + window.location.search + window.location.hash;
   if (currentUrl !== nextUrl) {
-    if (push) window.history.pushState(null, '', nextUrl);
-    else window.history.replaceState(null, '', nextUrl);
+    if (push) window.history.pushState({ __appRoute: true }, '', nextUrl);
+    else window.history.replaceState({ __appRoute: true }, '', nextUrl);
   }
 }
 
