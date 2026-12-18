@@ -24,6 +24,7 @@ export function useAppSession() {
 
   const isPopNavRef = useRef(false);
   const guardInstalledRef = useRef(false);
+  const exitingRef = useRef(false);
   const exitOpenRef = useRef(false);
   exitOpenRef.current = exitConfirmOpen;
 
@@ -32,16 +33,16 @@ export function useAppSession() {
     [path, fantasies]
   );
 
-  // Ставим «подушку» в историю при первом касании экрана (иначе Chrome на Android её игнорирует)
+  // Ставим #guard -> #home при первом касании экрана (разные хэши заставляют Chrome на Android сработать)
   useEffect(() => {
     const installGuard = () => {
       if (guardInstalledRef.current) return;
       guardInstalledRef.current = true;
 
-      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-      const currentState = window.history.state;
-      window.history.replaceState({ ...(currentState || {}), __exitGuard: true }, '', currentUrl);
-      window.history.pushState({ ...(currentState || {}), __appRoute: true }, '', currentUrl);
+      const base = window.location.pathname + window.location.search;
+      const currentHash = window.location.hash || '#home';
+      window.history.replaceState({ __exitGuard: true }, '', `${base}#guard`);
+      window.history.pushState({ __appRoute: true }, '', `${base}${currentHash === '#guard' ? '#home' : currentHash}`);
     };
 
     window.addEventListener('pointerdown', installGuard, { once: true, passive: true });
@@ -54,24 +55,27 @@ export function useAppSession() {
   }, []);
 
   useEffect(() => {
+    if (exitingRef.current) return;
     const push = !isPopNavRef.current;
     isPopNavRef.current = false;
 
-    // Если переходим по страницам внутри приложения, «подушка» тоже должна быть установлена
     if (push && !guardInstalledRef.current) {
       guardInstalledRef.current = true;
-      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-      window.history.replaceState({ __exitGuard: true }, '', currentUrl);
+      const base = window.location.pathname + window.location.search;
+      window.history.replaceState({ __exitGuard: true }, '', `${base}#guard`);
     }
 
     syncRouteToUrl({ view, path: displayPath, chatKey: sharedChatKey }, push);
   }, [view, displayPath, sharedChatKey]);
 
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
-      if (e.state && e.state.__exitGuard) {
-        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-        window.history.pushState({ __appRoute: true }, '', currentUrl);
+    const handlePopOrHash = () => {
+      if (exitingRef.current) return;
+
+      // Если браузер откатился на #guard — перехватываем выход и возвращаем #home
+      if (window.location.hash === '#guard') {
+        const base = window.location.pathname + window.location.search;
+        window.history.pushState({ __appRoute: true }, '', `${base}#home`);
 
         if (exitOpenRef.current) {
           setExitConfirmOpen(false);
@@ -93,13 +97,18 @@ export function useAppSession() {
       setBranchPrefix([]);
     };
 
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handlePopOrHash);
+    window.addEventListener('hashchange', handlePopOrHash);
+    return () => {
+      window.removeEventListener('popstate', handlePopOrHash);
+      window.removeEventListener('hashchange', handlePopOrHash);
+    };
   }, []);
 
   const confirmExitApp = () => {
+    exitingRef.current = true;
     setExitConfirmOpen(false);
-    // Уходим на 2 шага назад (мимо активной записи и мимо __exitGuard) прямо туда, откуда открыли ссылку
+    // Уходим на 2 шага назад (мимо #home и #guard) прямо туда, откуда пришли (ВК / мессенджер)
     window.history.go(-2);
   };
 
