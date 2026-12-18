@@ -50,7 +50,7 @@ export function parseRouteFromLocation(): AppRouteState {
   return { view: 'feed', path: [], chatKey: null };
 }
 
-export function syncRouteToUrl(state: AppRouteState) {
+export function syncRouteToUrl(state: AppRouteState, push = true) {
   const base = window.location.pathname + window.location.search;
   let nextUrl = base;
 
@@ -64,7 +64,8 @@ export function syncRouteToUrl(state: AppRouteState) {
 
   const currentUrl = window.location.pathname + window.location.search + window.location.hash;
   if (currentUrl !== nextUrl) {
-    window.history.replaceState(null, '', nextUrl);
+    if (push) window.history.pushState(null, '', nextUrl);
+    else window.history.replaceState(null, '', nextUrl);
   }
 }
 
