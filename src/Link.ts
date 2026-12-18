@@ -25,6 +25,10 @@ export function buildChatShareUrl(path: string[]): string {
 
 export function parseRouteFromLocation(): AppRouteState {
   const rawHash = window.location.hash.replace(/^#/, '');
+  if (!rawHash || rawHash === 'guard' || rawHash === 'home') {
+    return { view: 'feed', path: [], chatKey: null };
+  }
+
   const params = new URLSearchParams(rawHash || window.location.search);
 
   const viewParam = params.get('v') as RouteView | null;
@@ -52,7 +56,7 @@ export function parseRouteFromLocation(): AppRouteState {
 
 export function syncRouteToUrl(state: AppRouteState, push = true) {
   const base = window.location.pathname + window.location.search;
-  let nextUrl = base;
+  let nextUrl = `${base}#home`;
 
   if (state.view !== 'feed') {
     nextUrl = `${base}#v=${encodeURIComponent(state.view)}`;
@@ -63,7 +67,7 @@ export function syncRouteToUrl(state: AppRouteState, push = true) {
   }
 
   const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-  if (currentUrl !== nextUrl) {
+  if (currentUrl !== nextUrl && window.location.hash !== '#guard') {
     if (push) window.history.pushState({ __appRoute: true }, '', nextUrl);
     else window.history.replaceState({ __appRoute: true }, '', nextUrl);
   }
