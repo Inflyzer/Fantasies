@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './Db';
-import { makeChainSignature } from './Clean';
 import FloorBuilder, { type BlockItem } from './Form';
 import MyList from './List';
 
