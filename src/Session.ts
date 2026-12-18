@@ -32,25 +32,43 @@ export function useAppSession() {
     [path, fantasies]
   );
 
-  // Создаём ровно одну «подушку» на входе в приложение
+  // Ставим «подушку» в историю при первом касании экрана (иначе Chrome на Android её игнорирует)
   useEffect(() => {
-    if (guardInstalledRef.current) return;
-    guardInstalledRef.current = true;
+    const installGuard = () => {
+      if (guardInstalledRef.current) return;
+      guardInstalledRef.current = true;
 
-    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-    window.history.replaceState({ __exitGuard: true }, '', currentUrl);
-    window.history.pushState({ __appRoute: true }, '', currentUrl);
+      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+      const currentState = window.history.state;
+      window.history.replaceState({ ...(currentState || {}), __exitGuard: true }, '', currentUrl);
+      window.history.pushState({ ...(currentState || {}), __appRoute: true }, '', currentUrl);
+    };
+
+    window.addEventListener('pointerdown', installGuard, { once: true, passive: true });
+    window.addEventListener('keydown', installGuard, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', installGuard);
+      window.removeEventListener('keydown', installGuard);
+    };
   }, []);
 
   useEffect(() => {
     const push = !isPopNavRef.current;
     isPopNavRef.current = false;
+
+    // Если переходим по страницам внутри приложения, «подушка» тоже должна быть установлена
+    if (push && !guardInstalledRef.current) {
+      guardInstalledRef.current = true;
+      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+      window.history.replaceState({ __exitGuard: true }, '', currentUrl);
+    }
+
     syncRouteToUrl({ view, path: displayPath, chatKey: sharedChatKey }, push);
   }, [view, displayPath, sharedChatKey]);
 
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
-      // Дошли до нижнего края приложения — перехватываем выход
       if (e.state && e.state.__exitGuard) {
         const currentUrl = window.location.pathname + window.location.search + window.location.hash;
         window.history.pushState({ __appRoute: true }, '', currentUrl);
@@ -81,7 +99,7 @@ export function useAppSession() {
 
   const confirmExitApp = () => {
     setExitConfirmOpen(false);
-    // Прыгаем назад на 2 шага (мимо текущей записи и мимо __exitGuard) прямо туда, откуда пришли
+    // Уходим на 2 шага назад (мимо активной записи и мимо __exitGuard) прямо туда, откуда открыли ссылку
     window.history.go(-2);
   };
 
