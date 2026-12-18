@@ -5,169 +5,180 @@ import MyList from './List';
 
 export interface Fantasy {
   id: string;
-    author: string;
-      steps: string[][];
-      }
+  author: string;
+  steps: string[][];
+}
 
-      interface Props {
-        mode: 'create' | 'manage';
-          currentAuthor: string;
-            allFantasies: Fantasy[];
-              myFantasies: Fantasy[];
-                prefixPath?: string[];
-                  onDone: (stayInManage?: boolean) => void;
-                    onDeleted: (id: string) => void;
-                    }
+interface Props {
+  mode: 'create' | 'manage';
+  currentAuthor: string;
+  allFantasies: Fantasy[];
+  myFantasies: Fantasy[];
+  prefixPath?: string[];
+  onDone: (stayInManage?: boolean) => void;
+  onDeleted: (id: string) => void;
+}
 
-                    export const FLOOR_SEP = '|||';
+export const FLOOR_SEP = '|||';
 
-                    export default function Manage({
-                      mode,
-                        currentAuthor,
-                          allFantasies,
-                            myFantasies,
-                              prefixPath = [],
-                                onDone,
-                                  onDeleted,
-                                  }: Props) {
-                                    const [basket, setBasket] = useState<string[]>([]);
-                                      const [floors, setFloors] = useState<BlockItem[][]>([[{ text: '', locked: false }]]);
-                                        const [editingId, setEditingId] = useState<string | null>(null);
-                                          const [saving, setSaving] = useState(false);
-                                            const [deletingId, setDeletingId] = useState<string | null>(null);
+function makeChainSignature(floors: string[][]): string {
+  return floors
+    .map((fl) =>
+      fl
+        .map((w) => w.trim().toLowerCase())
+        .filter(Boolean)
+        .sort()
+        .join('|||')
+    )
+    .filter(Boolean)
+    .join('###');
+}
 
-                                              useEffect(() => {
-                                                  if (mode === 'create' && !editingId) {
-                                                        setBasket([...prefixPath]);
-                                                              setFloors([[{ text: '', locked: false }]]);
-                                                                  }
-                                                                    }, [mode, prefixPath, editingId]);
+export default function Manage({
+  mode,
+  currentAuthor,
+  myFantasies,
+  prefixPath = [],
+  onDone,
+  onDeleted,
+}: Props) {
+  const [basket, setBasket] = useState<string[]>([]);
+  const [floors, setFloors] = useState<BlockItem[][]>([[{ text: '', locked: false }]]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-                                                                      const startEdit = (item: Fantasy) => {
-                                                                          setEditingId(item.id);
-                                                                              setBasket([]);
-                                                                                  setFloors(
-                                                                                        item.steps.length > 0
-                                                                                                ? item.steps.map((fl) => fl.map((text) => ({ text, locked: false })))
-                                                                                                        : [[{ text: '', locked: false }]]
-                                                                                                            );
-                                                                                                              };
+  useEffect(() => {
+    if (mode === 'create' && !editingId) {
+      setBasket([...prefixPath]);
+      setFloors([[{ text: '', locked: false }]]);
+    }
+  }, [mode, prefixPath, editingId]);
 
-                                                                                                                const cancelEdit = () => {
-                                                                                                                    setEditingId(null);
-                                                                                                                        setBasket([]);
-                                                                                                                            setFloors([[{ text: '', locked: false }]]);
-                                                                                                                                if (mode === 'create') onDone(false);
-                                                                                                                                  };
+  const startEdit = (item: Fantasy) => {
+    setEditingId(item.id);
+    setBasket([]);
+    setFloors(
+      item.steps.length > 0
+        ? item.steps.map((fl) => fl.map((text) => ({ text, locked: false })))
+        : [[{ text: '', locked: false }]]
+    );
+  };
 
-                                                                                                                                    const moveFromBasketToFloor = (word: string, targetFloorIdx: number) => {
-                                                                                                                                        setBasket((prev) => {
-                                                                                                                                              const idx = prev.indexOf(word);
-                                                                                                                                                    if (idx === -1) return prev;
-                                                                                                                                                          const copy = [...prev];
-                                                                                                                                                                copy.splice(idx, 1);
-                                                                                                                                                                      return copy;
-                                                                                                                                                                          });
+  const cancelEdit = () => {
+    setEditingId(null);
+    setBasket([]);
+    setFloors([[{ text: '', locked: false }]]);
+    if (mode === 'create') onDone(false);
+  };
 
-                                                                                                                                                                              setFloors((prev) =>
-                                                                                                                                                                                    prev.map((fl, fIdx) => {
-                                                                                                                                                                                            if (fIdx !== targetFloorIdx) return fl;
-                                                                                                                                                                                                    if (fl.length === 1 && !fl[0].locked && fl[0].text.trim() === '') {
-                                                                                                                                                                                                              return [{ text: word, locked: true }];
-                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                              return [{ text: word, locked: true }, ...fl];
-                                                                                                                                                                                                                                    })
-                                                                                                                                                                                                                                        );
-                                                                                                                                                                                                                                          };
+  const moveFromBasketToFloor = (word: string, targetFloorIdx: number) => {
+    setBasket((prev) => {
+      const idx = prev.indexOf(word);
+      if (idx === -1) return prev;
+      const copy = [...prev];
+      copy.splice(idx, 1);
+      return copy;
+    });
 
-                                                                                                                                                                                                                                            const returnToBasket = (floorIdx: number, blockIdx: number, word: string) => {
-                                                                                                                                                                                                                                                setBasket((prev) => [...prev, word]);
-                                                                                                                                                                                                                                                    setFloors((prev) =>
-                                                                                                                                                                                                                                                          prev.map((fl, fIdx) => {
-                                                                                                                                                                                                                                                                  if (fIdx !== floorIdx) return fl;
-                                                                                                                                                                                                                                                                          const filtered = fl.filter((_, bIdx) => bIdx !== blockIdx);
-                                                                                                                                                                                                                                                                                  return filtered.length > 0 ? filtered : [{ text: '', locked: false }];
-                                                                                                                                                                                                                                                                                        })
-                                                                                                                                                                                                                                                                                            );
-                                                                                                                                                                                                                                                                                              };
+    setFloors((prev) =>
+      prev.map((fl, fIdx) => {
+        if (fIdx !== targetFloorIdx) return fl;
+        if (fl.length === 1 && !fl[0].locked && fl[0].text.trim() === '') {
+          return [{ text: word, locked: true }];
+        }
+        return [{ text: word, locked: true }, ...fl];
+      })
+    );
+  };
 
-                                                                                                                                                                                                                                                                                                const handleRemoveFloor = (floorIdx: number) => {
-                                                                                                                                                                                                                                                                                                    const returnedWords = floors[floorIdx].filter((b) => b.locked).map((b) => b.text);
-                                                                                                                                                                                                                                                                                                        if (returnedWords.length > 0) setBasket((prev) => [...prev, ...returnedWords]);
-                                                                                                                                                                                                                                                                                                            setFloors((prev) => prev.filter((_, fIdx) => fIdx !== floorIdx));
-                                                                                                                                                                                                                                                                                                              };
+  const returnToBasket = (floorIdx: number, blockIdx: number, word: string) => {
+    setBasket((prev) => [...prev, word]);
+    setFloors((prev) =>
+      prev.map((fl, fIdx) => {
+        if (fIdx !== floorIdx) return fl;
+        const filtered = fl.filter((_, bIdx) => bIdx !== blockIdx);
+        return filtered.length > 0 ? filtered : [{ text: '', locked: false }];
+      })
+    );
+  };
 
-                                                                                                                                                                                                                                                                                                                const handleSave = async () => {
-                                                                                                                                                                                                                                                                                                                    if (basket.length > 0) return alert('Распредели все блоки из корзины по этажам перед публикацией!');
+  const handleRemoveFloor = (floorIdx: number) => {
+    const returnedWords = floors[floorIdx].filter((b) => b.locked).map((b) => b.text);
+    if (returnedWords.length > 0) setBasket((prev) => [...prev, ...returnedWords]);
+    setFloors((prev) => prev.filter((_, fIdx) => fIdx !== floorIdx));
+  };
 
-                                                                                                                                                                                                                                                                                                                        const cleanFloors = floors
-                                                                                                                                                                                                                                                                                                                              .map((fl) => fl.map((b) => b.text.trim()).filter(Boolean))
-                                                                                                                                                                                                                                                                                                                                    .filter((fl) => fl.length > 0);
+  const handleSave = async () => {
+    if (basket.length > 0) return alert('Распредели все блоки из корзины по этажам перед публикацией!');
 
-                                                                                                                                                                                                                                                                                                                                        if (!cleanFloors.length) return alert('Напиши хотя бы один блок!');
+    const cleanFloors = floors
+      .map((fl) => fl.map((b) => b.text.trim()).filter(Boolean))
+      .filter((fl) => fl.length > 0);
 
-                                                                                                                                                                                                                                                                                                                                            const newSignature = makeChainSignature(cleanFloors);
-                                                                                                                                                                                                                                                                                                                                                const isDuplicate = allFantasies.some(
-                                                                                                                                                                                                                                                                                                                                                      (item) => item.id !== editingId && makeChainSignature(item.steps) === newSignature
-                                                                                                                                                                                                                                                                                                                                                          );
-                                                                                                                                                                                                                                                                                                                                                              if (isDuplicate) return alert('Такая фантазия уже существует!');
+    if (!cleanFloors.length) return alert('Напиши хотя бы один блок!');
 
-                                                                                                                                                                                                                                                                                                                                                                  const packedSteps = cleanFloors.map((fl) => fl.join(FLOOR_SEP));
-                                                                                                                                                                                                                                                                                                                                                                      const wasEditing = Boolean(editingId);
+    const newSignature = makeChainSignature(cleanFloors);
+    const isDuplicate = myFantasies.some(
+      (item) => item.id !== editingId && makeChainSignature(item.steps) === newSignature
+    );
+    if (isDuplicate) return alert('У тебя уже есть такая фантазия!');
 
-                                                                                                                                                                                                                                                                                                                                                                          setSaving(true);
-                                                                                                                                                                                                                                                                                                                                                                              const { error } = editingId
-                                                                                                                                                                                                                                                                                                                                                                                    ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingId)
-                                                                                                                                                                                                                                                                                                                                                                                          : await supabase.from('chains').insert([{ author: currentAuthor, steps: packedSteps }]);
-                                                                                                                                                                                                                                                                                                                                                                                              setSaving(false);
+    const packedSteps = cleanFloors.map((fl) => fl.join(FLOOR_SEP));
+    const wasEditing = Boolean(editingId);
 
-                                                                                                                                                                                                                                                                                                                                                                                                  if (!error) {
-                                                                                                                                                                                                                                                                                                                                                                                                        setEditingId(null);
-                                                                                                                                                                                                                                                                                                                                                                                                              setBasket([]);
-                                                                                                                                                                                                                                                                                                                                                                                                                    setFloors([[{ text: '', locked: false }]]);
-                                                                                                                                                                                                                                                                                                                                                                                                                          onDone(wasEditing);
-                                                                                                                                                                                                                                                                                                                                                                                                                              } else {
-                                                                                                                                                                                                                                                                                                                                                                                                                                    alert('Ошибка: ' + error.message);
-                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                                          };
+    setSaving(true);
+    const { error } = editingId
+      ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingId)
+      : await supabase.from('chains').insert([{ author: currentAuthor, steps: packedSteps }]);
+    setSaving(false);
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                            const handleDelete = async (id: string) => {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                if (!confirm('Удалить эту фантазию навсегда?')) return;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                    setDeletingId(id);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                        const { error } = await supabase.from('chains').delete().eq('id', id);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            setDeletingId(null);
+    if (!error) {
+      setEditingId(null);
+      setBasket([]);
+      setFloors([[{ text: '', locked: false }]]);
+      onDone(wasEditing);
+    } else {
+      alert('Ошибка: ' + error.message);
+    }
+  };
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                if (!error) onDeleted(id);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                    else alert('Ошибка удаления: ' + error.message);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                      };
+  const handleDelete = async (id: string) => {
+    if (!confirm('Удалить эту фантазию навсегда?')) return;
+    setDeletingId(id);
+    const { error } = await supabase.from('chains').delete().eq('id', id);
+    setDeletingId(null);
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                        if (mode === 'create' || editingId) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                            const isBranching = !editingId && prefixPath.length > 0;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                return (
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <FloorBuilder
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              title={editingId ? 'Редактирование фантазии' : isBranching ? 'Продолжение ветки' : 'Новая фантазия'}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      isBranching={isBranching}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              basket={basket}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      floors={floors}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              saving={saving}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      submitLabel={editingId ? 'Сохранить изменения' : 'Опубликовать'}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              onMoveFromBasket={moveFromBasketToFloor}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      onReturnToBasket={returnToBasket}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              onFloorsChange={setFloors}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      onRemoveFloor={handleRemoveFloor}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              onSave={handleSave}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      onCancel={cancelEdit}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            />
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  }
+    if (!error) onDeleted(id);
+    else alert('Ошибка удаления: ' + error.message);
+  };
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    return (
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <MyList
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              items={myFantasies}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    deletingId={deletingId}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          onEdit={startEdit}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                onDelete={handleDelete}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    />
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+  if (mode === 'create' || editingId) {
+    const isBranching = !editingId && prefixPath.length > 0;
+    return (
+      <FloorBuilder
+        title={editingId ? 'Редактирование фантазии' : isBranching ? 'Продолжение ветки' : 'Новая фантазия'}
+        isBranching={isBranching}
+        basket={basket}
+        floors={floors}
+        saving={saving}
+        submitLabel={editingId ? 'Сохранить изменения' : 'Опубликовать'}
+        onMoveFromBasket={moveFromBasketToFloor}
+        onReturnToBasket={returnToBasket}
+        onFloorsChange={setFloors}
+        onRemoveFloor={handleRemoveFloor}
+        onSave={handleSave}
+        onCancel={cancelEdit}
+      />
+    );
+  }
+
+  return (
+    <MyList
+      items={myFantasies}
+      deletingId={deletingId}
+      onEdit={startEdit}
+      onDelete={handleDelete}
+    />
+  );
+}
