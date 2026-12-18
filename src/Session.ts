@@ -20,12 +20,27 @@ export function useAppSession() {
   const [branchPrefix, setBranchPrefix] = useState<string[]>([]);
   const [view, setView] = useState<RouteView>(initialRoute.view);
   const [totalUnread, setTotalUnread] = useState(0);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
   const isPopNavRef = useRef(false);
+  const guardInstalledRef = useRef(false);
+  const exitOpenRef = useRef(false);
+  exitOpenRef.current = exitConfirmOpen;
 
   const displayPath = useMemo(
     () => (fantasies.length > 0 ? resolveDisplayWords(path, fantasies) : path),
     [path, fantasies]
   );
+
+  // Ставим невидимую «подушку» в историю при старте, чтобы перехватить выход на главной
+  useEffect(() => {
+    if (guardInstalledRef.current) return;
+    guardInstalledRef.current = true;
+
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    window.history.replaceState({ __exitGuard: true }, '', currentUrl);
+    window.history.pushState({ __appEntry: true }, '', currentUrl);
+  }, []);
 
   useEffect(() => {
     const push = !isPopNavRef.current;
@@ -34,7 +49,24 @@ export function useAppSession() {
   }, [view, displayPath, sharedChatKey]);
 
   useEffect(() => {
-    const handlePopOrHash = () => {
+    const handlePopOrHash = (e: PopStateEvent) => {
+      // Если пользователь упёрся в нижнюю «подушку» истории
+      if (e.state && e.state.__exitGuard) {
+        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+        window.history.pushState({ __appEntry: true }, '', currentUrl);
+
+        if (exitOpenRef.current) {
+          setExitConfirmOpen(false);
+        } else {
+          setExitConfirmOpen(true);
+        }
+        return;
+      }
+
+      if (exitOpenRef.current) {
+        setExitConfirmOpen(false);
+      }
+
       isPopNavRef.current = true;
       const next = parseRouteFromLocation();
       setView(next.view);
@@ -42,13 +74,20 @@ export function useAppSession() {
       setSharedChatKey(next.chatKey);
       setBranchPrefix([]);
     };
+
     window.addEventListener('popstate', handlePopOrHash);
-    window.addEventListener('hashchange', handlePopOrHash);
+    window.addEventListener('hashchange', handlePopOrHash as any);
     return () => {
       window.removeEventListener('popstate', handlePopOrHash);
-      window.removeEventListener('hashchange', handlePopOrHash);
+      window.removeEventListener('hashchange', handlePopOrHash as any);
     };
   }, []);
+
+  const confirmExitApp = () => {
+    setExitConfirmOpen(false);
+    // Возвращаем на 2 шага назад: мимо «подушки» прямо в ВК / мессенджер / предыдущую страницу
+    window.history.go(-2);
+  };
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
     setLoadingFantasies(true);
@@ -207,5 +246,6 @@ export function useAppSession() {
     myFantasies, loadFantasies, refreshTotalUnread,
     goTo, handleOpenBookmarkPath, handleFantasyDeleted,
     handleContinueBranch, handleSignOut, handleDeleteAccount,
+    exitConfirmOpen, setExitConfirmOpen, confirmExitApp,
   };
 }
