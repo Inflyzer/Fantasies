@@ -32,14 +32,14 @@ export function useAppSession() {
     [path, fantasies]
   );
 
-  // Ставим невидимую «подушку» в историю при старте, чтобы перехватить выход на главной
+  // Создаём ровно одну «подушку» на входе в приложение
   useEffect(() => {
     if (guardInstalledRef.current) return;
     guardInstalledRef.current = true;
 
     const currentUrl = window.location.pathname + window.location.search + window.location.hash;
     window.history.replaceState({ __exitGuard: true }, '', currentUrl);
-    window.history.pushState({ __appEntry: true }, '', currentUrl);
+    window.history.pushState({ __appRoute: true }, '', currentUrl);
   }, []);
 
   useEffect(() => {
@@ -49,11 +49,11 @@ export function useAppSession() {
   }, [view, displayPath, sharedChatKey]);
 
   useEffect(() => {
-    const handlePopOrHash = (e: PopStateEvent) => {
-      // Если пользователь упёрся в нижнюю «подушку» истории
+    const handlePopState = (e: PopStateEvent) => {
+      // Дошли до нижнего края приложения — перехватываем выход
       if (e.state && e.state.__exitGuard) {
         const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-        window.history.pushState({ __appEntry: true }, '', currentUrl);
+        window.history.pushState({ __appRoute: true }, '', currentUrl);
 
         if (exitOpenRef.current) {
           setExitConfirmOpen(false);
@@ -75,17 +75,13 @@ export function useAppSession() {
       setBranchPrefix([]);
     };
 
-    window.addEventListener('popstate', handlePopOrHash);
-    window.addEventListener('hashchange', handlePopOrHash as any);
-    return () => {
-      window.removeEventListener('popstate', handlePopOrHash);
-      window.removeEventListener('hashchange', handlePopOrHash as any);
-    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const confirmExitApp = () => {
     setExitConfirmOpen(false);
-    // Возвращаем на 2 шага назад: мимо «подушки» прямо в ВК / мессенджер / предыдущую страницу
+    // Прыгаем назад на 2 шага (мимо текущей записи и мимо __exitGuard) прямо туда, откуда пришли
     window.history.go(-2);
   };
 
