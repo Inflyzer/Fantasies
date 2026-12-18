@@ -19,7 +19,7 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
-      - run: npm run build -- --base=/Fantasies/
+      - run: npx vite build --base=/Fantasies/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
