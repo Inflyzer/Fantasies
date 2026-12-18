@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from './Db';
 import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
-import { parseRouteFromLocation, syncRouteToUrl, type RouteView } from './Link';
+import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { type Fantasy } from './Edit';
 
@@ -22,9 +22,8 @@ export function useAppSession() {
   const [totalUnread, setTotalUnread] = useState(0);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
-  const skipNextSyncRef = useRef(false);
-  const guardInstalledRef = useRef(false);
-  const exitingRef = useRef(false);
+  const isPopNavRef = useRef(false);
+  const guardReadyRef = useRef(false);
   const exitOpenRef = useRef(false);
   exitOpenRef.current = exitConfirmOpen;
 
@@ -33,56 +32,45 @@ export function useAppSession() {
     [path, fantasies]
   );
 
-  // Ставим #guard -> #home при первом касании экрана
+  // Ставим защитную запись в историю при первом касании экрана
   useEffect(() => {
-    const installGuard = () => {
-      if (guardInstalledRef.current) return;
-      guardInstalledRef.current = true;
+    const armGuard = () => {
+      if (guardReadyRef.current) return;
+      guardReadyRef.current = true;
 
       const base = window.location.pathname + window.location.search;
-      const currentHash = window.location.hash || '#home';
-      window.history.replaceState({ __exitGuard: true }, '', `${base}#guard`);
-      window.history.pushState(
-        { __appRoute: true },
-        '',
-        `${base}${currentHash === '#guard' ? '#home' : currentHash}`
-      );
+      const curHash = window.location.hash;
+      window.history.replaceState({ __guard: true }, '', `${base}#guard`);
+      window.history.pushState({ __app: true }, '', `${base}${curHash === '#guard' ? '' : curHash}`);
     };
 
-    window.addEventListener('pointerdown', installGuard, { once: true, passive: true });
-    window.addEventListener('keydown', installGuard, { once: true });
-
-    return () => {
-      window.removeEventListener('pointerdown', installGuard);
-      window.removeEventListener('keydown', installGuard);
-    };
+    window.addEventListener('pointerdown', armGuard, { once: true, passive: true });
+    return () => window.removeEventListener('pointerdown', armGuard);
   }, []);
 
-  // Записываем в историю только обычные переходы кликами, не трогая системный «Назад»
+  // Записываем переходы в историю только когда пользователь сам перешёл куда-то
   useEffect(() => {
-    if (exitingRef.current) return;
-    if (skipNextSyncRef.current) {
-      skipNextSyncRef.current = false;
+    if (isPopNavRef.current) {
+      isPopNavRef.current = false;
       return;
     }
 
-    if (!guardInstalledRef.current) {
-      guardInstalledRef.current = true;
+    const nextHash = buildRouteHash({ view, path, chatKey: sharedChatKey });
+    const curHash = window.location.hash === '#guard' ? '' : window.location.hash;
+
+    if (curHash !== nextHash) {
       const base = window.location.pathname + window.location.search;
-      window.history.replaceState({ __exitGuard: true }, '', `${base}#guard`);
+      window.history.pushState({ __app: true }, '', `${base}${nextHash}`);
     }
+  }, [view, path, sharedChatKey]);
 
-    syncRouteToUrl({ view, path: displayPath, chatKey: sharedChatKey }, true);
-  }, [view, displayPath, sharedChatKey]);
-
-  // Реагируем на системную кнопку «Назад»
+  // Слушаем кнопку «Назад» на телефоне
   useEffect(() => {
-    const handlePopState = () => {
-      if (exitingRef.current) return;
-
+    const onPopState = () => {
+      // Упёрлись в #guard — значит, пользователь пытается выйти с главной страницы
       if (window.location.hash === '#guard') {
         const base = window.location.pathname + window.location.search;
-        window.history.pushState({ __appRoute: true }, '', `${base}#home`);
+        window.history.pushState({ __app: true }, '', base);
 
         if (exitOpenRef.current) {
           setExitConfirmOpen(false);
@@ -96,7 +84,7 @@ export function useAppSession() {
         setExitConfirmOpen(false);
       }
 
-      skipNextSyncRef.current = true;
+      isPopNavRef.current = true;
       const next = parseRouteFromLocation();
       setView(next.view);
       setPath(next.path);
@@ -104,13 +92,13 @@ export function useAppSession() {
       setBranchPrefix([]);
     };
 
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const confirmExitApp = () => {
-    exitingRef.current = true;
     setExitConfirmOpen(false);
+    // Откатываемся на 2 шага: мимо текущего экрана и мимо #guard прямо туда, откуда пришли
     window.history.go(-2);
   };
 
