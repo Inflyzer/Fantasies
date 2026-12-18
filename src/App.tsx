@@ -68,16 +68,13 @@ export default function App() {
       )}
 
       {s.exitConfirmOpen && (
-        <div className="exit-modal-backdrop" onClick={() => s.setExitConfirmOpen(false)}>
+        <div className="exit-modal-backdrop" onClick={s.handleStayInApp}>
           <div className="glass-box exit-modal-box" onClick={(e) => e.stopPropagation()}>
             <h3 className="box-title" style={{ marginBottom: 16, fontSize: 17 }}>
-              Вы уверены, что хотите выйти?
+              Вы выйдете из приложения
             </h3>
             <div className="exit-modal-actions">
-              <button type="button" className="btn-pink" onClick={s.confirmExitApp}>
-                Да, выйти
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => s.setExitConfirmOpen(false)}>
+              <button type="button" className="btn-pink" onClick={s.handleStayInApp}>
                 Остаться
               </button>
             </div>
