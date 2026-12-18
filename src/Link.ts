@@ -25,7 +25,7 @@ export function buildChatShareUrl(path: string[]): string {
 
 export function parseRouteFromLocation(): AppRouteState {
   const rawHash = window.location.hash.replace(/^#/, '');
-  if (!rawHash || rawHash === 'guard') {
+  if (!rawHash) {
     return { view: 'feed', path: [], chatKey: null };
   }
 
