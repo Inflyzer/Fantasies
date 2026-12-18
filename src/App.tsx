@@ -66,6 +66,24 @@ export default function App() {
           onContinueBranch={s.handleContinueBranch}
         />
       )}
+
+      {s.exitConfirmOpen && (
+        <div className="exit-modal-backdrop" onClick={() => s.setExitConfirmOpen(false)}>
+          <div className="glass-box exit-modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3 className="box-title" style={{ marginBottom: 16, fontSize: 17 }}>
+              Вы уверены, что хотите выйти?
+            </h3>
+            <div className="exit-modal-actions">
+              <button type="button" className="btn-pink" onClick={s.confirmExitApp}>
+                Да, выйти
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => s.setExitConfirmOpen(false)}>
+                Остаться
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
