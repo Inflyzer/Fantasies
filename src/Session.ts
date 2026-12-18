@@ -23,32 +23,25 @@ export function useAppSession() {
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
   const isPopNavRef = useRef(false);
-  const guardReadyRef = useRef(false);
-  const exitOpenRef = useRef(false);
-  exitOpenRef.current = exitConfirmOpen;
 
   const displayPath = useMemo(
     () => (fantasies.length > 0 ? resolveDisplayWords(path, fantasies) : path),
     [path, fantasies]
   );
 
-  // Ставим защитную запись в историю при первом касании экрана
+  // При первом касании экрана ставим одну метку поверх точки входа (требование Chrome на Android)
   useEffect(() => {
-    const armGuard = () => {
-      if (guardReadyRef.current) return;
-      guardReadyRef.current = true;
-
-      const base = window.location.pathname + window.location.search;
-      const curHash = window.location.hash;
-      window.history.replaceState({ __guard: true }, '', `${base}#guard`);
-      window.history.pushState({ __app: true }, '', `${base}${curHash === '#guard' ? '' : curHash}`);
+    const armEntry = () => {
+      if (!window.history.state?.__inApp) {
+        window.history.pushState({ __inApp: true }, '', window.location.href);
+      }
     };
 
-    window.addEventListener('pointerdown', armGuard, { once: true, passive: true });
-    return () => window.removeEventListener('pointerdown', armGuard);
+    window.addEventListener('pointerdown', armEntry, { passive: true });
+    return () => window.removeEventListener('pointerdown', armEntry);
   }, []);
 
-  // Записываем переходы в историю только когда пользователь сам перешёл куда-то
+  // Записываем шаги навигации в историю при переходах внутри приложения
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
@@ -56,34 +49,25 @@ export function useAppSession() {
     }
 
     const nextHash = buildRouteHash({ view, path, chatKey: sharedChatKey });
-    const curHash = window.location.hash === '#guard' ? '' : window.location.hash;
+    const base = window.location.pathname + window.location.search;
+    const nextUrl = `${base}${nextHash}`;
+    const curUrl = window.location.pathname + window.location.search + window.location.hash;
 
-    if (curHash !== nextHash) {
-      const base = window.location.pathname + window.location.search;
-      window.history.pushState({ __app: true }, '', `${base}${nextHash}`);
+    if (curUrl !== nextUrl || !window.history.state?.__inApp) {
+      window.history.pushState({ __inApp: true }, '', nextUrl);
     }
   }, [view, path, sharedChatKey]);
 
-  // Слушаем кнопку «Назад» на телефоне
+  // Перехватываем системную кнопку «Назад»
   useEffect(() => {
-    const onPopState = () => {
-      // Упёрлись в #guard — значит, пользователь пытается выйти с главной страницы
-      if (window.location.hash === '#guard') {
-        const base = window.location.pathname + window.location.search;
-        window.history.pushState({ __app: true }, '', base);
-
-        if (exitOpenRef.current) {
-          setExitConfirmOpen(false);
-        } else {
-          setExitConfirmOpen(true);
-        }
+    const onPopState = (e: PopStateEvent) => {
+      // Если вернулись на самую первую запись (точку входа на сайт) — показываем плашку выхода
+      if (!e.state?.__inApp) {
+        setExitConfirmOpen(true);
         return;
       }
 
-      if (exitOpenRef.current) {
-        setExitConfirmOpen(false);
-      }
-
+      setExitConfirmOpen(false);
       isPopNavRef.current = true;
       const next = parseRouteFromLocation();
       setView(next.view);
@@ -96,10 +80,18 @@ export function useAppSession() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const handleStayInApp = () => {
+    // Клик по кнопке «Остаться» — это живое действие пользователя, ставим метку заново
+    if (!window.history.state?.__inApp) {
+      window.history.pushState({ __inApp: true }, '', window.location.href);
+    }
+    setExitConfirmOpen(false);
+  };
+
   const confirmExitApp = () => {
     setExitConfirmOpen(false);
-    // Откатываемся на 2 шага: мимо текущего экрана и мимо #guard прямо туда, откуда пришли
-    window.history.go(-2);
+    // Мы уже стоим на точке входа на сайт, поэтому -1 возвращает прямо в ВК / мессенджер
+    window.history.back();
   };
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
@@ -259,6 +251,6 @@ export function useAppSession() {
     myFantasies, loadFantasies, refreshTotalUnread,
     goTo, handleOpenBookmarkPath, handleFantasyDeleted,
     handleContinueBranch, handleSignOut, handleDeleteAccount,
-    exitConfirmOpen, setExitConfirmOpen, confirmExitApp,
+    exitConfirmOpen, setExitConfirmOpen: handleStayInApp, confirmExitApp,
   };
 }
