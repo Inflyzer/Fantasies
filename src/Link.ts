@@ -25,7 +25,7 @@ export function buildChatShareUrl(path: string[]): string {
 
 export function parseRouteFromLocation(): AppRouteState {
   const rawHash = window.location.hash.replace(/^#/, '');
-  if (!rawHash || rawHash === 'guard' || rawHash === 'home') {
+  if (!rawHash || rawHash === 'guard') {
     return { view: 'feed', path: [], chatKey: null };
   }
 
@@ -54,23 +54,17 @@ export function parseRouteFromLocation(): AppRouteState {
   return { view: 'feed', path: [], chatKey: null };
 }
 
-export function syncRouteToUrl(state: AppRouteState, push = true) {
-  const base = window.location.pathname + window.location.search;
-  let nextUrl = `${base}#home`;
-
+export function buildRouteHash(state: AppRouteState): string {
   if (state.view !== 'feed') {
-    nextUrl = `${base}#v=${encodeURIComponent(state.view)}`;
-  } else if (state.chatKey !== null) {
-    nextUrl = `${base}#c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
-  } else if (state.path.length > 0) {
-    nextUrl = `${base}#p=${encodeURIComponent(getComboKey(state.path))}`;
+    return `#v=${encodeURIComponent(state.view)}`;
   }
-
-  const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-  if (currentUrl !== nextUrl && window.location.hash !== '#guard') {
-    if (push) window.history.pushState({ __appRoute: true }, '', nextUrl);
-    else window.history.replaceState({ __appRoute: true }, '', nextUrl);
+  if (state.chatKey !== null) {
+    return `#c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
   }
+  if (state.path.length > 0) {
+    return `#p=${encodeURIComponent(getComboKey(state.path))}`;
+  }
+  return '';
 }
 
 export async function shareLink(url: string, title: string, onCopied?: () => void) {
