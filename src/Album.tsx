@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import AlbumGrid from './AlbumGrid';
 
 interface Props {
   isOwner: boolean;
@@ -7,8 +8,10 @@ interface Props {
   loading: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
+  savingOrder: boolean;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto) => void;
+  onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -18,12 +21,16 @@ export default function Album({
   loading,
   uploadingPct,
   deletingId,
+  savingOrder,
   onUpload,
   onDelete,
+  onSaveOrder,
   onClose,
 }: Props) {
   const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [reordering, setReordering] = useState(false);
+  const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -40,6 +47,24 @@ export default function Album({
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
     onUpload(raw, () => setCurrentIndex(0));
+  };
+
+  const startReordering = () => {
+    setDraftPhotos([...photos]);
+    setReordering(true);
+  };
+
+  const cancelReordering = () => {
+    setReordering(false);
+    setDraftPhotos([]);
+  };
+
+  const confirmReordering = async () => {
+    const ok = await onSaveOrder(draftPhotos);
+    if (ok) {
+      setReordering(false);
+      setDraftPhotos([]);
+    }
   };
 
   const goPrev = () => {
@@ -72,11 +97,20 @@ export default function Album({
     <div className="album-overlay">
       <div className="album-inner">
         <div className="album-top-bar">
-          <button type="button" className="btn-ghost chat-back-btn" onClick={onClose}>
-            ← Назад
+          <button
+            type="button"
+            className="btn-ghost chat-back-btn"
+            onClick={() => {
+              if (reordering) cancelReordering();
+              else onClose();
+            }}
+          >
+            {reordering ? 'Отмена' : '← Назад'}
           </button>
           <div className="breadcrumbs" style={{ flex: 1 }}>
-            {photos.length === 0
+            {reordering
+              ? 'Изменение порядка'
+              : photos.length === 0
               ? isOwner
                 ? 'Мои фото'
                 : 'Фото'
@@ -129,36 +163,19 @@ export default function Album({
             )}
           </div>
         ) : (
-          <div className="album-grid-scroll">
-            <div className="photo-grid">
-              {photos.map((photo, idx) => (
-                <div
-                  key={photo.id}
-                  className="photo-grid-item"
-                  onClick={() => {
-                    setCurrentIndex(idx);
-                    setViewMode('carousel');
-                  }}
-                >
-                  <img src={photo.url} alt="" loading="lazy" />
-                  {isOwner && (
-                    <button
-                      type="button"
-                      className="photo-del-btn"
-                      disabled={deletingId === photo.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(photo);
-                      }}
-                      title="Удалить фото"
-                    >
-                      {deletingId === photo.id ? '…' : '✕'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <AlbumGrid
+            isOwner={isOwner}
+            photos={photos}
+            reordering={reordering}
+            draftPhotos={draftPhotos}
+            deletingId={deletingId}
+            onSelectPhoto={(idx) => {
+              setCurrentIndex(idx);
+              setViewMode('carousel');
+            }}
+            onDeletePhoto={onDelete}
+            onDraftChange={setDraftPhotos}
+          />
         )}
 
         <input
@@ -171,36 +188,82 @@ export default function Album({
         />
 
         <div className="album-bottom-bar">
-          {photos.length > 0 && (
-            <button
-              type="button"
-              className="btn-ghost album-bar-btn"
-              onClick={() => setViewMode((m) => (m === 'carousel' ? 'grid' : 'carousel'))}
-            >
-              {viewMode === 'carousel' ? '⊞ Плитка' : '▤ Карусель'}
-            </button>
-          )}
+          {reordering ? (
+            <>
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={savingOrder}
+                onClick={cancelReordering}
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                className="btn-pink album-bar-btn"
+                disabled={savingOrder}
+                onClick={confirmReordering}
+              >
+                {savingOrder ? 'Сохраняем...' : '✓ Готово'}
+              </button>
+            </>
+          ) : viewMode === 'carousel' ? (
+            <>
+              {photos.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-ghost album-bar-btn"
+                  onClick={() => setViewMode('grid')}
+                >
+                  ⊞ Плитка
+                </button>
+              )}
 
-          {isOwner && (
-            <button
-              type="button"
-              className="btn-pink album-bar-btn"
-              disabled={uploadingPct !== null}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploadingPct !== null ? `${uploadingPct}%...` : '+ Добавить'}
-            </button>
-          )}
+              {isOwner && (
+                <button
+                  type="button"
+                  className="btn-pink album-bar-btn"
+                  disabled={uploadingPct !== null}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadingPct !== null ? `${uploadingPct}%...` : '+ Добавить'}
+                </button>
+              )}
 
-          {isOwner && viewMode === 'carousel' && activePhoto && (
-            <button
-              type="button"
-              className="btn-ghost album-bar-btn album-del-btn"
-              disabled={deletingId === activePhoto.id}
-              onClick={() => onDelete(activePhoto)}
-            >
-              {deletingId === activePhoto.id ? '...' : 'Удалить'}
-            </button>
+              {isOwner && activePhoto && (
+                <button
+                  type="button"
+                  className="btn-ghost album-bar-btn album-del-btn"
+                  disabled={deletingId === activePhoto.id}
+                  onClick={() => onDelete(activePhoto)}
+                >
+                  {deletingId === activePhoto.id ? '...' : 'Удалить'}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {isOwner && (
+                <button
+                  type="button"
+                  className="btn-pink album-bar-btn"
+                  disabled={uploadingPct !== null}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadingPct !== null ? `${uploadingPct}%...` : '+ Добавить'}
+                </button>
+              )}
+
+              {isOwner && photos.length > 1 && (
+                <button
+                  type="button"
+                  className="btn-ghost album-bar-btn"
+                  onClick={startReordering}
+                >
+                  ⇄ Порядок
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
