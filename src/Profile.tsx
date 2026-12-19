@@ -10,8 +10,17 @@ interface Props {
 }
 
 export default function Profile({ profileAuthor, currentAuthor, onGoFeed }: Props) {
-  const { isOwner, photos, loading, uploadingPct, deletingId, uploadPhotos, deletePhoto } =
-    useProfilePhotos(profileAuthor, currentAuthor);
+  const {
+    isOwner,
+    photos,
+    loading,
+    uploadingPct,
+    deletingId,
+    savingOrder,
+    uploadPhotos,
+    deletePhoto,
+    savePhotosOrder,
+  } = useProfilePhotos(profileAuthor, currentAuthor);
 
   const [albumOpen, setAlbumOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -74,8 +83,10 @@ export default function Profile({ profileAuthor, currentAuthor, onGoFeed }: Prop
           loading={loading}
           uploadingPct={uploadingPct}
           deletingId={deletingId}
+          savingOrder={savingOrder}
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
+          onSaveOrder={savePhotosOrder}
           onClose={() => setAlbumOpen(false)}
         />
       )}
