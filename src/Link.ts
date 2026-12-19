@@ -67,6 +67,11 @@ export function parseRouteFromLocation(): AppRouteState {
 
 export function buildRouteHash(state: AppRouteState): string {
   if (state.view === 'profile' && state.profileAuthor) {
+    const curHash = window.location.hash.replace(/^#/, '');
+    const curParams = new URLSearchParams(curHash);
+    if (curParams.get('u') === state.profileAuthor && curParams.get('album')) {
+      return `#${curParams.toString()}`;
+    }
     return `#u=${encodeURIComponent(state.profileAuthor)}`;
   }
   if (state.view !== 'feed') {
