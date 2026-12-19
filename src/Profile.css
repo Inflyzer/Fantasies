@@ -319,6 +319,26 @@
   justify-content: center;
 }
 
+.album-cancel-single {
+  flex: 0 0 88px;
+}
+
+.album-no-changes {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px dashed rgba(244, 114, 182, 0.25);
+  background: rgba(38, 10, 24, 0.45);
+  color: rgba(252, 231, 243, 0.5);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
 .album-pct-label {
   font-size: 13px;
   font-weight: 700;
