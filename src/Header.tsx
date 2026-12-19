@@ -3,6 +3,7 @@ import { type RouteView } from './Link';
 
 interface Props {
   displayName: string;
+  avatarUrl: string | null;
   view: RouteView;
   myCount: number;
   totalUnread: number;
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export default function AppHeader({
-  displayName, view, myCount, totalUnread, onGoTo, onSignOut, onDeleteAccount,
+  displayName, avatarUrl, view, myCount, totalUnread, onGoTo, onSignOut, onDeleteAccount,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -35,7 +36,13 @@ export default function AppHeader({
     <div className="header" ref={menuRef}>
       <div className="profile-trigger" onClick={() => setMenuOpen((prev) => !prev)}>
         <div className="avatar-wrap">
-          <div className="avatar">{displayName[0]?.toUpperCase()}</div>
+          <div className="avatar">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={displayName} className="avatar-img" />
+            ) : (
+              displayName[0]?.toUpperCase()
+            )}
+          </div>
           {totalUnread > 0 && <span className="avatar-unread-dot" />}
         </div>
         <b className="profile-name">{displayName}</b>
