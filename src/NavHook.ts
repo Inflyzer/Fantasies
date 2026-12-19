@@ -33,22 +33,25 @@ export function useAppNavigation(displayName: string) {
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
 
+  // Ставим барьер в истории ТОЛЬКО при реальном касании экрана (жесте пользователя),
+  // иначе мобильный Chrome игнорирует автоматический pushState и закрывает вкладку
   useEffect(() => {
-    const armGuard = () => {
-      const curUrl =
-        window.location.pathname + window.location.search + window.location.hash;
+    const armOnUserGesture = () => {
       if (!window.history.state?.__inAppGuard) {
-        window.history.replaceState({ __inAppRoot: true }, '', curUrl);
+        const curUrl =
+          window.location.pathname + window.location.search + window.location.hash;
         window.history.pushState({ __inAppGuard: true }, '', curUrl);
       }
     };
 
-    armGuard();
-    window.addEventListener('pointerdown', armGuard, { passive: true });
-    window.addEventListener('focus', armGuard);
+    window.addEventListener('pointerdown', armOnUserGesture, { passive: true });
+    window.addEventListener('touchstart', armOnUserGesture, { passive: true });
+    window.addEventListener('keydown', armOnUserGesture);
+
     return () => {
-      window.removeEventListener('pointerdown', armGuard);
-      window.removeEventListener('focus', armGuard);
+      window.removeEventListener('pointerdown', armOnUserGesture);
+      window.removeEventListener('touchstart', armOnUserGesture);
+      window.removeEventListener('keydown', armOnUserGesture);
     };
   }, []);
 
@@ -67,10 +70,7 @@ export function useAppNavigation(displayName: string) {
     const curUrl = window.location.pathname + window.location.search + window.location.hash;
 
     if (curUrl !== nextUrl) {
-      const stateObj = window.history.state?.__inAppGuard
-        ? { __inAppGuard: true }
-        : { __inAppRoot: true };
-      window.history.replaceState(stateObj, '', nextUrl);
+      window.history.replaceState(window.history.state, '', nextUrl);
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
@@ -78,16 +78,12 @@ export function useAppNavigation(displayName: string) {
     const onPopState = () => {
       const cur = stackRef.current[stackRef.current.length - 1];
 
-      // В главном меню показываем плашку выхода и НЕ толкаем историю вперёд,
-      // чтобы повторное нажатие "Назад" выпустило из приложения, а кнопка "Остаться" вернула барьер
+      // В главном меню показываем плашку выхода и не трогаем историю,
+      // чтобы второе нажатие "Назад" выпустило из приложения
       if (cur.view === 'feed' && cur.path.length === 0 && cur.chatKey === null) {
         setExitConfirmOpen(true);
         return;
       }
-
-      const curUrl =
-        window.location.pathname + window.location.search + window.location.hash;
-      window.history.pushState({ __inAppGuard: true }, '', curUrl);
 
       setExitConfirmOpen(false);
       setStack((prev) => popNavStack(prev, displayNameRef.current));
