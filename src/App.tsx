@@ -14,15 +14,19 @@ export default function App() {
   if (!s.authReady) return <div className="page"><p className="empty-text">Загрузка...</p></div>;
   if (!s.user) return <Auth />;
 
+  const isMainMenu =
+    s.view === 'feed' && s.displayPath.length === 0 && s.sharedChatKey === null;
+
   return (
     <div className="page page-app">
-      <AppHeader
-        displayName={s.displayName}
-        avatarUrl={s.myAvatarUrl}
-        view={s.view}
-        totalUnread={s.totalUnread}
-        onGoTo={(next) => s.goTo(next)}
-      />
+      {isMainMenu && (
+        <AppHeader
+          displayName={s.displayName}
+          avatarUrl={s.myAvatarUrl}
+          totalUnread={s.totalUnread}
+          onGoTo={(next) => s.goTo(next)}
+        />
+      )}
 
       {s.view === 'profile' ? (
         <Profile
