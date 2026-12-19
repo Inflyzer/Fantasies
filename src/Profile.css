@@ -10,37 +10,37 @@
   display: block;
 }
 
-/* Личная страница и фотоальбом */
+/* Личная страница (без рамки, крупный аватар) */
 .profile-banner {
   width: 100%;
-  padding: 16px;
-  border-radius: 18px;
-  background: rgba(38, 10, 24, 0.72);
-  border: 1px solid rgba(244, 114, 182, 0.28);
+  padding: 8px 0 4px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   box-sizing: border-box;
 }
 
 .profile-banner-top {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  text-align: center;
+  gap: 10px;
 }
 
 .profile-big-avatar {
-  width: 84px;
-  height: 84px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   background: linear-gradient(135deg, #ec4899, #f43f5e);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 32px;
+  font-size: 44px;
   color: #fff;
-  box-shadow: 0 0 20px rgba(236, 72, 153, 0.55);
+  box-shadow: 0 0 26px rgba(236, 72, 153, 0.55);
+  border: 2px solid rgba(244, 114, 182, 0.45);
   flex-shrink: 0;
   overflow: hidden;
   transition: transform 0.15s, box-shadow 0.15s;
@@ -63,11 +63,11 @@
 
 .profile-banner-info {
   min-width: 0;
-  flex: 1;
+  width: 100%;
 }
 
 .profile-banner-name {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: #fff;
   overflow: hidden;
@@ -78,8 +78,8 @@
 .profile-banner-sub {
   font-size: 13px;
   color: #fbcfe8;
-  opacity: 0.75;
-  margin-top: 4px;
+  opacity: 0.72;
+  margin-top: 3px;
 }
 
 .profile-banner-actions {
@@ -89,22 +89,23 @@
 
 .profile-upload-btn {
   flex: 1;
-  padding: 11px 12px;
+  padding: 12px 12px;
   font-size: 14px;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .profile-share-btn {
   flex: 1;
-  padding: 11px 12px;
+  padding: 12px 12px;
   font-size: 13px;
   font-weight: 600;
+  border-radius: 14px;
   border-color: rgba(244, 114, 182, 0.4);
 }
 
 .profile-own-btn {
   width: 100%;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 13px;
 }
 
