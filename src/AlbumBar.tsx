@@ -2,12 +2,13 @@ import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import Slide from './Slide';
-import { IconCheck, IconClose, IconGear, IconPlus, IconShare, IconSort } from './Icons';
+import { IconCheck, IconClose, IconGear, IconPlus, IconReset, IconShare, IconSort } from './Icons';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   reordering: boolean;
+  hasOrderChanged: boolean;
   viewMode: 'carousel' | 'grid';
   currentIndex: number;
   toolsActive: boolean;
@@ -24,6 +25,7 @@ interface Props {
   onShowGrid: () => void;
   onToggleTools: () => void;
   onStartReorder: () => void;
+  onResetReorder: () => void;
   onCancelReorder: () => void;
   onConfirmReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
@@ -112,26 +114,49 @@ export default function AlbumBar(props: Props) {
 
       <div className="album-bottom-bar">
         {props.reordering ? (
-          <div className="album-bar-row">
-            <button
-              type="button"
-              className="btn-ghost album-bar-btn"
-              disabled={props.savingOrder}
-              onClick={props.onCancelReorder}
-              aria-label="Отменить"
-            >
-              <IconClose />
-            </button>
-            <button
-              type="button"
-              className="btn-pink album-bar-btn"
-              disabled={props.savingOrder}
-              onClick={props.onConfirmReorder}
-              aria-label="Сохранить"
-            >
-              <IconCheck />
-            </button>
-          </div>
+          props.hasOrderChanged ? (
+            <div className="album-bar-row">
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={props.savingOrder}
+                onClick={props.onCancelReorder}
+                aria-label="Отменить"
+              >
+                <IconClose />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={props.savingOrder}
+                onClick={props.onResetReorder}
+                aria-label="Вернуть как было"
+              >
+                <IconReset />
+              </button>
+              <button
+                type="button"
+                className="btn-pink album-bar-btn"
+                disabled={props.savingOrder}
+                onClick={props.onConfirmReorder}
+                aria-label="Сохранить"
+              >
+                <IconCheck />
+              </button>
+            </div>
+          ) : (
+            <div className="album-bar-row">
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn album-cancel-single"
+                onClick={props.onCancelReorder}
+                aria-label="Отменить"
+              >
+                <IconClose />
+              </button>
+              <div className="album-no-changes">Нет изменений</div>
+            </div>
+          )
         ) : props.viewMode === 'carousel' ? (
           <Slide {...props} sortBtn={sortBtn} addBtn={addBtn} />
         ) : (
