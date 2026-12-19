@@ -92,25 +92,20 @@ export default function Album({
   };
 
   const cancelReordering = () => {
-    if (hasOrderChanged && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
-      return;
-    }
+    setReordering(false);
+    setDraftPhotos([]);
     if (window.history.state?.__albumSort) {
       window.history.back();
-    } else {
-      setReordering(false);
-      setDraftPhotos([]);
     }
   };
 
   const confirmReordering = async () => {
     const ok = await onSaveOrder(draftPhotos);
     if (ok) {
+      setReordering(false);
+      setDraftPhotos([]);
       if (window.history.state?.__albumSort) {
         window.history.back();
-      } else {
-        setReordering(false);
-        setDraftPhotos([]);
       }
     }
   };
@@ -148,15 +143,6 @@ export default function Album({
     <div className="album-overlay">
       <div className="album-inner">
         <div className="album-top-bar">
-          {reordering && (
-            <button
-              type="button"
-              className="btn-ghost chat-back-btn"
-              onClick={cancelReordering}
-            >
-              ←
-            </button>
-          )}
           <div className="breadcrumbs" style={{ flex: 1 }}>
             {reordering
               ? 'Порядок фото'
