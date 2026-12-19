@@ -44,11 +44,21 @@ export default function Album({
 }: Props) {
   const [toolsActive, setToolsActive] = useState(false);
   const [reordering, setReordering] = useState(false);
+  const [reorderFrom, setReorderFrom] = useState<'grid' | 'carousel'>('grid');
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const touchStartX = useRef<number | null>(null);
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
+
+  const reorderFromRef = useRef(reorderFrom);
+  reorderFromRef.current = reorderFrom;
+
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+
+  const cameFromGridRef = useRef(cameFromGrid);
+  cameFromGridRef.current = cameFromGrid;
 
   const hasOrderChanged =
     reordering &&
@@ -60,22 +70,32 @@ export default function Album({
 
   useEffect(() => {
     if (!reordering) return;
-    window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
 
     const handlePop = (e: PopStateEvent) => {
       if (!reorderingRef.current) return;
       e.stopImmediatePropagation();
+
+      const curUrl =
+        window.location.pathname + window.location.search + window.location.hash;
+      window.history.pushState({ __inAppGuard: true }, '', curUrl);
+
       if (hasOrderChangedRef.current && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
-        window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
         return;
       }
+
+      const targetMode = reorderFromRef.current;
       setReordering(false);
       setDraftPhotos([]);
+      onStateChange(
+        targetMode,
+        targetMode === 'carousel' ? currentIndexRef.current : 0,
+        targetMode === 'carousel' ? cameFromGridRef.current : false
+      );
     };
 
     window.addEventListener('popstate', handlePop, true);
     return () => window.removeEventListener('popstate', handlePop, true);
-  }, [reordering]);
+  }, [reordering, onStateChange]);
 
   useEffect(() => {
     if (loading) return;
@@ -99,31 +119,33 @@ export default function Album({
   };
 
   const startReordering = () => {
+    setReorderFrom(viewMode);
     setDraftPhotos([...photos]);
     setReordering(true);
+  };
+
+  const finishReordering = () => {
+    const targetMode = reorderFrom;
+    setReordering(false);
+    setDraftPhotos([]);
+    onStateChange(
+      targetMode,
+      targetMode === 'carousel' ? currentIndex : 0,
+      targetMode === 'carousel' ? cameFromGrid : false
+    );
   };
 
   const cancelReordering = () => {
     if (hasOrderChanged && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
       return;
     }
-    if (window.history.state?.__albumSort) {
-      window.history.back();
-    } else {
-      setReordering(false);
-      setDraftPhotos([]);
-    }
+    finishReordering();
   };
 
   const confirmReordering = async () => {
     const ok = await onSaveOrder(draftPhotos);
     if (ok) {
-      if (window.history.state?.__albumSort) {
-        window.history.back();
-      } else {
-        setReordering(false);
-        setDraftPhotos([]);
-      }
+      finishReordering();
     }
   };
 
