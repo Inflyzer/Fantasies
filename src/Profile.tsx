@@ -32,11 +32,25 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [albumOpen, setAlbumOpen] = useState(false);
+  const [albumInitialIndex, setAlbumInitialIndex] = useState(0);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setAlbumOpen(false);
+    setAlbumInitialIndex(0);
   }, [profileAuthor]);
+
+  const handleOpenFromStart = () => {
+    setAlbumInitialIndex(0);
+    setAlbumOpen(true);
+  };
+
+  const handleOpenAvatar = () => {
+    if (!avatarUrl || photos.length === 0) return;
+    const foundIdx = photos.findIndex((p) => p.url === avatarUrl);
+    setAlbumInitialIndex(foundIdx !== -1 ? foundIdx : 0);
+    setAlbumOpen(true);
+  };
 
   const handleShare = () => {
     const url = buildProfileShareUrl(profileAuthor);
@@ -46,11 +60,16 @@ export default function Profile({
     });
   };
 
+  const canOpenAvatar = Boolean(avatarUrl && photos.length > 0);
+
   return (
     <div className="feed-container">
       <div className="profile-banner">
         <div className="profile-banner-top">
-          <div className="profile-big-avatar">
+          <div
+            className={`profile-big-avatar ${canOpenAvatar ? 'clickable' : ''}`}
+            onClick={canOpenAvatar ? handleOpenAvatar : undefined}
+          >
             {avatarUrl ? (
               <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
             ) : (
@@ -69,7 +88,7 @@ export default function Profile({
           <button
             type="button"
             className="btn-pink profile-upload-btn"
-            onClick={() => setAlbumOpen(true)}
+            onClick={handleOpenFromStart}
           >
             {isOwner ? 'Мои фото' : 'Фото'} {!loading && `(${photos.length})`}
           </button>
@@ -96,6 +115,7 @@ export default function Profile({
           isOwner={isOwner}
           photos={photos}
           avatarUrl={avatarUrl}
+          initialIndex={albumInitialIndex}
           loading={loading}
           uploadingPct={uploadingPct}
           deletingId={deletingId}
