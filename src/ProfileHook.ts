@@ -7,6 +7,7 @@ export interface UserPhoto {
   author: string;
   url: string;
   storage_path: string;
+  sort_order: number;
   created_at: string;
 }
 
@@ -18,17 +19,19 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
   const [loading, setLoading] = useState(true);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
 
   const loadPhotos = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('user_photos')
-      .select('id, author, url, storage_path, created_at')
+      .select('id, author, url, storage_path, sort_order, created_at')
       .eq('author', profileAuthor)
+      .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
 
     if (!error && data) {
-      setPhotos(data);
+      setPhotos(data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 })));
     }
     setLoading(false);
   }, [profileAuthor]);
@@ -53,6 +56,8 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
 
     if (valid.length === 0) return;
 
+    let minOrder = photos.reduce((min, p) => Math.min(min, p.sort_order ?? 0), 0);
+
     for (let i = 0; i < valid.length; i++) {
       const file = valid[i];
       setUploadingPct(0);
@@ -66,6 +71,8 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
         continue;
       }
 
+      minOrder -= 1;
+
       const { data: inserted, error: dbErr } = await supabase
         .from('user_photos')
         .insert([
@@ -73,16 +80,17 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
             author: currentAuthor,
             url: attachment.url,
             storage_path: attachment.storagePath,
+            sort_order: minOrder,
           },
         ])
-        .select('id, author, url, storage_path, created_at')
+        .select('id, author, url, storage_path, sort_order, created_at')
         .single();
 
       if (dbErr) {
         alert('Ошибка сохранения фото: ' + dbErr.message);
         await deleteChatFiles([attachment.storagePath]);
       } else if (inserted) {
-        setPhotos((prev) => [inserted, ...prev]);
+        setPhotos((prev) => [{ ...inserted, sort_order: inserted.sort_order ?? minOrder }, ...prev]);
         onSuccess?.();
       }
     }
@@ -108,13 +116,37 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
     setDeletingId(null);
   };
 
+  const savePhotosOrder = async (orderedList: UserPhoto[]) => {
+    if (!isOwner) return false;
+    setSavingOrder(true);
+    const updated = orderedList.map((item, index) => ({ ...item, sort_order: index }));
+    setPhotos(updated);
+
+    const results = await Promise.all(
+      updated.map((item) =>
+        supabase.from('user_photos').update({ sort_order: item.sort_order }).eq('id', item.id)
+      )
+    );
+
+    setSavingOrder(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      alert('Не удалось сохранить порядок: ' + failed.error.message);
+      await loadPhotos();
+      return false;
+    }
+    return true;
+  };
+
   return {
     isOwner,
     photos,
     loading,
     uploadingPct,
     deletingId,
+    savingOrder,
     uploadPhotos,
     deletePhoto,
+    savePhotosOrder,
   };
 }
