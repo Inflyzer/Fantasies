@@ -75,20 +75,24 @@ export default function Album({
     onStateChange?.(viewMode, currentIndex, cameFromGrid);
   }, [loading, viewMode, currentIndex, cameFromGrid, onStateChange]);
 
-  // Перехватываем системную кнопку «Назад» на телефоне при открытом альбоме
+  // Настраиваем пошаговую историю для системной кнопки «Назад»
   useEffect(() => {
-    window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+    if (!window.history.state?.__albumBase) {
+      window.history.pushState({ __inApp: true, __albumBase: true }, '', window.location.href);
+    }
+    if (openedFromGrid && initialMode === 'carousel' && !window.history.state?.__albumSub) {
+      window.history.pushState({ __inApp: true, __albumSub: true }, '', window.location.href);
+    }
 
     const handlePop = (e: PopStateEvent) => {
       if (reorderingRef.current) {
         e.stopImmediatePropagation();
         if (hasOrderChangedRef.current && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
-          window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+          window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
           return;
         }
         setReordering(false);
         setDraftPhotos([]);
-        window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
         return;
       }
 
@@ -96,11 +100,10 @@ export default function Album({
         e.stopImmediatePropagation();
         setViewMode('grid');
         setCameFromGrid(false);
-        window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
         return;
       }
 
-      if (!e.state?.__albumOpen) {
+      if (!e.state?.__albumBase) {
         e.stopImmediatePropagation();
         onCloseRef.current();
       }
@@ -108,7 +111,7 @@ export default function Album({
 
     window.addEventListener('popstate', handlePop, true);
     return () => window.removeEventListener('popstate', handlePop, true);
-  }, []);
+  }, [openedFromGrid, initialMode]);
 
   const handleTopBack = () => {
     if (reordering) {
@@ -116,11 +119,15 @@ export default function Album({
       return;
     }
     if (viewMode === 'carousel' && cameFromGrid) {
-      setViewMode('grid');
-      setCameFromGrid(false);
+      if (window.history.state?.__albumSub) {
+        window.history.back();
+      } else {
+        setViewMode('grid');
+        setCameFromGrid(false);
+      }
       return;
     }
-    if (window.history.state?.__albumOpen) {
+    if (window.history.state?.__albumBase) {
       window.history.back();
     } else {
       onClose();
@@ -139,21 +146,30 @@ export default function Album({
   const startReordering = () => {
     setDraftPhotos([...photos]);
     setReordering(true);
+    window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
   };
 
   const cancelReordering = () => {
     if (hasOrderChanged && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
       return;
     }
-    setReordering(false);
-    setDraftPhotos([]);
+    if (window.history.state?.__albumSort) {
+      window.history.back();
+    } else {
+      setReordering(false);
+      setDraftPhotos([]);
+    }
   };
 
   const confirmReordering = async () => {
     const ok = await onSaveOrder(draftPhotos);
     if (ok) {
-      setReordering(false);
-      setDraftPhotos([]);
+      if (window.history.state?.__albumSort) {
+        window.history.back();
+      } else {
+        setReordering(false);
+        setDraftPhotos([]);
+      }
     }
   };
 
@@ -262,6 +278,7 @@ export default function Album({
               setCurrentIndex(idx);
               setCameFromGrid(true);
               setViewMode('carousel');
+              window.history.pushState({ __inApp: true, __albumSub: true }, '', window.location.href);
             }}
             onSetAvatar={onSetAvatar}
             onDeletePhoto={onDelete}
@@ -282,8 +299,12 @@ export default function Album({
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
           onShowGrid={() => {
-            setViewMode('grid');
-            setCameFromGrid(false);
+            if (cameFromGrid && window.history.state?.__albumSub) {
+              window.history.back();
+            } else {
+              setViewMode('grid');
+              setCameFromGrid(false);
+            }
           }}
           onToggleHideActions={() => setHideGridActions((v) => !v)}
           onStartReorder={startReordering}
