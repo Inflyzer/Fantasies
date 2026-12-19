@@ -53,6 +53,9 @@ export default function AppHeader({
           <button className="btn-pink menu-btn-primary" onClick={() => navigate('create')}>
             + Создать фантазию
           </button>
+          <button className="btn-ghost menu-btn" onClick={() => navigate('profile')}>
+            Моя страница
+          </button>
           <button className="btn-ghost menu-btn" onClick={() => navigate('manage')}>
             Мои фантазии ({myCount})
           </button>
