@@ -9,6 +9,7 @@ interface Props {
   avatarUrl: string | null;
   initialMode?: 'grid' | 'carousel';
   initialIndex?: number;
+  openedFromGrid?: boolean;
   loading: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
@@ -18,7 +19,7 @@ interface Props {
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto) => void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
-  onStateChange?: (mode: 'grid' | 'carousel', idx: number) => void;
+  onStateChange?: (mode: 'grid' | 'carousel', idx: number, fromGrid: boolean) => void;
   onClose: () => void;
 }
 
@@ -28,6 +29,7 @@ export default function Album({
   avatarUrl,
   initialMode = 'grid',
   initialIndex = 0,
+  openedFromGrid = false,
   loading,
   uploadingPct,
   deletingId,
@@ -42,13 +44,20 @@ export default function Album({
 }: Props) {
   const [viewMode, setViewMode] = useState<'carousel' | 'grid'>(initialMode);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [hideGridActions, setHideGridActions] = useState(false);
+  const [cameFromGrid, setCameFromGrid] = useState(openedFromGrid);
+  const [hideGridActions, setHideGridActions] = useState(true);
   const [reordering, setReordering] = useState(false);
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const touchStartX = useRef<number | null>(null);
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
+
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+
+  const cameFromGridRef = useRef(cameFromGrid);
+  cameFromGridRef.current = cameFromGrid;
 
   const hasOrderChanged =
     reordering &&
@@ -62,8 +71,9 @@ export default function Album({
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    onStateChange?.(viewMode, currentIndex);
-  }, [viewMode, currentIndex, onStateChange]);
+    if (loading) return;
+    onStateChange?.(viewMode, currentIndex, cameFromGrid);
+  }, [loading, viewMode, currentIndex, cameFromGrid, onStateChange]);
 
   // Перехватываем системную кнопку «Назад» на телефоне при открытом альбоме
   useEffect(() => {
@@ -82,6 +92,14 @@ export default function Album({
         return;
       }
 
+      if (viewModeRef.current === 'carousel' && cameFromGridRef.current) {
+        e.stopImmediatePropagation();
+        setViewMode('grid');
+        setCameFromGrid(false);
+        window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+        return;
+      }
+
       if (!e.state?.__albumOpen) {
         e.stopImmediatePropagation();
         onCloseRef.current();
@@ -92,7 +110,16 @@ export default function Album({
     return () => window.removeEventListener('popstate', handlePop, true);
   }, []);
 
-  const handleManualClose = () => {
+  const handleTopBack = () => {
+    if (reordering) {
+      cancelReordering();
+      return;
+    }
+    if (viewMode === 'carousel' && cameFromGrid) {
+      setViewMode('grid');
+      setCameFromGrid(false);
+      return;
+    }
     if (window.history.state?.__albumOpen) {
       window.history.back();
     } else {
@@ -101,12 +128,13 @@ export default function Album({
   };
 
   useEffect(() => {
+    if (loading) return;
     if (photos.length === 0) {
       setCurrentIndex(0);
     } else if (currentIndex >= photos.length) {
       setCurrentIndex(photos.length - 1);
     }
-  }, [photos.length, currentIndex]);
+  }, [loading, photos.length, currentIndex]);
 
   const startReordering = () => {
     setDraftPhotos([...photos]);
@@ -163,10 +191,7 @@ export default function Album({
           <button
             type="button"
             className="btn-ghost chat-back-btn"
-            onClick={() => {
-              if (reordering) cancelReordering();
-              else handleManualClose();
-            }}
+            onClick={handleTopBack}
           >
             ←
           </button>
@@ -235,6 +260,7 @@ export default function Album({
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => {
               setCurrentIndex(idx);
+              setCameFromGrid(true);
               setViewMode('carousel');
             }}
             onSetAvatar={onSetAvatar}
@@ -255,7 +281,10 @@ export default function Album({
           deletingId={deletingId}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
-          onShowGrid={() => setViewMode('grid')}
+          onShowGrid={() => {
+            setViewMode('grid');
+            setCameFromGrid(false);
+          }}
           onToggleHideActions={() => setHideGridActions((v) => !v)}
           onStartReorder={startReordering}
           onCancelReorder={cancelReordering}
