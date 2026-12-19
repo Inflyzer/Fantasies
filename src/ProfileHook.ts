@@ -28,18 +28,19 @@ export function useProfilePhotos(
   const [settingAvatar, setSettingAvatar] = useState(false);
 
   const loadPhotos = useCallback(async () => {
+    if (!profileAuthor) return;
     setLoading(true);
     const [photosRes, avatarRes] = await Promise.all([
       supabase
         .from('user_photos')
         .select('id, author, url, storage_path, sort_order, created_at')
-        .eq('author', profileAuthor)
+        .ilike('author', profileAuthor)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false }),
       supabase
         .from('user_avatars')
         .select('url')
-        .eq('author', profileAuthor)
+        .ilike('author', profileAuthor)
         .maybeSingle(),
     ]);
 
