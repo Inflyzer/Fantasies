@@ -108,6 +108,7 @@ export default function Profile({
       {albumMode !== null && (
         <Album
           isOwner={isOwner}
+          profileAuthor={profileAuthor}
           photos={photos}
           avatarUrl={avatarUrl}
           viewMode={albumMode}
