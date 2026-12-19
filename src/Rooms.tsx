@@ -35,15 +35,11 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
 
   useEffect(() => {
     if (activePath === null) return;
+    window.history.pushState({ __inApp: true, __roomChat: true }, '', window.location.href);
 
     const handlePop = (e: PopStateEvent) => {
       if (activePathRef.current === null) return;
       e.stopImmediatePropagation();
-
-      const curUrl =
-        window.location.pathname + window.location.search + window.location.hash;
-      window.history.pushState({ __inAppGuard: true }, '', curUrl);
-
       setActivePath(null);
       loadRooms();
       onUnreadChanged?.();
@@ -115,6 +111,10 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
         currentAuthor={currentAuthor}
         onRead={onUnreadChanged}
         onClose={() => {
+          if (window.history.state?.__roomChat) {
+            window.history.back();
+            return;
+          }
           setActivePath(null);
           loadRooms();
           onUnreadChanged?.();
