@@ -13,32 +13,75 @@ export interface UserPhoto {
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024; // 20 МБ
 
-export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
+export function useProfilePhotos(
+  profileAuthor: string,
+  currentAuthor: string,
+  onAvatarUpdated?: (url: string | null) => void
+) {
   const isOwner = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
   const [photos, setPhotos] = useState<UserPhoto[]>([]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [settingAvatar, setSettingAvatar] = useState(false);
 
   const loadPhotos = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('user_photos')
-      .select('id, author, url, storage_path, sort_order, created_at')
-      .eq('author', profileAuthor)
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: false });
+    const [photosRes, avatarRes] = await Promise.all([
+      supabase
+        .from('user_photos')
+        .select('id, author, url, storage_path, sort_order, created_at')
+        .eq('author', profileAuthor)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('user_avatars')
+        .select('url')
+        .eq('author', profileAuthor)
+        .maybeSingle(),
+    ]);
 
-    if (!error && data) {
-      setPhotos(data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 })));
+    if (!photosRes.error && photosRes.data) {
+      setPhotos(photosRes.data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 })));
     }
+    setAvatarUrl(avatarRes.data?.url || null);
     setLoading(false);
   }, [profileAuthor]);
 
   useEffect(() => {
     loadPhotos();
   }, [loadPhotos]);
+
+  const setAsAvatar = async (photo: UserPhoto) => {
+    if (!isOwner || settingAvatar) return;
+    setSettingAvatar(true);
+
+    const isAlready = avatarUrl === photo.url;
+    if (isAlready) {
+      const { error } = await supabase.from('user_avatars').delete().eq('author', currentAuthor);
+      setSettingAvatar(false);
+      if (error) alert('Ошибка: ' + error.message);
+      else {
+        setAvatarUrl(null);
+        onAvatarUpdated?.(null);
+      }
+      return;
+    }
+
+    const { error } = await supabase
+      .from('user_avatars')
+      .upsert([{ author: currentAuthor, url: photo.url, updated_at: new Date().toISOString() }]);
+
+    setSettingAvatar(false);
+    if (error) {
+      alert('Не удалось установить аватар: ' + error.message);
+    } else {
+      setAvatarUrl(photo.url);
+      onAvatarUpdated?.(photo.url);
+    }
+  };
 
   const uploadPhotos = async (rawFiles: File[], onSuccess?: () => void) => {
     if (rawFiles.length === 0 || !isOwner) return;
@@ -109,6 +152,11 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
       alert('Ошибка удаления: ' + error.message);
     } else {
       setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+      if (avatarUrl === photo.url) {
+        await supabase.from('user_avatars').delete().eq('author', currentAuthor);
+        setAvatarUrl(null);
+        onAvatarUpdated?.(null);
+      }
       if (photo.storage_path) {
         await deleteChatFiles([photo.storage_path]);
       }
@@ -141,10 +189,13 @@ export function useProfilePhotos(profileAuthor: string, currentAuthor: string) {
   return {
     isOwner,
     photos,
+    avatarUrl,
     loading,
     uploadingPct,
     deletingId,
     savingOrder,
+    settingAvatar,
+    setAsAvatar,
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
