@@ -109,6 +109,49 @@
   font-size: 13px;
 }
 
+/* Кнопки управления на своей странице */
+.profile-owner-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.profile-menu-primary {
+  width: 100%;
+  padding: 13px 14px;
+  font-size: 14px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.profile-menu-btn {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 14px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.profile-menu-chats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-menu-divider {
+  height: 1px;
+  background: rgba(244, 114, 182, 0.18);
+  margin: 4px 0;
+}
+
+.profile-menu-danger {
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.15);
+  border-color: rgba(225, 29, 72, 0.35);
+}
+
 /* Полноэкранный фотоальбом (Карусель + Плитка) */
 .album-overlay {
   position: fixed;
