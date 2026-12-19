@@ -58,16 +58,27 @@ export default function Album({
   const hasOrderChangedRef = useRef(hasOrderChanged);
   hasOrderChangedRef.current = hasOrderChanged;
 
+  const draftPhotosRef = useRef(draftPhotos);
+  draftPhotosRef.current = draftPhotos;
+
+  const onSaveOrderRef = useRef(onSaveOrder);
+  onSaveOrderRef.current = onSaveOrder;
+
   useEffect(() => {
     if (!reordering) return;
     window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
 
-    const handlePop = (e: PopStateEvent) => {
+    const handlePop = async (e: PopStateEvent) => {
       if (!reorderingRef.current) return;
       e.stopImmediatePropagation();
-      if (hasOrderChangedRef.current && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
-        window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
-        return;
+      if (hasOrderChangedRef.current) {
+        if (confirm('Сохранить изменения?')) {
+          const ok = await onSaveOrderRef.current(draftPhotosRef.current);
+          if (!ok) {
+            window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
+            return;
+          }
+        }
       }
       setReordering(false);
       setDraftPhotos([]);
@@ -89,6 +100,10 @@ export default function Album({
   const startReordering = () => {
     setDraftPhotos([...photos]);
     setReordering(true);
+  };
+
+  const resetReordering = () => {
+    setDraftPhotos([...photos]);
   };
 
   const cancelReordering = () => {
@@ -142,19 +157,19 @@ export default function Album({
   return (
     <div className="album-overlay">
       <div className="album-inner">
-        <div className="album-top-bar">
-          <div className="breadcrumbs" style={{ flex: 1 }}>
-            {reordering
-              ? 'Порядок фото'
-              : photos.length === 0
-              ? isOwner
-                ? 'Мои фото'
-                : 'Фото'
-              : viewMode === 'carousel'
-              ? `${currentIndex + 1} / ${photos.length}`
-              : `${photos.length}`}
+        {!reordering && (
+          <div className="album-top-bar">
+            <div className="breadcrumbs" style={{ flex: 1 }}>
+              {photos.length === 0
+                ? isOwner
+                  ? 'Мои фото'
+                  : 'Фото'
+                : viewMode === 'carousel'
+                ? `${currentIndex + 1} / ${photos.length}`
+                : `${photos.length}`}
+            </div>
           </div>
-        </div>
+        )}
 
         {loading ? (
           <div className="album-empty-box">
@@ -196,6 +211,7 @@ export default function Album({
           isOwner={isOwner}
           profileAuthor={profileAuthor}
           reordering={reordering}
+          hasOrderChanged={hasOrderChanged}
           viewMode={viewMode}
           currentIndex={currentIndex}
           toolsActive={toolsActive}
@@ -212,6 +228,7 @@ export default function Album({
           onShowGrid={() => onStateChange('grid', 0, false)}
           onToggleTools={() => setToolsActive((v) => !v)}
           onStartReorder={startReordering}
+          onResetReorder={resetReordering}
           onCancelReorder={cancelReordering}
           onConfirmReorder={confirmReordering}
           onSetAvatar={onSetAvatar}
