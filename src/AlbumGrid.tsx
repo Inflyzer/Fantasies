@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { moveBlockInFloors } from './Move';
 import { downloadPhotoFile } from './AlbumBar';
+import { shareLink } from './Link';
 
 interface Props {
   isOwner: boolean;
+  profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
-  hideActions: boolean;
+  toolsActive: boolean;
   reordering: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
@@ -20,9 +22,10 @@ interface Props {
 
 export default function AlbumGrid({
   isOwner,
+  profileAuthor,
   photos,
   avatarUrl,
-  hideActions,
+  toolsActive,
   reordering,
   draftPhotos,
   deletingId,
@@ -32,12 +35,28 @@ export default function AlbumGrid({
   onDeletePhoto,
   onDraftChange,
 }: Props) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const movePhoto = (idx: number, dir: -1 | 1) => {
     onDraftChange((prev) => {
       const asFloor = [prev.map((p) => ({ text: p.id, locked: true }))];
       const { nextFloors } = moveBlockInFloors(asFloor, 0, idx, dir);
       const orderIds = nextFloors[0].map((b) => b.text);
       return orderIds.map((id) => prev.find((p) => p.id === id)!);
+    });
+  };
+
+  const handleSharePhoto = (photo: UserPhoto, idx: number) => {
+    const base = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams();
+    params.set('u', profileAuthor);
+    params.set('album', 'carousel');
+    if (idx > 0) params.set('idx', String(idx));
+    const url = `${base}#${params.toString()}`;
+
+    shareLink(url, `Фото пользователя ${profileAuthor}`, () => {
+      setCopiedId(photo.id);
+      setTimeout(() => setCopiedId((prev) => (prev === photo.id ? null : prev)), 2000);
     });
   };
 
@@ -84,6 +103,8 @@ export default function AlbumGrid({
       <div className="photo-grid">
         {photos.map((photo, idx) => {
           const isCurrentAvatar = avatarUrl === photo.url;
+          const isCopied = copiedId === photo.id;
+
           return (
             <div
               key={photo.id}
@@ -92,43 +113,52 @@ export default function AlbumGrid({
             >
               <img src={photo.url} alt="" loading="lazy" />
 
-              {!hideActions && (
-                <div className="photo-grid-actions" onClick={(e) => e.stopPropagation()}>
+              {toolsActive && (
+                <>
                   {isOwner && (
-                    <>
-                      <button
-                        type="button"
-                        className="photo-tile-btn del"
-                        disabled={deletingId === photo.id}
-                        onClick={() => onDeletePhoto(photo)}
-                        aria-label="Удалить фото"
-                      >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                          <path d="M10 11v6M14 11v6" />
-                        </svg>
-                      </button>
+                    <button
+                      type="button"
+                      className={`photo-tile-btn pos-tl ${isCurrentAvatar ? 'avatar-active' : ''}`}
+                      disabled={settingAvatar}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSetAvatar(photo);
+                      }}
+                      aria-label="Сделать аватаром"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                      </svg>
+                    </button>
+                  )}
 
-                      <button
-                        type="button"
-                        className={`photo-tile-btn ${isCurrentAvatar ? 'avatar-active' : ''}`}
-                        disabled={settingAvatar}
-                        onClick={() => onSetAvatar(photo)}
-                        aria-label="Сделать аватаром"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="8" r="4" />
-                          <path d="M5 20a7 7 0 0 1 14 0" />
-                        </svg>
-                      </button>
-                    </>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="photo-tile-btn pos-tr del"
+                      disabled={deletingId === photo.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeletePhoto(photo);
+                      }}
+                      aria-label="Удалить фото"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
                   )}
 
                   <button
                     type="button"
-                    className="photo-tile-btn"
-                    onClick={() => downloadPhotoFile(photo.url)}
+                    className="photo-tile-btn pos-bl"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      downloadPhotoFile(photo.url);
+                    }}
                     aria-label="Скачать фото"
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -137,7 +167,28 @@ export default function AlbumGrid({
                       <line x1="12" y1="15" x2="12" y2="3" />
                     </svg>
                   </button>
-                </div>
+
+                  <button
+                    type="button"
+                    className={`photo-tile-btn pos-br ${isCopied ? 'copied' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSharePhoto(photo, idx);
+                    }}
+                    aria-label="Поделиться фото"
+                  >
+                    {isCopied ? (
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                      </svg>
+                    )}
+                  </button>
+                </>
               )}
             </div>
           );
