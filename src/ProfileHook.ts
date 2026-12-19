@@ -56,9 +56,12 @@ export function useProfilePhotos(
 
   const setAsAvatar = async (photo: UserPhoto) => {
     if (!isOwner || settingAvatar) return;
-    setSettingAvatar(true);
 
     const isAlready = avatarUrl === photo.url;
+    if (!confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
+
+    setSettingAvatar(true);
+
     if (isAlready) {
       const { error } = await supabase.from('user_avatars').delete().eq('author', currentAuthor);
       setSettingAvatar(false);
