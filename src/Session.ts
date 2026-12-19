@@ -15,6 +15,7 @@ export function useAppSession() {
   const [fantasies, setFantasies] = useState<Fantasy[]>([]);
   const [loadingFantasies, setLoadingFantasies] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
 
   const [path, setPath] = useState<string[]>(initialRoute.path);
   const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
@@ -39,7 +40,6 @@ export function useAppSession() {
     return profileAuthor || displayName || null;
   }, [view, profileAuthor, displayName]);
 
-  // При первом касании экрана ставим метку поверх точки входа
   useEffect(() => {
     const armEntry = () => {
       if (!window.history.state?.__inApp) {
@@ -51,7 +51,6 @@ export function useAppSession() {
     return () => window.removeEventListener('pointerdown', armEntry);
   }, []);
 
-  // Записываем шаги навигации в историю при переходах внутри приложения
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
@@ -73,7 +72,6 @@ export function useAppSession() {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor]);
 
-  // Перехватываем системную кнопку «Назад»
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
       if (!e.state?.__inApp) {
@@ -147,6 +145,21 @@ export function useAppSession() {
     if (!authReady || !user) return;
     loadFantasies();
   }, [authReady, user, loadFantasies]);
+
+  useEffect(() => {
+    if (!displayName) {
+      setMyAvatarUrl(null);
+      return;
+    }
+    supabase
+      .from('user_avatars')
+      .select('url')
+      .eq('author', displayName)
+      .maybeSingle()
+      .then(({ data }) => {
+        setMyAvatarUrl(data?.url || null);
+      });
+  }, [displayName]);
 
   const refreshTotalUnread = useCallback(async () => {
     if (!displayName) return setTotalUnread(0);
@@ -237,6 +250,7 @@ export function useAppSession() {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setFantasies([]);
+    setMyAvatarUrl(null);
     setLoadError('');
     goTo('feed');
   };
@@ -256,6 +270,7 @@ export function useAppSession() {
       await deleteChatFiles(photoPaths);
     }
     await supabase.from('user_photos').delete().eq('author', displayName);
+    await supabase.from('user_avatars').delete().eq('author', displayName);
 
     const { error } = await supabase.rpc('delete_user');
     if (error) alert('Ошибка удаления: ' + error.message);
@@ -265,7 +280,7 @@ export function useAppSession() {
   return {
     user, authReady, fantasies, loadingFantasies, loadError,
     displayPath, sharedChatKey, setSharedChatKey, setPath,
-    activeProfileAuthor,
+    activeProfileAuthor, myAvatarUrl, setMyAvatarUrl,
     branchPrefix, view, totalUnread, currentAuthor, displayName,
     myFantasies, loadFantasies, refreshTotalUnread,
     goTo, handleOpenBookmarkPath, handleFantasyDeleted,
