@@ -37,9 +37,7 @@ export default function App() {
           onSignOut={s.handleSignOut}
           onDeleteAccount={s.handleDeleteAccount}
           onAlbumChange={(mode, idx, fromGrid) => {
-            s.setAlbumMode(mode);
-            s.setAlbumIndex(idx);
-            s.setAlbumFromGrid(fromGrid);
+            s.updateAlbum(mode, idx, fromGrid);
           }}
           onAvatarUpdated={(url) => s.setMyAvatarUrl(url)}
           onGoFeed={() => s.goTo('feed')}
