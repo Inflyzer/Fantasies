@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { shareLink } from './Link';
 import Slide from './Slide';
-import { IconCheck, IconClose, IconGear, IconPlus, IconSort } from './Icons';
+import { IconCheck, IconClose, IconGear, IconPlus, IconShare, IconSort } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -17,6 +18,8 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
+  onPrev: () => void;
+  onNext: () => void;
   onGoFirst: () => void;
   onShowGrid: () => void;
   onToggleTools: () => void;
@@ -48,11 +51,25 @@ export async function downloadPhotoFile(url: string) {
 
 export default function AlbumBar(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [copiedAlbum, setCopiedAlbum] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
     props.onUploadFiles(raw);
+  };
+
+  const handleShareAlbum = () => {
+    const base = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams();
+    params.set('u', props.profileAuthor);
+    params.set('album', 'grid');
+    const url = `${base}#${params.toString()}`;
+
+    shareLink(url, `Альбом пользователя ${props.profileAuthor}`, () => {
+      setCopiedAlbum(true);
+      setTimeout(() => setCopiedAlbum(false), 2000);
+    });
   };
 
   const addBtn = props.isOwner && (
@@ -131,6 +148,14 @@ export default function AlbumBar(props: Props) {
             )}
             {addBtn}
             {sortBtn}
+            <button
+              type="button"
+              className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
+              onClick={handleShareAlbum}
+              aria-label="Поделиться альбомом"
+            >
+              {copiedAlbum ? <IconCheck /> : <IconShare />}
+            </button>
           </div>
         )}
       </div>
