@@ -240,6 +240,7 @@ export default function Album({
 
         <AlbumBar
           isOwner={isOwner}
+          profileAuthor={profileAuthor}
           reordering={reordering}
           viewMode={viewMode}
           currentIndex={currentIndex}
