@@ -311,8 +311,16 @@
   width: 100%;
 }
 
+.album-sort-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
 .album-bar-btn {
-  flex: 1 1 0;
+  flex: 1;
+  width: 100%;
   min-width: 0;
   height: 44px;
   padding: 0;
@@ -323,12 +331,9 @@
   box-sizing: border-box;
 }
 
-.album-cancel-single {
-  flex: 0 0 calc((100% - 12px) / 3);
-}
-
 .album-no-changes {
-  flex: 1 1 0;
+  grid-column: span 2;
+  width: 100%;
   min-width: 0;
   height: 44px;
   border-radius: 14px;
