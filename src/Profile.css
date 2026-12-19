@@ -65,7 +65,11 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 12px;
+  scrollbar-width: none;
+}
+
+.album-grid-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .photo-grid {
@@ -173,8 +177,8 @@
 .photo-sort-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: space-evenly;
+  width: 100%;
   padding-bottom: 12px;
   border-bottom: 1px solid rgba(244, 114, 182, 0.14);
 }
@@ -224,7 +228,6 @@
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
-  margin-right: 4px;
 }
 
 .photo-sort-arrow-btn {
@@ -317,16 +320,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
 }
 
 .album-cancel-single {
-  flex: 0 0 88px;
+  flex: 1;
 }
 
 .album-no-changes {
-  flex: 1;
+  flex: 2;
   min-width: 0;
   height: 44px;
+  margin-left: 6px;
   border-radius: 14px;
   border: 1px dashed rgba(244, 114, 182, 0.25);
   background: rgba(38, 10, 24, 0.45);
@@ -337,6 +342,7 @@
   align-items: center;
   justify-content: center;
   user-select: none;
+  box-sizing: border-box;
 }
 
 .album-pct-label {
