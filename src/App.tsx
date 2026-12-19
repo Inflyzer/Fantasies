@@ -31,6 +31,14 @@ export default function App() {
         <Profile
           profileAuthor={s.activeProfileAuthor || s.displayName}
           currentAuthor={s.displayName}
+          albumMode={s.albumMode}
+          albumIndex={s.albumIndex}
+          albumFromGrid={s.albumFromGrid}
+          onAlbumChange={(mode, idx, fromGrid) => {
+            s.setAlbumMode(mode);
+            s.setAlbumIndex(idx);
+            s.setAlbumFromGrid(fromGrid);
+          }}
           onAvatarUpdated={(url) => s.setMyAvatarUrl(url)}
           onGoFeed={() => s.goTo('feed')}
         />
