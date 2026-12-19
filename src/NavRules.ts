@@ -42,19 +42,26 @@ export function makeProfileEntry(
   };
 }
 
+// Сразу строим минимальный правильный стек при старте или прямой ссылке
 export function buildInitialStack(): NavEntry[] {
   const init = parseRouteFromLocation();
 
   if (init.view === 'profile') {
-    return [
-      makeFeedEntry(),
-      makeProfileEntry(
-        init.profileAuthor,
-        init.albumMode ?? null,
-        init.albumIndex ?? 0,
-        init.albumFromGrid ?? false
-      ),
-    ];
+    const base: NavEntry[] = [makeFeedEntry(), makeProfileEntry(init.profileAuthor, null)];
+    if (init.albumMode === 'grid') {
+      base.push(makeProfileEntry(init.profileAuthor, 'grid', 0, false));
+    } else if (init.albumMode === 'carousel') {
+      base.push(makeProfileEntry(init.profileAuthor, 'grid', 0, false));
+      base.push(
+        makeProfileEntry(
+          init.profileAuthor,
+          'carousel',
+          init.albumIndex ?? 0,
+          init.albumFromGrid ?? false
+        )
+      );
+    }
+    return base;
   }
 
   if (init.view === 'feed' && init.chatKey !== null) {
@@ -67,60 +74,21 @@ export function buildInitialStack(): NavEntry[] {
       path: init.path,
       chatKey: init.chatKey,
       profileAuthor: init.profileAuthor,
-      albumMode: init.albumMode ?? null,
-      albumIndex: init.albumIndex ?? 0,
-      albumFromGrid: init.albumFromGrid ?? false,
+      albumMode: null,
+      albumIndex: 0,
+      albumFromGrid: false,
       branchPrefix: [],
     },
   ];
 }
 
 export function popNavStack(prev: NavEntry[], me: string): NavEntry[] {
-  const cur = prev[prev.length - 1];
-  const below = prev[prev.length - 2];
-
-  if (cur.view === 'profile' && cur.albumMode === 'carousel') {
-    return [
-      ...prev.slice(0, -1),
-      { ...cur, albumMode: 'grid', albumIndex: 0, albumFromGrid: false },
-    ];
+  if (prev.length > 1) {
+    return prev.slice(0, -1);
   }
-
-  if (cur.view === 'profile' && cur.albumMode === 'grid') {
-    return [
-      ...prev.slice(0, -1),
-      { ...cur, albumMode: null, albumIndex: 0, albumFromGrid: false },
-    ];
-  }
-
+  const cur = prev[0];
   if (cur.view === 'chats' || cur.view === 'bookmarks' || cur.view === 'manage') {
-    if (
-      below &&
-      below.view === 'profile' &&
-      (below.profileAuthor || me) === me &&
-      below.albumMode === null
-    ) {
-      return prev.slice(0, -1);
-    }
-    return [...prev.slice(0, -1), makeProfileEntry(me || null)];
+    return [makeProfileEntry(me || null)];
   }
-
-  if (cur.view === 'feed' && cur.chatKey !== null) {
-    if (below && below.view === 'chats') {
-      return prev.slice(0, -1);
-    }
-    return [...prev.slice(0, -1), makeFeedEntry(cur.path, null)];
-  }
-
-  if (cur.view === 'feed' && cur.path.length > 0 && cur.chatKey === null) {
-    if (below && below.view === 'feed' && below.chatKey === null) {
-      return prev.slice(0, -1);
-    }
-    if (below && below.view === 'bookmarks') {
-      return prev.slice(0, -1);
-    }
-    return [makeFeedEntry()];
-  }
-
-  return prev.length > 1 ? prev.slice(0, -1) : [makeFeedEntry()];
+  return [makeFeedEntry()];
 }
