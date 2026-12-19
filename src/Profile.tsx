@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { buildProfileShareUrl, shareLink } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
@@ -8,6 +8,21 @@ interface Props {
   currentAuthor: string;
   onAvatarUpdated?: (url: string | null) => void;
   onGoFeed: () => void;
+}
+
+function readAlbumStateFromHash() {
+  const raw = window.location.hash.replace(/^#/, '');
+  const params = new URLSearchParams(raw);
+  const albumParam = params.get('album');
+  if (!albumParam) {
+    return { open: false, mode: 'grid' as const, index: 0 };
+  }
+  const idx = Math.max(0, parseInt(params.get('idx') || '0', 10) || 0);
+  return {
+    open: true,
+    mode: albumParam === 'carousel' ? ('carousel' as const) : ('grid' as const),
+    index: idx,
+  };
 }
 
 export default function Profile({
@@ -31,25 +46,56 @@ export default function Profile({
     savePhotosOrder,
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
-  const [albumOpen, setAlbumOpen] = useState(false);
-  const [albumInitialIndex, setAlbumInitialIndex] = useState(0);
+  const [initialAlbum] = useState(() => readAlbumStateFromHash());
+  const [albumOpen, setAlbumOpen] = useState(initialAlbum.open);
+  const [albumInitialMode, setAlbumInitialMode] = useState<'grid' | 'carousel'>(initialAlbum.mode);
+  const [albumInitialIndex, setAlbumInitialIndex] = useState(initialAlbum.index);
   const [copied, setCopied] = useState(false);
 
+  const syncAlbumHash = useCallback(
+    (open: boolean, mode: 'grid' | 'carousel', idx: number) => {
+      const base = window.location.pathname + window.location.search;
+      const params = new URLSearchParams();
+      params.set('u', profileAuthor);
+      if (open) {
+        params.set('album', mode);
+        if (mode === 'carousel' && idx > 0) params.set('idx', String(idx));
+      }
+      const nextUrl = `${base}#${params.toString()}`;
+      if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+    },
+    [profileAuthor]
+  );
+
   useEffect(() => {
-    setAlbumOpen(false);
-    setAlbumInitialIndex(0);
+    const hashState = readAlbumStateFromHash();
+    setAlbumOpen(hashState.open);
+    setAlbumInitialMode(hashState.mode);
+    setAlbumInitialIndex(hashState.index);
   }, [profileAuthor]);
 
-  const handleOpenFromStart = () => {
+  const handleOpenGrid = () => {
+    setAlbumInitialMode('grid');
     setAlbumInitialIndex(0);
     setAlbumOpen(true);
+    syncAlbumHash(true, 'grid', 0);
   };
 
   const handleOpenAvatar = () => {
     if (!avatarUrl || photos.length === 0) return;
     const foundIdx = photos.findIndex((p) => p.url === avatarUrl);
-    setAlbumInitialIndex(foundIdx !== -1 ? foundIdx : 0);
+    const targetIdx = foundIdx !== -1 ? foundIdx : 0;
+    setAlbumInitialMode('carousel');
+    setAlbumInitialIndex(targetIdx);
     setAlbumOpen(true);
+    syncAlbumHash(true, 'carousel', targetIdx);
+  };
+
+  const handleCloseAlbum = () => {
+    setAlbumOpen(false);
+    syncAlbumHash(false, 'grid', 0);
   };
 
   const handleShare = () => {
@@ -88,7 +134,7 @@ export default function Profile({
           <button
             type="button"
             className="btn-pink profile-upload-btn"
-            onClick={handleOpenFromStart}
+            onClick={handleOpenGrid}
           >
             {isOwner ? 'Мои фото' : 'Фото'} {!loading && `(${photos.length})`}
           </button>
@@ -115,6 +161,7 @@ export default function Profile({
           isOwner={isOwner}
           photos={photos}
           avatarUrl={avatarUrl}
+          initialMode={albumInitialMode}
           initialIndex={albumInitialIndex}
           loading={loading}
           uploadingPct={uploadingPct}
@@ -125,7 +172,8 @@ export default function Profile({
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
-          onClose={() => setAlbumOpen(false)}
+          onStateChange={(mode, idx) => syncAlbumHash(true, mode, idx)}
+          onClose={handleCloseAlbum}
         />
       )}
     </div>
