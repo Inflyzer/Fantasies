@@ -4,7 +4,6 @@ import { type RouteView } from './Link';
 interface Props {
   displayName: string;
   avatarUrl: string | null;
-  view: RouteView;
   totalUnread: number;
   onGoTo: (nextView: RouteView) => void;
 }
@@ -12,7 +11,6 @@ interface Props {
 export default function AppHeader({
   displayName,
   avatarUrl,
-  view,
   totalUnread,
   onGoTo,
 }: Props) {
@@ -31,12 +29,6 @@ export default function AppHeader({
         </div>
         <b className="profile-name">{displayName}</b>
       </div>
-
-      {view !== 'feed' && (
-        <button className="btn-ghost" onClick={() => onGoTo('feed')}>
-          В меню
-        </button>
-      )}
     </div>
   );
 }
