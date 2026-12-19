@@ -115,7 +115,7 @@ export default function AlbumBar(props: Props) {
       <div className="album-bottom-bar">
         {props.reordering ? (
           props.hasOrderChanged ? (
-            <div className="album-bar-row">
+            <div className="album-sort-bar">
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
@@ -145,10 +145,10 @@ export default function AlbumBar(props: Props) {
               </button>
             </div>
           ) : (
-            <div className="album-bar-row">
+            <div className="album-sort-bar">
               <button
                 type="button"
-                className="btn-ghost album-bar-btn album-cancel-single"
+                className="btn-ghost album-bar-btn"
                 onClick={props.onCancelReorder}
                 aria-label="Отменить"
               >
