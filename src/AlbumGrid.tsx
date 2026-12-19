@@ -111,7 +111,7 @@ export default function AlbumGrid({
               className={`photo-grid-item ${isCurrentAvatar ? 'is-avatar' : ''}`}
               onClick={() => onSelectPhoto(idx)}
             >
-              <img src={photo.url} alt="" loading="lazy" />
+              <img src={photo.url} alt="" />
 
               {toolsActive && (
                 <>
