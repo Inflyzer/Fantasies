@@ -43,18 +43,24 @@ export function useAppNavigation(displayName: string) {
   const activeProfileAuthor =
     cur.view === 'profile' ? cur.profileAuthor || displayName || null : null;
 
-  // Держим одну-единственную точку в истории браузера при касании экрана
+  // 1. Ставим барьер в истории ТОЛЬКО при реальном касании экрана пальцем,
+  // а НЕ внутри onPopState — тогда Chrome никогда не считает это ловушкой!
   useEffect(() => {
     const armGuard = () => {
       if (!window.history.state?.__inApp) {
-        window.history.pushState({ __inApp: true }, '', window.location.href);
+        const curUrl = getBaseUrl() + window.location.hash;
+        window.history.pushState({ __inApp: true }, '', curUrl);
       }
     };
     window.addEventListener('pointerdown', armGuard, { passive: true });
-    return () => window.removeEventListener('pointerdown', armGuard);
+    window.addEventListener('touchstart', armGuard, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', armGuard);
+      window.removeEventListener('touchstart', armGuard);
+    };
   }, []);
 
-  // Обновляем URL только через replaceState — история браузера всегда = 1 шаг!
+  // 2. Когда экран меняется по клику (смена URL), делаем pushState с НОВЫМ адресом
   useEffect(() => {
     const nextHash = buildRouteHash({
       view: cur.view,
@@ -69,7 +75,8 @@ export function useAppNavigation(displayName: string) {
     const curUrl = getBaseUrl() + window.location.hash;
 
     if (curUrl !== nextUrl) {
-      window.history.replaceState(window.history.state, '', nextUrl);
+      // Если адрес изменился — добавляем честную ступеньку с новым URL
+      window.history.pushState({ __inApp: true }, '', nextUrl);
     }
   }, [cur, activeProfileAuthor]);
 
@@ -90,20 +97,18 @@ export function useAppNavigation(displayName: string) {
     ]);
   };
 
-  // Жёсткая логика кнопки "Назад" по коду (поверх истории)
+  // 3. Обработка кнопки "Назад": НИКАКИХ pushState внутри onPopState!
   useEffect(() => {
     const onPopState = () => {
       const st = stackRef.current;
       const top = st[st.length - 1];
 
-      // 1. Главное меню -> открываем плашку выхода (точку НЕ возвращаем, чтобы 2-й клик выпустил)
+      // 1. Главное меню -> открываем плашку выхода
       if (top.view === 'feed' && top.path.length === 0 && top.chatKey === null) {
         setExitConfirmOpen(true);
         return;
       }
 
-      // На любом другом экране сразу возвращаем единственную точку в историю браузера
-      window.history.pushState({ __inApp: true }, '', window.location.href);
       setExitConfirmOpen(false);
 
       // 2. Карусель -> жёсткий код на плитку
@@ -142,7 +147,7 @@ export function useAppNavigation(displayName: string) {
         return;
       }
 
-      // 7. Всё остальное -> шаг назад по внутреннему списку экранов
+      // 7. Всё остальное -> шаг назад по внутреннему стеку
       if (st.length > 1) {
         setHistoryStack((prev) => prev.slice(0, -1));
       } else {
@@ -180,7 +185,6 @@ export function useAppNavigation(displayName: string) {
       if (isDirectLinkRef.current && nextPath.length > cur.path.length) {
         isDirectLinkRef.current = false;
       }
-      // Если нажали экранную стрелку "← Назад" в ветке — снимаем шаг из стека
       if (
         cur.view === 'feed' &&
         cur.chatKey === null &&
