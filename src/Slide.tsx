@@ -8,6 +8,8 @@ import {
   IconDownload,
   IconFirst,
   IconGrid,
+  IconNext,
+  IconPrev,
   IconShare,
   IconTrash,
 } from './Icons';
@@ -23,6 +25,8 @@ interface Props {
   settingAvatar: boolean;
   sortBtn: React.ReactNode;
   addBtn: React.ReactNode;
+  onPrev: () => void;
+  onNext: () => void;
   onGoFirst: () => void;
   onShowGrid: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
@@ -40,6 +44,8 @@ export default function Slide({
   settingAvatar,
   sortBtn,
   addBtn,
+  onPrev,
+  onNext,
   onGoFirst,
   onShowGrid,
   onSetAvatar,
@@ -71,86 +77,110 @@ export default function Slide({
   };
 
   return (
-    <>
-      {isOwner && (
-        <div className="album-bar-row">
-          {sortBtn}
+    <div className="album-carousel-dock">
+      {photosCount > 1 && (
+        <button
+          type="button"
+          className="album-side-nav"
+          onClick={onPrev}
+          aria-label="Предыдущее"
+        >
+          <IconPrev />
+        </button>
+      )}
 
-          {activePhoto && (
+      <div className="album-dock-center">
+        {isOwner && (
+          <div className="album-bar-row">
+            {sortBtn}
+
+            {activePhoto && (
+              <button
+                type="button"
+                className={`btn-ghost album-bar-btn ${isActiveAvatar ? 'album-avatar-active' : ''}`}
+                disabled={settingAvatar}
+                onClick={() => onSetAvatar(activePhoto)}
+                aria-label="Сделать аватаром"
+              >
+                <IconAvatar />
+              </button>
+            )}
+
+            {addBtn}
+
+            {activePhoto && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn album-del-btn"
+                disabled={deletingId === activePhoto.id}
+                onClick={() => onDelete(activePhoto)}
+                aria-label="Удалить"
+              >
+                <IconTrash />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="album-bar-row">
+          {photosCount > 1 && (
             <button
               type="button"
-              className={`btn-ghost album-bar-btn ${isActiveAvatar ? 'album-avatar-active' : ''}`}
-              disabled={settingAvatar}
-              onClick={() => onSetAvatar(activePhoto)}
-              aria-label="Сделать аватаром"
+              className="btn-ghost album-bar-btn"
+              disabled={currentIndex === 0}
+              onClick={onGoFirst}
+              aria-label="К первому фото"
             >
-              <IconAvatar />
+              <IconFirst />
             </button>
           )}
 
-          {addBtn}
+          {photosCount > 0 && (
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              onClick={onShowGrid}
+              aria-label="Плитка"
+            >
+              <IconGrid />
+            </button>
+          )}
 
           {activePhoto && (
             <button
               type="button"
-              className="btn-ghost album-bar-btn album-del-btn"
-              disabled={deletingId === activePhoto.id}
-              onClick={() => onDelete(activePhoto)}
-              aria-label="Удалить"
+              className="btn-ghost album-bar-btn"
+              disabled={downloading}
+              onClick={handleDownload}
+              aria-label="Скачать"
             >
-              <IconTrash />
+              <IconDownload />
+            </button>
+          )}
+
+          {activePhoto && (
+            <button
+              type="button"
+              className={`btn-ghost album-bar-btn ${copied ? 'album-copied-active' : ''}`}
+              onClick={handleShare}
+              aria-label="Поделиться"
+            >
+              {copied ? <IconCheck /> : <IconShare />}
             </button>
           )}
         </div>
-      )}
-
-      <div className="album-bar-row">
-        {photosCount > 1 && (
-          <button
-            type="button"
-            className="btn-ghost album-bar-btn"
-            disabled={currentIndex === 0}
-            onClick={onGoFirst}
-            aria-label="К первому фото"
-          >
-            <IconFirst />
-          </button>
-        )}
-
-        {photosCount > 0 && (
-          <button
-            type="button"
-            className="btn-ghost album-bar-btn"
-            onClick={onShowGrid}
-            aria-label="Плитка"
-          >
-            <IconGrid />
-          </button>
-        )}
-
-        {activePhoto && (
-          <button
-            type="button"
-            className="btn-ghost album-bar-btn"
-            disabled={downloading}
-            onClick={handleDownload}
-            aria-label="Скачать"
-          >
-            <IconDownload />
-          </button>
-        )}
-
-        {activePhoto && (
-          <button
-            type="button"
-            className={`btn-ghost album-bar-btn ${copied ? 'album-copied-active' : ''}`}
-            onClick={handleShare}
-            aria-label="Поделиться"
-          >
-            {copied ? <IconCheck /> : <IconShare />}
-          </button>
-        )}
       </div>
-    </>
+
+      {photosCount > 1 && (
+        <button
+          type="button"
+          className="album-side-nav"
+          onClick={onNext}
+          aria-label="Следующее"
+        >
+          <IconNext />
+        </button>
+      )}
+    </div>
   );
 }
