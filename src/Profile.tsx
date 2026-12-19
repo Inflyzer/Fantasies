@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { buildProfileShareUrl, shareLink } from './Link';
+import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
 
@@ -9,6 +9,11 @@ interface Props {
   albumMode: 'grid' | 'carousel' | null;
   albumIndex: number;
   albumFromGrid: boolean;
+  myCount: number;
+  totalUnread: number;
+  onGoTo: (nextView: RouteView) => void;
+  onSignOut: () => void;
+  onDeleteAccount: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
   onAvatarUpdated?: (url: string | null) => void;
   onGoFeed: () => void;
@@ -20,6 +25,11 @@ export default function Profile({
   albumMode,
   albumIndex,
   albumFromGrid,
+  myCount,
+  totalUnread,
+  onGoTo,
+  onSignOut,
+  onDeleteAccount,
   onAlbumChange,
   onAvatarUpdated,
   onGoFeed,
@@ -98,7 +108,60 @@ export default function Profile({
           </button>
         </div>
 
-        {!isOwner && (
+        {isOwner ? (
+          <div className="profile-owner-menu">
+            <button
+              type="button"
+              className="btn-pink profile-menu-primary"
+              onClick={() => onGoTo('create')}
+            >
+              + Создать фантазию
+            </button>
+
+            <button
+              type="button"
+              className="btn-ghost profile-menu-btn"
+              onClick={() => onGoTo('manage')}
+            >
+              Мои фантазии ({myCount})
+            </button>
+
+            <button
+              type="button"
+              className="btn-ghost profile-menu-btn"
+              onClick={() => onGoTo('bookmarks')}
+            >
+              Мои закладки
+            </button>
+
+            <button
+              type="button"
+              className="btn-ghost profile-menu-btn profile-menu-chats"
+              onClick={() => onGoTo('chats')}
+            >
+              <span>Мои чаты</span>
+              {totalUnread > 0 && <span className="unread-pill">+{totalUnread}</span>}
+            </button>
+
+            <div className="profile-menu-divider" />
+
+            <button
+              type="button"
+              className="btn-ghost profile-menu-btn"
+              onClick={onSignOut}
+            >
+              Выйти из аккаунта
+            </button>
+
+            <button
+              type="button"
+              className="btn-ghost profile-menu-btn profile-menu-danger"
+              onClick={onDeleteAccount}
+            >
+              Удалить аккаунт
+            </button>
+          </div>
+        ) : (
           <button type="button" className="btn-ghost profile-own-btn" onClick={onGoFeed}>
             В главное меню
           </button>
