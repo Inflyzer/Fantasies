@@ -86,18 +86,6 @@ export default function Album({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const handleTopBack = () => {
-    if (reordering) {
-      cancelReordering();
-      return;
-    }
-    if (viewMode === 'carousel' && cameFromGrid) {
-      onStateChange('grid', 0, false);
-      return;
-    }
-    onStateChange(null, 0, false);
-  };
-
   const startReordering = () => {
     setDraftPhotos([...photos]);
     setReordering(true);
@@ -160,13 +148,15 @@ export default function Album({
     <div className="album-overlay">
       <div className="album-inner">
         <div className="album-top-bar">
-          <button
-            type="button"
-            className="btn-ghost chat-back-btn"
-            onClick={handleTopBack}
-          >
-            ←
-          </button>
+          {reordering && (
+            <button
+              type="button"
+              className="btn-ghost chat-back-btn"
+              onClick={cancelReordering}
+            >
+              ←
+            </button>
+          )}
           <div className="breadcrumbs" style={{ flex: 1 }}>
             {reordering
               ? 'Порядок фото'
@@ -196,29 +186,7 @@ export default function Album({
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            {photos.length > 1 && (
-              <button
-                type="button"
-                className="carousel-nav-btn carousel-prev"
-                onClick={goPrev}
-                aria-label="Предыдущее"
-              >
-                ‹
-              </button>
-            )}
-
             <img src={activePhoto.url} alt="" className="album-carousel-img" />
-
-            {photos.length > 1 && (
-              <button
-                type="button"
-                className="carousel-nav-btn carousel-next"
-                onClick={goNext}
-                aria-label="Следующее"
-              >
-                ›
-              </button>
-            )}
           </div>
         ) : (
           <AlbumGrid
@@ -252,6 +220,8 @@ export default function Album({
           deletingId={deletingId}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
+          onPrev={goPrev}
+          onNext={goNext}
           onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
           onToggleTools={() => setToolsActive((v) => !v)}
