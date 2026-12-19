@@ -6,21 +6,30 @@ import Album from './Album';
 interface Props {
   profileAuthor: string;
   currentAuthor: string;
+  onAvatarUpdated?: (url: string | null) => void;
   onGoFeed: () => void;
 }
 
-export default function Profile({ profileAuthor, currentAuthor, onGoFeed }: Props) {
+export default function Profile({
+  profileAuthor,
+  currentAuthor,
+  onAvatarUpdated,
+  onGoFeed,
+}: Props) {
   const {
     isOwner,
     photos,
+    avatarUrl,
     loading,
     uploadingPct,
     deletingId,
     savingOrder,
+    settingAvatar,
+    setAsAvatar,
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
-  } = useProfilePhotos(profileAuthor, currentAuthor);
+  } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [albumOpen, setAlbumOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -41,7 +50,13 @@ export default function Profile({ profileAuthor, currentAuthor, onGoFeed }: Prop
     <div className="feed-container">
       <div className="profile-banner">
         <div className="profile-banner-top">
-          <div className="profile-big-avatar">{profileAuthor[0]?.toUpperCase()}</div>
+          <div className="profile-big-avatar">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+            ) : (
+              profileAuthor[0]?.toUpperCase()
+            )}
+          </div>
           <div className="profile-banner-info">
             <div className="profile-banner-name">{profileAuthor}</div>
             <div className="profile-banner-sub">
@@ -80,10 +95,13 @@ export default function Profile({ profileAuthor, currentAuthor, onGoFeed }: Prop
         <Album
           isOwner={isOwner}
           photos={photos}
+          avatarUrl={avatarUrl}
           loading={loading}
           uploadingPct={uploadingPct}
           deletingId={deletingId}
           savingOrder={savingOrder}
+          settingAvatar={settingAvatar}
+          onSetAvatar={setAsAvatar}
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
