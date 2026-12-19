@@ -28,18 +28,24 @@
   gap: 10px;
 }
 
+.profile-big-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
 .profile-big-avatar {
-  width: 120px;
-  height: 120px;
+  width: 136px;
+  height: 136px;
   border-radius: 50%;
   background: linear-gradient(135deg, #ec4899, #f43f5e);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 44px;
+  font-size: 48px;
   color: #fff;
-  box-shadow: 0 0 26px rgba(236, 72, 153, 0.55);
+  box-shadow: 0 0 28px rgba(236, 72, 153, 0.55);
   border: 2px solid rgba(244, 114, 182, 0.45);
   flex-shrink: 0;
   overflow: hidden;
@@ -50,7 +56,7 @@
   cursor: pointer;
 }
 
-.profile-big-avatar.clickable:active {
+.profile-big-avatar-wrap:active .profile-big-avatar {
   transform: scale(0.95);
 }
 
@@ -59,6 +65,27 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* Счётчик фотографий в правом нижнем углу аватарки */
+.profile-photo-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ec4899, #e11d48);
+  border: 2px solid #18040e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.65);
 }
 
 .profile-banner-info {
@@ -85,13 +112,6 @@
 .profile-banner-actions {
   display: flex;
   gap: 8px;
-}
-
-.profile-upload-btn {
-  flex: 1;
-  padding: 12px 12px;
-  font-size: 14px;
-  border-radius: 14px;
 }
 
 .profile-share-btn {
