@@ -173,26 +173,26 @@ body {
 .profile-trigger {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
   user-select: none;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: linear-gradient(135deg, #ec4899, #f43f5e);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.6);
 }
 
 .profile-name {
-  font-size: 15px;
+  font-size: 16px;
   color: #fce7f3;
 }
 
@@ -249,8 +249,8 @@ body {
 
 .avatar-unread-dot {
   position: absolute;
-  top: -1px;
-  right: -1px;
+  top: 0;
+  right: 0;
   width: 10px;
   height: 10px;
   border-radius: 50%;
