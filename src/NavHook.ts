@@ -21,6 +21,7 @@ export function useAppNavigation(displayName: string) {
 
   const isPopNavRef = useRef(false);
   const skipSyncRef = useRef(false);
+  const pendingReplaceRef = useRef(false);
 
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
@@ -66,10 +67,11 @@ export function useAppNavigation(displayName: string) {
 
     if (curUrl !== nextUrl || !window.history.state?.__inApp) {
       const prevAlbum = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('album');
-      const isAlbumSwap =
-        view === 'profile' && albumMode !== null && prevAlbum !== null;
+      const isCarouselSlide =
+        view === 'profile' && albumMode === 'carousel' && prevAlbum === 'carousel';
 
-      if (isAlbumSwap) {
+      if (isCarouselSlide || pendingReplaceRef.current) {
+        pendingReplaceRef.current = false;
         window.history.replaceState({ __inApp: true }, '', nextUrl);
       } else {
         window.history.pushState({ __inApp: true }, '', nextUrl);
@@ -127,6 +129,17 @@ export function useAppNavigation(displayName: string) {
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
     setExitConfirmOpen(false);
+
+    if (mode === 'grid' && albumMode === 'carousel') {
+      // 1. Зашли в карусель через плитку -> стираем последнюю запись в стеке (возврат на плитку)
+      if (albumFromGrid) {
+        window.history.back();
+        return;
+      }
+      // 2. Зашли в карусель со страницы -> просто перезаписываем последнюю строчку на плитку
+      pendingReplaceRef.current = true;
+    }
+
     setAlbumMode(mode);
     setAlbumIndex(idx);
     setAlbumFromGrid(fromGrid);
