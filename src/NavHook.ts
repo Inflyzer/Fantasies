@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
-import { getBaseUrl, resetHistoryToMain } from './NavHistory';
+import {
+  getBaseUrl,
+  resetHistoryToMain,
+  pushProfileLadder,
+  initDirectLinkHistory,
+} from './NavHistory';
 
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
@@ -19,7 +24,6 @@ export function useAppNavigation(displayName: string) {
   const [view, setView] = useState<RouteView>(initialRoute.view);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
-  // Флаг того, что пользователь зашёл по прямой ссылке
   const isDirectLinkRef = useRef(
     initialRoute.view === 'profile' ||
       initialRoute.chatKey !== null ||
@@ -27,22 +31,16 @@ export function useAppNavigation(displayName: string) {
   );
 
   const isPopNavRef = useRef(false);
+  const skipSyncRef = useRef(false);
 
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
 
-  const stateRef = useRef({ view, albumMode, activeProfileAuthor, path, sharedChatKey });
-  stateRef.current = { view, albumMode, activeProfileAuthor, path, sharedChatKey };
-
-  // При входе по прямой ссылке держим 1 барьер в истории без накопления лишних ступенек
   useEffect(() => {
-    if (isDirectLinkRef.current) {
-      const base = getBaseUrl();
-      const curUrl = base + window.location.hash;
-      window.history.replaceState(null, '', base);
-      window.history.pushState({ __inApp: true }, '', curUrl);
+    if (isDirectLinkRef.current && initDirectLinkHistory(initialRoute, displayName)) {
+      skipSyncRef.current = true;
     }
-  }, []);
+  }, [initialRoute, displayName]);
 
   useEffect(() => {
     const armEntry = () => {
@@ -57,6 +55,10 @@ export function useAppNavigation(displayName: string) {
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
+      return;
+    }
+    if (skipSyncRef.current) {
+      skipSyncRef.current = false;
       return;
     }
 
@@ -74,7 +76,11 @@ export function useAppNavigation(displayName: string) {
     const curUrl = base + window.location.hash;
 
     if (curUrl !== nextUrl || !window.history.state?.__inApp) {
-      if (view === 'profile' || isDirectLinkRef.current) {
+      const prevAlbum = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('album');
+      const isCarouselSlide =
+        view === 'profile' && albumMode === 'carousel' && prevAlbum === 'carousel';
+
+      if (isCarouselSlide) {
         window.history.replaceState({ __inApp: true }, '', nextUrl);
       } else {
         window.history.pushState({ __inApp: true }, '', nextUrl);
@@ -82,71 +88,13 @@ export function useAppNavigation(displayName: string) {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
-  const goMainMenu = () => {
-    isDirectLinkRef.current = false;
-    setExitConfirmOpen(false);
-    resetHistoryToMain();
-    isPopNavRef.current = true;
-    setView('feed');
-    setPath([]);
-    setSharedChatKey(null);
-    setProfileAuthor(null);
-    setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
-    setBranchPrefix([]);
-  };
-
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      const cur = stateRef.current;
-
-      // 1. Карусель -> жёсткий код на плитку
-      if (cur.view === 'profile' && cur.albumMode === 'carousel') {
-        window.history.pushState({ __inApp: true }, '', window.location.href);
-        setAlbumMode('grid');
-        setAlbumIndex(0);
-        setAlbumFromGrid(false);
-        return;
-      }
-
-      // 2. Плитка -> жёсткий код на страницу человека
-      if (cur.view === 'profile' && cur.albumMode === 'grid') {
-        window.history.pushState({ __inApp: true }, '', window.location.href);
-        setAlbumMode(null);
-        setAlbumIndex(0);
-        setAlbumFromGrid(false);
-        return;
-      }
-
-      // 3. Страница человека -> жёсткий код в главное меню
-      if (cur.view === 'profile') {
-        goMainMenu();
-        return;
-      }
-
-      // 4. Вход по прямой ссылке:
-      if (isDirectLinkRef.current) {
-        // Прямая ссылка на чат -> жёсткий код в меню этой фантазии
-        if (cur.view === 'feed' && cur.sharedChatKey !== null) {
-          window.history.pushState({ __inApp: true }, '', window.location.href);
-          setSharedChatKey(null);
-          return;
-        }
-        // Прямая ссылка на меню фантазии -> жёсткий код в главное меню
-        if (cur.view === 'feed' && cur.path.length > 0) {
-          goMainMenu();
-          return;
-        }
-      }
-
-      // 5. Корень главного меню -> плашка выхода
       if (!e.state?.__inApp) {
         setExitConfirmOpen(true);
         return;
       }
 
-      // 6. Обычный стек для остальных переходов
       setExitConfirmOpen(false);
       isPopNavRef.current = true;
       const next = parseRouteFromLocation();
@@ -154,7 +102,9 @@ export function useAppNavigation(displayName: string) {
       setView(next.view);
       setPath(next.path);
       setSharedChatKey(next.chatKey);
-      setProfileAuthor(next.profileAuthor);
+      setProfileAuthor((prev) =>
+        next.view === 'profile' ? next.profileAuthor || prev : next.profileAuthor
+      );
       setAlbumMode(next.albumMode ?? null);
       setAlbumIndex(next.albumIndex ?? 0);
       setAlbumFromGrid(next.albumFromGrid ?? false);
@@ -172,38 +122,56 @@ export function useAppNavigation(displayName: string) {
     setExitConfirmOpen(false);
   };
 
-  const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
+  const goMainMenu = () => {
+    isDirectLinkRef.current = false;
     setExitConfirmOpen(false);
+    resetHistoryToMain();
+    skipSyncRef.current = true;
+    setView('feed');
+    setPath([]);
+    setSharedChatKey(null);
+    setProfileAuthor(null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
+    setBranchPrefix([]);
+  };
+
+  const setProfileLadder = (
+    author: string,
+    mode: 'grid' | 'carousel' | null,
+    idx = 0,
+    fromGrid = false
+  ) => {
+    setExitConfirmOpen(false);
+    pushProfileLadder(author, mode, idx, fromGrid);
+    skipSyncRef.current = true;
+    setView('profile');
+    setPath([]);
+    setSharedChatKey(null);
+    setBranchPrefix([]);
+    setProfileAuthor(author);
     setAlbumMode(mode);
     setAlbumIndex(idx);
     setAlbumFromGrid(fromGrid);
   };
 
+  const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
+    const author = activeProfileAuthor || displayName;
+    if (mode === 'carousel' && albumMode === 'carousel') {
+      setAlbumIndex(idx);
+      setAlbumFromGrid(fromGrid);
+      return;
+    }
+    setProfileLadder(author, mode, idx, fromGrid);
+  };
+
   const resetToView = (nextView: RouteView) => {
     isDirectLinkRef.current = false;
-
-    if (nextView === 'feed') {
-      goMainMenu();
-      return;
-    }
+    if (nextView === 'feed') return goMainMenu();
+    if (nextView === 'profile') return setProfileLadder(displayName, null, 0, false);
 
     setExitConfirmOpen(false);
-    if (nextView === 'profile') {
-      const base = getBaseUrl();
-      window.history.replaceState(null, '', base);
-      window.history.pushState({ __inApp: true }, '', base);
-
-      setView('profile');
-      setPath([]);
-      setSharedChatKey(null);
-      setBranchPrefix([]);
-      setProfileAuthor(displayName);
-      setAlbumMode(null);
-      setAlbumIndex(0);
-      setAlbumFromGrid(false);
-      return;
-    }
-
     setView(nextView);
     setPath([]);
     setSharedChatKey(null);
@@ -219,11 +187,7 @@ export function useAppNavigation(displayName: string) {
     setView,
     path,
     setPath: (nextPath: string[]) => {
-      if (nextPath.length === 0) {
-        goMainMenu();
-        return;
-      }
-      // Если пошли дальше по ветке после прямой ссылки — включаем обычный стек шагов
+      if (nextPath.length === 0) return goMainMenu();
       if (isDirectLinkRef.current && nextPath.length > path.length) {
         isDirectLinkRef.current = false;
       }
