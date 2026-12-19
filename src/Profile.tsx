@@ -52,8 +52,11 @@ export default function Profile({
   const [copied, setCopied] = useState(false);
 
   const handleOpenAvatar = () => {
-    if (!avatarUrl || photos.length === 0) return;
-    const foundIdx = photos.findIndex((p) => p.url === avatarUrl);
+    if (photos.length === 0) {
+      onAlbumChange('grid', 0, false);
+      return;
+    }
+    const foundIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
     onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
   };
 
@@ -65,22 +68,25 @@ export default function Profile({
     });
   };
 
-  const canOpenAvatar = Boolean(avatarUrl && photos.length > 0);
-
   return (
     <div className="feed-container">
       <div className="profile-banner">
         <div className="profile-banner-top">
-          <div
-            className={`profile-big-avatar ${canOpenAvatar ? 'clickable' : ''}`}
-            onClick={canOpenAvatar ? handleOpenAvatar : undefined}
-          >
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
-            ) : (
-              profileAuthor[0]?.toUpperCase()
+          <div className="profile-big-avatar-wrap" onClick={handleOpenAvatar}>
+            <div className="profile-big-avatar clickable">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+              ) : (
+                profileAuthor[0]?.toUpperCase()
+              )}
+            </div>
+            {!loading && (
+              <span className="profile-photo-badge" title="Количество фото">
+                {photos.length}
+              </span>
             )}
           </div>
+
           <div className="profile-banner-info">
             <div className="profile-banner-name">{profileAuthor}</div>
             <div className="profile-banner-sub">
@@ -90,14 +96,6 @@ export default function Profile({
         </div>
 
         <div className="profile-banner-actions">
-          <button
-            type="button"
-            className="btn-pink profile-upload-btn"
-            onClick={() => onAlbumChange('grid', 0, false)}
-          >
-            {isOwner ? 'Мои фото' : 'Фото'} {!loading && `(${photos.length})`}
-          </button>
-
           <button
             type="button"
             className="btn-ghost profile-share-btn"
