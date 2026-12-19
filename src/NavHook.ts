@@ -130,14 +130,9 @@ export function useAppNavigation(displayName: string) {
     setBranchPrefix([]);
   };
 
-  const openHardProfile = (
-    author: string,
-    mode: 'grid' | 'carousel' | null,
-    idx = 0,
-    fromGrid = false
-  ) => {
+  const openHardProfile = (author: string, mode: 'grid' | null) => {
     setExitConfirmOpen(false);
-    setHardProfileHistory(author, mode, idx, fromGrid);
+    setHardProfileHistory(author, mode);
     skipSyncRef.current = true;
     setView('profile');
     setPath([]);
@@ -145,23 +140,27 @@ export function useAppNavigation(displayName: string) {
     setBranchPrefix([]);
     setProfileAuthor(author);
     setAlbumMode(mode);
-    setAlbumIndex(idx);
-    setAlbumFromGrid(fromGrid);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
   };
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
     const author = activeProfileAuthor || displayName;
-    if (mode === 'carousel' && albumMode === 'carousel') {
-      setAlbumIndex(idx);
-      setAlbumFromGrid(fromGrid);
+
+    if (mode === 'grid' || mode === null) {
+      openHardProfile(author, mode);
       return;
     }
-    openHardProfile(author, mode, idx, fromGrid);
+
+    setExitConfirmOpen(false);
+    setAlbumMode('carousel');
+    setAlbumIndex(idx);
+    setAlbumFromGrid(fromGrid);
   };
 
   const resetToView = (nextView: RouteView) => {
     if (nextView === 'feed') return goMainMenu();
-    if (nextView === 'profile') return openHardProfile(displayName, null, 0, false);
+    if (nextView === 'profile') return openHardProfile(displayName, null);
 
     setExitConfirmOpen(false);
     setView(nextView);
