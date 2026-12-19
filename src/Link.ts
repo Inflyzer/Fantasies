@@ -9,6 +9,9 @@ export interface AppRouteState {
   path: string[];
   chatKey: string | null;
   profileAuthor: string | null;
+  albumMode?: 'grid' | 'carousel' | null;
+  albumIndex?: number;
+  albumFromGrid?: boolean;
 }
 
 export function buildMenuShareUrl(path: string[]): string {
@@ -39,7 +42,21 @@ export function parseRouteFromLocation(): AppRouteState {
 
   const userParam = params.get('u');
   if (userParam && userParam.trim()) {
-    return { view: 'profile', path: [], chatKey: null, profileAuthor: userParam.trim() };
+    const albumParam = params.get('album');
+    const albumMode =
+      albumParam === 'carousel' ? 'carousel' : albumParam === 'grid' ? 'grid' : null;
+    const albumIndex = Math.max(0, parseInt(params.get('idx') || '0', 10) || 0);
+    const albumFromGrid = params.get('from') === 'grid';
+
+    return {
+      view: 'profile',
+      path: [],
+      chatKey: null,
+      profileAuthor: userParam.trim(),
+      albumMode,
+      albumIndex,
+      albumFromGrid,
+    };
   }
 
   const viewParam = params.get('v') as RouteView | null;
@@ -67,12 +84,16 @@ export function parseRouteFromLocation(): AppRouteState {
 
 export function buildRouteHash(state: AppRouteState): string {
   if (state.view === 'profile' && state.profileAuthor) {
-    const curHash = window.location.hash.replace(/^#/, '');
-    const curParams = new URLSearchParams(curHash);
-    if (curParams.get('u') === state.profileAuthor && curParams.get('album')) {
-      return `#${curParams.toString()}`;
+    const params = new URLSearchParams();
+    params.set('u', state.profileAuthor);
+    if (state.albumMode) {
+      params.set('album', state.albumMode);
+      if (state.albumMode === 'carousel') {
+        if ((state.albumIndex || 0) > 0) params.set('idx', String(state.albumIndex));
+        if (state.albumFromGrid) params.set('from', 'grid');
+      }
     }
-    return `#u=${encodeURIComponent(state.profileAuthor)}`;
+    return `#${params.toString()}`;
   }
   if (state.view !== 'feed') {
     return `#v=${encodeURIComponent(state.view)}`;
