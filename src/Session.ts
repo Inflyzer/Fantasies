@@ -1,104 +1,31 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from './Db';
 import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
 import { deleteChatFiles } from './Send';
-import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
+import { type RouteView } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { type Fantasy } from './Edit';
+import { useAppNavigation } from './NavHook';
 
 export function useAppSession() {
-  const [initialRoute] = useState(() => parseRouteFromLocation());
-
   const [user, setUser] = useState<any>(null);
   const [authReady, setAuthReady] = useState(false);
   const [fantasies, setFantasies] = useState<Fantasy[]>([]);
   const [loadingFantasies, setLoadingFantasies] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
-
-  const [path, setPath] = useState<string[]>(initialRoute.path);
-  const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
-  const [profileAuthor, setProfileAuthor] = useState<string | null>(initialRoute.profileAuthor);
-  const [branchPrefix, setBranchPrefix] = useState<string[]>([]);
-  const [view, setView] = useState<RouteView>(initialRoute.view);
   const [totalUnread, setTotalUnread] = useState(0);
-  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
-
-  const isPopNavRef = useRef(false);
-
-  const displayPath = useMemo(
-    () => (fantasies.length > 0 ? resolveDisplayWords(path, fantasies) : path),
-    [path, fantasies]
-  );
 
   const currentAuthor = user?.email?.split('@')[0] || '';
   const displayName = user?.user_metadata?.display_name || currentAuthor;
 
-  const activeProfileAuthor = useMemo(() => {
-    if (view !== 'profile') return null;
-    return profileAuthor || displayName || null;
-  }, [view, profileAuthor, displayName]);
+  const nav = useAppNavigation(displayName);
 
-  useEffect(() => {
-    const armEntry = () => {
-      if (!window.history.state?.__inApp) {
-        window.history.pushState({ __inApp: true }, '', window.location.href);
-      }
-    };
-
-    window.addEventListener('pointerdown', armEntry, { passive: true });
-    return () => window.removeEventListener('pointerdown', armEntry);
-  }, []);
-
-  useEffect(() => {
-    if (isPopNavRef.current) {
-      isPopNavRef.current = false;
-      return;
-    }
-
-    const nextHash = buildRouteHash({
-      view,
-      path,
-      chatKey: sharedChatKey,
-      profileAuthor: activeProfileAuthor,
-    });
-    const base = window.location.pathname + window.location.search;
-    const nextUrl = `${base}${nextHash}`;
-    const curUrl = window.location.pathname + window.location.search + window.location.hash;
-
-    if (curUrl !== nextUrl || !window.history.state?.__inApp) {
-      window.history.pushState({ __inApp: true }, '', nextUrl);
-    }
-  }, [view, path, sharedChatKey, activeProfileAuthor]);
-
-  useEffect(() => {
-    const onPopState = (e: PopStateEvent) => {
-      if (!e.state?.__inApp) {
-        setExitConfirmOpen(true);
-        return;
-      }
-
-      setExitConfirmOpen(false);
-      isPopNavRef.current = true;
-      const next = parseRouteFromLocation();
-      setView(next.view);
-      setPath(next.path);
-      setSharedChatKey(next.chatKey);
-      setProfileAuthor(next.profileAuthor);
-      setBranchPrefix([]);
-    };
-
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  const handleStayInApp = () => {
-    if (!window.history.state?.__inApp) {
-      window.history.pushState({ __inApp: true }, '', window.location.href);
-    }
-    setExitConfirmOpen(false);
-  };
+  const displayPath = useMemo(
+    () => (fantasies.length > 0 ? resolveDisplayWords(nav.path, fantasies) : nav.path),
+    [nav.path, fantasies]
+  );
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
     setLoadingFantasies(true);
@@ -219,21 +146,18 @@ export function useAppSession() {
   );
 
   const goTo = (nextView: RouteView, reload = false) => {
-    setView(nextView);
-    setPath([]);
-    setSharedChatKey(null);
-    setBranchPrefix([]);
-    setProfileAuthor(nextView === 'profile' ? displayName : null);
+    nav.resetToView(nextView);
     refreshTotalUnread();
     if (reload) loadFantasies(true);
   };
 
   const handleOpenBookmarkPath = (words: string[]) => {
-    setView('feed');
-    setSharedChatKey(null);
-    setProfileAuthor(null);
-    setBranchPrefix([]);
-    setPath(words);
+    nav.setView('feed');
+    nav.setSharedChatKey(null);
+    nav.setProfileAuthor(null);
+    nav.setAlbumMode(null);
+    nav.setBranchPrefix([]);
+    nav.setPath(words);
   };
 
   const handleFantasyDeleted = async (id: string) => {
@@ -243,8 +167,8 @@ export function useAppSession() {
   };
 
   const handleContinueBranch = () => {
-    setBranchPrefix([...displayPath]);
-    setView('create');
+    nav.setBranchPrefix([...displayPath]);
+    nav.setView('create');
   };
 
   const handleSignOut = async () => {
@@ -278,13 +202,26 @@ export function useAppSession() {
   };
 
   return {
-    user, authReady, fantasies, loadingFantasies, loadError,
-    displayPath, sharedChatKey, setSharedChatKey, setPath,
-    activeProfileAuthor, myAvatarUrl, setMyAvatarUrl,
-    branchPrefix, view, totalUnread, currentAuthor, displayName,
-    myFantasies, loadFantasies, refreshTotalUnread,
-    goTo, handleOpenBookmarkPath, handleFantasyDeleted,
-    handleContinueBranch, handleSignOut, handleDeleteAccount,
-    exitConfirmOpen, handleStayInApp,
+    user,
+    authReady,
+    fantasies,
+    loadingFantasies,
+    loadError,
+    displayPath,
+    myAvatarUrl,
+    setMyAvatarUrl,
+    totalUnread,
+    currentAuthor,
+    displayName,
+    myFantasies,
+    loadFantasies,
+    refreshTotalUnread,
+    goTo,
+    handleOpenBookmarkPath,
+    handleFantasyDeleted,
+    handleContinueBranch,
+    handleSignOut,
+    handleDeleteAccount,
+    ...nav,
   };
 }
