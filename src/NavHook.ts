@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
-import {
-  getBaseUrl,
-  resetHistoryToMain,
-  setHardProfileHistory,
-  initDirectLinkHistory,
-} from './NavHistory';
+import { getBaseUrl, resetHistoryToMain, initDirectLinkHistory } from './NavHistory';
 
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
@@ -71,10 +66,10 @@ export function useAppNavigation(displayName: string) {
 
     if (curUrl !== nextUrl || !window.history.state?.__inApp) {
       const prevAlbum = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('album');
-      const isCarouselSlide =
-        view === 'profile' && albumMode === 'carousel' && prevAlbum === 'carousel';
+      const isAlbumSwap =
+        view === 'profile' && albumMode !== null && prevAlbum !== null;
 
-      if (isCarouselSlide) {
+      if (isAlbumSwap) {
         window.history.replaceState({ __inApp: true }, '', nextUrl);
       } else {
         window.history.pushState({ __inApp: true }, '', nextUrl);
@@ -130,44 +125,22 @@ export function useAppNavigation(displayName: string) {
     setBranchPrefix([]);
   };
 
-  const openHardProfile = (author: string, mode: 'grid' | null) => {
-    setExitConfirmOpen(false);
-    setHardProfileHistory(author, mode);
-    skipSyncRef.current = true;
-    setView('profile');
-    setPath([]);
-    setSharedChatKey(null);
-    setBranchPrefix([]);
-    setProfileAuthor(author);
-    setAlbumMode(mode);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
-  };
-
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
-    const author = activeProfileAuthor || displayName;
-
-    if (mode === 'grid' || mode === null) {
-      openHardProfile(author, mode);
-      return;
-    }
-
     setExitConfirmOpen(false);
-    setAlbumMode('carousel');
+    setAlbumMode(mode);
     setAlbumIndex(idx);
     setAlbumFromGrid(fromGrid);
   };
 
   const resetToView = (nextView: RouteView) => {
     if (nextView === 'feed') return goMainMenu();
-    if (nextView === 'profile') return openHardProfile(displayName, null);
 
     setExitConfirmOpen(false);
     setView(nextView);
     setPath([]);
     setSharedChatKey(null);
     setBranchPrefix([]);
-    setProfileAuthor(null);
+    setProfileAuthor(nextView === 'profile' ? displayName : null);
     setAlbumMode(null);
     setAlbumIndex(0);
     setAlbumFromGrid(false);
