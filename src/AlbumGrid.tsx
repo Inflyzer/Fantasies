@@ -5,10 +5,13 @@ import { moveBlockInFloors } from './Move';
 interface Props {
   isOwner: boolean;
   photos: UserPhoto[];
+  avatarUrl: string | null;
   reordering: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
+  settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
+  onSetAvatar: (photo: UserPhoto) => void;
   onDeletePhoto: (photo: UserPhoto) => void;
   onDraftChange: React.Dispatch<React.SetStateAction<UserPhoto[]>>;
 }
@@ -16,10 +19,13 @@ interface Props {
 export default function AlbumGrid({
   isOwner,
   photos,
+  avatarUrl,
   reordering,
   draftPhotos,
   deletingId,
+  settingAvatar,
   onSelectPhoto,
+  onSetAvatar,
   onDeletePhoto,
   onDraftChange,
 }: Props) {
@@ -49,7 +55,7 @@ export default function AlbumGrid({
                   className="photo-sort-arrow-btn"
                   disabled={idx === 0}
                   onClick={() => movePhoto(idx, -1)}
-                  title="Поднять выше"
+                  aria-label="Поднять выше"
                 >
                   ↑
                 </button>
@@ -58,7 +64,7 @@ export default function AlbumGrid({
                   className="photo-sort-arrow-btn"
                   disabled={idx === draftPhotos.length - 1}
                   onClick={() => movePhoto(idx, 1)}
-                  title="Опустить ниже"
+                  aria-label="Опустить ниже"
                 >
                   ↓
                 </button>
@@ -73,29 +79,55 @@ export default function AlbumGrid({
   return (
     <div className="album-grid-scroll">
       <div className="photo-grid">
-        {photos.map((photo, idx) => (
-          <div
-            key={photo.id}
-            className="photo-grid-item"
-            onClick={() => onSelectPhoto(idx)}
-          >
-            <img src={photo.url} alt="" loading="lazy" />
-            {isOwner && (
-              <button
-                type="button"
-                className="photo-del-btn"
-                disabled={deletingId === photo.id}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeletePhoto(photo);
-                }}
-                title="Удалить фото"
-              >
-                {deletingId === photo.id ? '…' : '✕'}
-              </button>
-            )}
-          </div>
-        ))}
+        {photos.map((photo, idx) => {
+          const isCurrentAvatar = avatarUrl === photo.url;
+          return (
+            <div
+              key={photo.id}
+              className={`photo-grid-item ${isCurrentAvatar ? 'is-avatar' : ''}`}
+              onClick={() => onSelectPhoto(idx)}
+            >
+              <img src={photo.url} alt="" loading="lazy" />
+
+              {isOwner && (
+                <>
+                  <button
+                    type="button"
+                    className={`photo-avatar-btn ${isCurrentAvatar ? 'active' : ''}`}
+                    disabled={settingAvatar}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSetAvatar(photo);
+                    }}
+                    aria-label="Сделать аватаром"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 20a7 7 0 0 1 14 0" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="photo-del-btn"
+                    disabled={deletingId === photo.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeletePhoto(photo);
+                    }}
+                    aria-label="Удалить фото"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                      <path d="M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
