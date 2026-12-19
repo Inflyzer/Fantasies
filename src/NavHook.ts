@@ -1,158 +1,108 @@
 import { useState, useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
-import { getBaseUrl } from './NavHistory';
-
-interface ScreenState {
-  view: RouteView;
-  path: string[];
-  chatKey: string | null;
-  profileAuthor: string | null;
-  albumMode: 'grid' | 'carousel' | null;
-  albumIndex: number;
-  albumFromGrid: boolean;
-  branchPrefix: string[];
-}
+import {
+  getBaseUrl,
+  resetHistoryToMain,
+  setHardProfileHistory,
+  initDirectLinkHistory,
+} from './NavHistory';
 
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
 
-  const [historyStack, setHistoryStack] = useState<ScreenState[]>(() => [
-    {
-      view: initialRoute.view,
-      path: initialRoute.path,
-      chatKey: initialRoute.chatKey,
-      profileAuthor: initialRoute.profileAuthor,
-      albumMode: initialRoute.albumMode ?? null,
-      albumIndex: initialRoute.albumIndex ?? 0,
-      albumFromGrid: initialRoute.albumFromGrid ?? false,
-      branchPrefix: [],
-    },
-  ]);
+  const [path, setPath] = useState<string[]>(initialRoute.path);
+  const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
+  const [profileAuthor, setProfileAuthor] = useState<string | null>(initialRoute.profileAuthor);
+  const [albumMode, setAlbumMode] = useState<'grid' | 'carousel' | null>(
+    initialRoute.albumMode ?? null
+  );
+  const [albumIndex, setAlbumIndex] = useState<number>(initialRoute.albumIndex ?? 0);
+  const [albumFromGrid, setAlbumFromGrid] = useState<boolean>(
+    initialRoute.albumFromGrid ?? false
+  );
+  const [branchPrefix, setBranchPrefix] = useState<string[]>([]);
+  const [view, setView] = useState<RouteView>(initialRoute.view);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
-  const isDirectLinkRef = useRef(
-    initialRoute.view === 'profile' ||
-      initialRoute.chatKey !== null ||
-      initialRoute.path.length > 0
-  );
+  const isPopNavRef = useRef(false);
+  const skipSyncRef = useRef(false);
 
-  const stackRef = useRef(historyStack);
-  stackRef.current = historyStack;
-
-  const cur = historyStack[historyStack.length - 1];
   const activeProfileAuthor =
-    cur.view === 'profile' ? cur.profileAuthor || displayName || null : null;
+    view === 'profile' ? profileAuthor || displayName || null : null;
 
-  // 1. Ставим барьер в истории ТОЛЬКО при реальном касании экрана пальцем,
-  // а НЕ внутри onPopState — тогда Chrome никогда не считает это ловушкой!
   useEffect(() => {
-    const armGuard = () => {
+    if (initDirectLinkHistory(initialRoute, displayName)) {
+      skipSyncRef.current = true;
+    }
+  }, [initialRoute, displayName]);
+
+  useEffect(() => {
+    const armEntry = () => {
       if (!window.history.state?.__inApp) {
-        const curUrl = getBaseUrl() + window.location.hash;
-        window.history.pushState({ __inApp: true }, '', curUrl);
+        window.history.pushState({ __inApp: true }, '', window.location.href);
       }
     };
-    window.addEventListener('pointerdown', armGuard, { passive: true });
-    window.addEventListener('touchstart', armGuard, { passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', armGuard);
-      window.removeEventListener('touchstart', armGuard);
-    };
+    window.addEventListener('pointerdown', armEntry, { passive: true });
+    return () => window.removeEventListener('pointerdown', armEntry);
   }, []);
 
-  // 2. Когда экран меняется по клику (смена URL), делаем pushState с НОВЫМ адресом
   useEffect(() => {
-    const nextHash = buildRouteHash({
-      view: cur.view,
-      path: cur.path,
-      chatKey: cur.chatKey,
-      profileAuthor: activeProfileAuthor,
-      albumMode: cur.albumMode,
-      albumIndex: cur.albumIndex,
-      albumFromGrid: cur.albumFromGrid,
-    });
-    const nextUrl = `${getBaseUrl()}${nextHash}`;
-    const curUrl = getBaseUrl() + window.location.hash;
-
-    if (curUrl !== nextUrl) {
-      // Если адрес изменился — добавляем честную ступеньку с новым URL
-      window.history.pushState({ __inApp: true }, '', nextUrl);
+    if (isPopNavRef.current) {
+      isPopNavRef.current = false;
+      return;
     }
-  }, [cur, activeProfileAuthor]);
+    if (skipSyncRef.current) {
+      skipSyncRef.current = false;
+      return;
+    }
 
-  const goMainMenu = () => {
-    isDirectLinkRef.current = false;
-    setExitConfirmOpen(false);
-    setHistoryStack([
-      {
-        view: 'feed',
-        path: [],
-        chatKey: null,
-        profileAuthor: null,
-        albumMode: null,
-        albumIndex: 0,
-        albumFromGrid: false,
-        branchPrefix: [],
-      },
-    ]);
-  };
+    const nextHash = buildRouteHash({
+      view,
+      path,
+      chatKey: sharedChatKey,
+      profileAuthor: activeProfileAuthor,
+      albumMode,
+      albumIndex,
+      albumFromGrid,
+    });
+    const base = getBaseUrl();
+    const nextUrl = `${base}${nextHash}`;
+    const curUrl = base + window.location.hash;
 
-  // 3. Обработка кнопки "Назад": НИКАКИХ pushState внутри onPopState!
+    if (curUrl !== nextUrl || !window.history.state?.__inApp) {
+      const prevAlbum = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('album');
+      const isCarouselSlide =
+        view === 'profile' && albumMode === 'carousel' && prevAlbum === 'carousel';
+
+      if (isCarouselSlide) {
+        window.history.replaceState({ __inApp: true }, '', nextUrl);
+      } else {
+        window.history.pushState({ __inApp: true }, '', nextUrl);
+      }
+    }
+  }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
+
   useEffect(() => {
-    const onPopState = () => {
-      const st = stackRef.current;
-      const top = st[st.length - 1];
-
-      // 1. Главное меню -> открываем плашку выхода
-      if (top.view === 'feed' && top.path.length === 0 && top.chatKey === null) {
+    const onPopState = (e: PopStateEvent) => {
+      if (!e.state?.__inApp) {
         setExitConfirmOpen(true);
         return;
       }
 
       setExitConfirmOpen(false);
+      isPopNavRef.current = true;
+      const next = parseRouteFromLocation();
 
-      // 2. Карусель -> жёсткий код на плитку
-      if (top.view === 'profile' && top.albumMode === 'carousel') {
-        setHistoryStack((prev) => [
-          ...prev.slice(0, -1),
-          { ...top, albumMode: 'grid', albumIndex: 0, albumFromGrid: false },
-        ]);
-        return;
-      }
-
-      // 3. Плитка -> жёсткий код на страницу
-      if (top.view === 'profile' && top.albumMode === 'grid') {
-        setHistoryStack((prev) => [
-          ...prev.slice(0, -1),
-          { ...top, albumMode: null, albumIndex: 0, albumFromGrid: false },
-        ]);
-        return;
-      }
-
-      // 4. Страница человека -> жёсткий код на главное меню
-      if (top.view === 'profile') {
-        goMainMenu();
-        return;
-      }
-
-      // 5. Прямая ссылка на чат -> жёсткий код на меню фантазии
-      if (isDirectLinkRef.current && top.view === 'feed' && top.chatKey !== null) {
-        setHistoryStack((prev) => [...prev.slice(0, -1), { ...top, chatKey: null }]);
-        return;
-      }
-
-      // 6. Прямая ссылка на меню фантазии -> жёсткий код на главное меню
-      if (isDirectLinkRef.current && top.view === 'feed' && top.path.length > 0) {
-        goMainMenu();
-        return;
-      }
-
-      // 7. Всё остальное -> шаг назад по внутреннему стеку
-      if (st.length > 1) {
-        setHistoryStack((prev) => prev.slice(0, -1));
-      } else {
-        goMainMenu();
-      }
+      setView(next.view);
+      setPath(next.path);
+      setSharedChatKey(next.chatKey);
+      setProfileAuthor((prev) =>
+        next.view === 'profile' ? next.profileAuthor || prev : next.profileAuthor
+      );
+      setAlbumMode(next.albumMode ?? null);
+      setAlbumIndex(next.albumIndex ?? 0);
+      setAlbumFromGrid(next.albumFromGrid ?? false);
+      setBranchPrefix([]);
     };
 
     window.addEventListener('popstate', onPopState);
@@ -166,91 +116,95 @@ export function useAppNavigation(displayName: string) {
     setExitConfirmOpen(false);
   };
 
-  const pushScreen = (next: Partial<ScreenState>) => {
+  const goMainMenu = () => {
     setExitConfirmOpen(false);
-    setHistoryStack((prev) => [...prev, { ...prev[prev.length - 1], ...next }]);
+    resetHistoryToMain();
+    skipSyncRef.current = true;
+    setView('feed');
+    setPath([]);
+    setSharedChatKey(null);
+    setProfileAuthor(null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
+    setBranchPrefix([]);
   };
 
-  const replaceTop = (next: Partial<ScreenState>) => {
+  const openHardProfile = (
+    author: string,
+    mode: 'grid' | 'carousel' | null,
+    idx = 0,
+    fromGrid = false
+  ) => {
     setExitConfirmOpen(false);
-    setHistoryStack((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], ...next }]);
+    setHardProfileHistory(author, mode, idx, fromGrid);
+    skipSyncRef.current = true;
+    setView('profile');
+    setPath([]);
+    setSharedChatKey(null);
+    setBranchPrefix([]);
+    setProfileAuthor(author);
+    setAlbumMode(mode);
+    setAlbumIndex(idx);
+    setAlbumFromGrid(fromGrid);
+  };
+
+  const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
+    const author = activeProfileAuthor || displayName;
+    if (mode === 'carousel' && albumMode === 'carousel') {
+      setAlbumIndex(idx);
+      setAlbumFromGrid(fromGrid);
+      return;
+    }
+    openHardProfile(author, mode, idx, fromGrid);
+  };
+
+  const resetToView = (nextView: RouteView) => {
+    if (nextView === 'feed') return goMainMenu();
+    if (nextView === 'profile') return openHardProfile(displayName, null, 0, false);
+
+    setExitConfirmOpen(false);
+    setView(nextView);
+    setPath([]);
+    setSharedChatKey(null);
+    setBranchPrefix([]);
+    setProfileAuthor(null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
   };
 
   return {
-    view: cur.view,
-    setView: (v: RouteView) => (v === 'feed' ? goMainMenu() : pushScreen({ view: v, path: [], chatKey: null })),
-    path: cur.path,
-    setPath: (nextPath: string[]) => {
-      if (nextPath.length === 0) return goMainMenu();
-      if (isDirectLinkRef.current && nextPath.length > cur.path.length) {
-        isDirectLinkRef.current = false;
-      }
-      if (
-        cur.view === 'feed' &&
-        cur.chatKey === null &&
-        nextPath.length === cur.path.length - 1 &&
-        historyStack.length > 1
-      ) {
-        setHistoryStack((prev) => prev.slice(0, -1));
-        return;
-      }
-      pushScreen({ view: 'feed', path: nextPath, chatKey: null });
-    },
-    sharedChatKey: cur.chatKey,
-    setSharedChatKey: (key: string | null) => {
-      if (key === null) {
-        if (isDirectLinkRef.current) {
-          replaceTop({ chatKey: null });
-        } else if (historyStack.length > 1) {
-          setHistoryStack((prev) => prev.slice(0, -1));
-        } else {
-          replaceTop({ chatKey: null });
-        }
-        return;
-      }
-      pushScreen({ chatKey: key });
-    },
+    view,
+    setView,
+    path,
+    setPath: (nextPath: string[]) => (nextPath.length === 0 ? goMainMenu() : setPath(nextPath)),
+    sharedChatKey,
+    setSharedChatKey,
     openBookmarkBranch: (words: string[]) => {
-      isDirectLinkRef.current = false;
-      pushScreen({ view: 'feed', path: words, chatKey: null });
+      setExitConfirmOpen(false);
+      setView('feed');
+      setSharedChatKey(null);
+      setPath(words);
     },
     startBranchCreation: (prefix: string[]) => {
-      isDirectLinkRef.current = false;
-      pushScreen({ view: 'create', path: [], chatKey: null, branchPrefix: prefix });
+      setExitConfirmOpen(false);
+      setBranchPrefix(prefix);
+      setView('create');
     },
     activeProfileAuthor,
-    setProfileAuthor: (author: string | null) => replaceTop({ profileAuthor: author }),
-    albumMode: cur.albumMode,
-    setAlbumMode: (mode: 'grid' | 'carousel' | null) => replaceTop({ albumMode: mode }),
-    albumIndex: cur.albumIndex,
-    setAlbumIndex: (idx: number) => replaceTop({ albumIndex: idx }),
-    albumFromGrid: cur.albumFromGrid,
-    setAlbumFromGrid: (fromGrid: boolean) => replaceTop({ albumFromGrid: fromGrid }),
-    updateAlbum: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) =>
-      replaceTop({ albumMode: mode, albumIndex: idx, albumFromGrid: fromGrid }),
-    branchPrefix: cur.branchPrefix,
-    setBranchPrefix: (prefix: string[]) => replaceTop({ branchPrefix: prefix }),
+    setProfileAuthor,
+    albumMode,
+    setAlbumMode: (mode: 'grid' | 'carousel' | null) => updateAlbum(mode, albumIndex, albumFromGrid),
+    albumIndex,
+    setAlbumIndex: (idx: number) => updateAlbum(albumMode, idx, albumFromGrid),
+    albumFromGrid,
+    setAlbumFromGrid: (fromGrid: boolean) => updateAlbum(albumMode, albumIndex, fromGrid),
+    updateAlbum,
+    branchPrefix,
+    setBranchPrefix,
     exitConfirmOpen,
     handleStayInApp,
-    resetToView: (nextView: RouteView) => {
-      isDirectLinkRef.current = false;
-      if (nextView === 'feed') return goMainMenu();
-      if (nextView === 'profile') {
-        setHistoryStack([
-          {
-            view: 'profile',
-            path: [],
-            chatKey: null,
-            profileAuthor: displayName,
-            albumMode: null,
-            albumIndex: 0,
-            albumFromGrid: false,
-            branchPrefix: [],
-          },
-        ]);
-        return;
-      }
-      pushScreen({ view: nextView, path: [], chatKey: null, branchPrefix: [] });
-    },
+    resetToView,
   };
 }
