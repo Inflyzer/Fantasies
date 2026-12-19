@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
@@ -50,8 +50,9 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [copied, setCopied] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Индекс для второго кругляшка: 1-е фото, а если оно и есть аватар — то 2-е фото
+  // Превью для среднего кругляшка: 1-е фото, а если оно и есть аватар — то 2-е фото
   const secondaryIdx =
     photos.length === 0
       ? -1
@@ -72,10 +73,11 @@ export default function Profile({
     onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
   };
 
+  // Нажатие на средний кружок всегда открывает карусель с первого фото (индекс 0)
   const handleOpenSecondary = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (secondaryIdx >= 0) {
-      onAlbumChange('carousel', secondaryIdx, false);
+    if (photos.length > 0) {
+      onAlbumChange('carousel', 0, false);
     } else {
       onAlbumChange('grid', 0, false);
     }
@@ -84,6 +86,14 @@ export default function Profile({
   const handleOpenGrid = (e: React.MouseEvent) => {
     e.stopPropagation();
     onAlbumChange('grid', 0, false);
+  };
+
+  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (raw.length > 0) {
+      uploadPhotos(raw);
+    }
   };
 
   const handleShare = () => {
@@ -96,9 +106,62 @@ export default function Profile({
 
   return (
     <div className="feed-container">
+      {isOwner && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFilesPick}
+        />
+      )}
+
       <div className="profile-banner">
+        <button
+          type="button"
+          className={`btn-ghost profile-top-share ${copied ? 'copied' : ''}`}
+          onClick={handleShare}
+          title="Поделиться страницей"
+          aria-label="Поделиться страницей"
+        >
+          {copied ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          )}
+        </button>
+
         <div className="profile-banner-top">
           <div className="profile-cascade-stage">
+            {isOwner && (
+              <button
+                type="button"
+                className="profile-add-badge"
+                disabled={uploadingPct !== null}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+                title="Добавить фото"
+                aria-label="Добавить фото"
+              >
+                {uploadingPct !== null ? (
+                  <span className="profile-badge-pct">{uploadingPct}%</span>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                )}
+              </button>
+            )}
+
             <div className="profile-big-avatar clickable" onClick={handleOpenAvatar}>
               {avatarUrl ? (
                 <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
@@ -112,7 +175,7 @@ export default function Profile({
                 type="button"
                 className="profile-secondary-circle"
                 onClick={handleOpenSecondary}
-                title="Открыть фото"
+                title="Открыть с первого фото"
               >
                 <img src={secondaryPhoto.url} alt="" />
               </button>
@@ -132,21 +195,7 @@ export default function Profile({
 
           <div className="profile-banner-info">
             <div className="profile-banner-name">{profileAuthor}</div>
-            <div className="profile-banner-sub">
-              {isOwner ? 'Моя страница' : 'Страница пользователя'}
-            </div>
           </div>
-        </div>
-
-        <div className="profile-banner-actions">
-          <button
-            type="button"
-            className="btn-ghost profile-share-btn"
-            onClick={handleShare}
-            title="Поделиться страницей"
-          >
-            {copied ? '✓ Скопировано' : '↗ Поделиться'}
-          </button>
         </div>
 
         {isOwner ? (
