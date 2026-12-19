@@ -18,6 +18,7 @@ export default function App() {
     <div className="page page-app">
       <AppHeader
         displayName={s.displayName}
+        avatarUrl={s.myAvatarUrl}
         view={s.view}
         myCount={s.myFantasies.length}
         totalUnread={s.totalUnread}
@@ -30,6 +31,7 @@ export default function App() {
         <Profile
           profileAuthor={s.activeProfileAuthor || s.displayName}
           currentAuthor={s.displayName}
+          onAvatarUpdated={(url) => s.setMyAvatarUrl(url)}
           onGoFeed={() => s.goTo('feed')}
         />
       ) : s.view === 'chats' ? (
