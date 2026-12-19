@@ -26,7 +26,6 @@ export function useAppNavigation(displayName: string) {
   const isMainMenu =
     view === 'feed' && path.length === 0 && sharedChatKey === null;
 
-  // Следим за актуальным состоянием внутри обработчика системной кнопки "Назад"
   const stateRef = useRef({
     view,
     path,
@@ -44,8 +43,6 @@ export function useAppNavigation(displayName: string) {
     isMainMenu,
   };
 
-  // Всегда держим в истории "барьер" выше начальной точки,
-  // чтобы системная кнопка "Назад" ловилась нашим кодом и не выкидывала из приложения молча
   useEffect(() => {
     const ensureGuard = () => {
       if (!window.history.state?.__inApp) {
@@ -60,7 +57,6 @@ export function useAppNavigation(displayName: string) {
     return () => window.removeEventListener('pointerdown', ensureGuard);
   }, []);
 
-  // Синхронизируем адресную строку при переходах внутри приложения
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
@@ -81,8 +77,11 @@ export function useAppNavigation(displayName: string) {
     const curUrl = window.location.pathname + window.location.search + window.location.hash;
 
     if (curUrl !== nextUrl || !window.history.state?.__inApp) {
-      // В главном меню или при листании фото в карусели не копим лишние шаги истории
-      if (isMainMenu || albumMode === 'carousel') {
+      const prevAlbum = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('album');
+      const isSlidingInCarousel =
+        view === 'profile' && albumMode === 'carousel' && prevAlbum === 'carousel';
+
+      if (isMainMenu || isSlidingInCarousel) {
         window.history.replaceState({ __inApp: true }, '', nextUrl);
       } else {
         window.history.pushState({ __inApp: true }, '', nextUrl);
@@ -99,12 +98,11 @@ export function useAppNavigation(displayName: string) {
     isMainMenu,
   ]);
 
-  // Перехватываем системную кнопку "Назад"
   useEffect(() => {
     const onPopState = () => {
       const cur = stateRef.current;
 
-      // Исключение 1: В главном меню кнопка "Назад" всегда ведёт только к плашке выхода
+      // 1. Главное меню -> всегда показываем плашку выхода
       if (cur.isMainMenu) {
         const base = window.location.pathname + window.location.search;
         window.history.pushState({ __inApp: true }, '', base);
@@ -112,7 +110,7 @@ export function useAppNavigation(displayName: string) {
         return;
       }
 
-      // Исключение 2: В карусели фото кнопка "Назад" всегда ведёт в режим плитки
+      // 2. Карусель фото -> всегда переходим в режим плитки
       if (cur.view === 'profile' && cur.albumMode === 'carousel') {
         isPopNavRef.current = true;
         setAlbumMode('grid');
@@ -129,11 +127,11 @@ export function useAppNavigation(displayName: string) {
           albumFromGrid: false,
         });
         const nextUrl = window.location.pathname + window.location.search + nextHash;
-        window.history.pushState({ __inApp: true }, '', nextUrl);
+        window.history.replaceState({ __inApp: true }, '', nextUrl);
         return;
       }
 
-      // Исключение 3: В режиме плитки кнопка "Назад" всегда ведёт на страницу человека
+      // 3. Плитка фото -> всегда возвращаемся на страницу человека
       if (cur.view === 'profile' && cur.albumMode === 'grid') {
         isPopNavRef.current = true;
         setAlbumMode(null);
@@ -148,16 +146,15 @@ export function useAppNavigation(displayName: string) {
           albumMode: null,
         });
         const nextUrl = window.location.pathname + window.location.search + nextHash;
-        window.history.pushState({ __inApp: true }, '', nextUrl);
+        window.history.replaceState({ __inApp: true }, '', nextUrl);
         return;
       }
 
-      // Для всех остальных экранов возвращаемся туда, откуда пришли
+      // 4. Остальные переходы -> идём туда, откуда пришли
       setExitConfirmOpen(false);
       isPopNavRef.current = true;
       const next = parseRouteFromLocation();
 
-      // Если история дошла до корневого состояния без метки __inApp — возвращаем в главное меню
       setView(next.view);
       setPath(next.path);
       setSharedChatKey(next.chatKey);
