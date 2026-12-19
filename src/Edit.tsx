@@ -60,15 +60,11 @@ export default function Manage({
 
   useEffect(() => {
     if (!editingId) return;
+    window.history.pushState({ __inApp: true, __editFantasy: true }, '', window.location.href);
 
     const handlePop = (e: PopStateEvent) => {
       if (!editingIdRef.current) return;
       e.stopImmediatePropagation();
-
-      const curUrl =
-        window.location.pathname + window.location.search + window.location.hash;
-      window.history.pushState({ __inAppGuard: true }, '', curUrl);
-
       setEditingId(null);
       setBasket([]);
       setFloors([[{ text: '', locked: false }]]);
@@ -89,6 +85,10 @@ export default function Manage({
   };
 
   const cancelEdit = () => {
+    if (window.history.state?.__editFantasy) {
+      window.history.back();
+      return;
+    }
     setEditingId(null);
     setBasket([]);
     setFloors([[{ text: '', locked: false }]]);
