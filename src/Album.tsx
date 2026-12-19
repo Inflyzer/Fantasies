@@ -5,6 +5,7 @@ import AlbumBar from './AlbumBar';
 
 interface Props {
   isOwner: boolean;
+  profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
   viewMode: 'grid' | 'carousel';
@@ -24,6 +25,7 @@ interface Props {
 
 export default function Album({
   isOwner,
+  profileAuthor,
   photos,
   avatarUrl,
   viewMode,
@@ -40,7 +42,7 @@ export default function Album({
   onSaveOrder,
   onStateChange,
 }: Props) {
-  const [hideGridActions, setHideGridActions] = useState(true);
+  const [toolsActive, setToolsActive] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
@@ -221,9 +223,10 @@ export default function Album({
         ) : (
           <AlbumGrid
             isOwner={isOwner}
+            profileAuthor={profileAuthor}
             photos={photos}
             avatarUrl={avatarUrl}
-            hideActions={hideGridActions}
+            toolsActive={toolsActive}
             reordering={reordering}
             draftPhotos={draftPhotos}
             deletingId={deletingId}
@@ -239,7 +242,8 @@ export default function Album({
           isOwner={isOwner}
           reordering={reordering}
           viewMode={viewMode}
-          hideGridActions={hideGridActions}
+          currentIndex={currentIndex}
+          toolsActive={toolsActive}
           photosCount={photos.length}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
@@ -247,8 +251,9 @@ export default function Album({
           deletingId={deletingId}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
+          onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
-          onToggleHideActions={() => setHideGridActions((v) => !v)}
+          onToggleTools={() => setToolsActive((v) => !v)}
           onStartReorder={startReordering}
           onCancelReorder={cancelReordering}
           onConfirmReorder={confirmReordering}
