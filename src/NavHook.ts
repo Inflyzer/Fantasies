@@ -33,28 +33,19 @@ export function useAppNavigation(displayName: string) {
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
 
-  // Ставим барьер в истории ТОЛЬКО при реальном касании экрана (жесте пользователя),
-  // иначе мобильный Chrome игнорирует автоматический pushState и закрывает вкладку
+  // Стандартный алгоритм: при касании экрана держим ровно 1 ступеньку __inApp над корнем
   useEffect(() => {
-    const armOnUserGesture = () => {
-      if (!window.history.state?.__inAppGuard) {
-        const curUrl =
-          window.location.pathname + window.location.search + window.location.hash;
-        window.history.pushState({ __inAppGuard: true }, '', curUrl);
+    const armEntry = () => {
+      if (!window.history.state?.__inApp) {
+        window.history.pushState({ __inApp: true }, '', window.location.href);
       }
     };
 
-    window.addEventListener('pointerdown', armOnUserGesture, { passive: true });
-    window.addEventListener('touchstart', armOnUserGesture, { passive: true });
-    window.addEventListener('keydown', armOnUserGesture);
-
-    return () => {
-      window.removeEventListener('pointerdown', armOnUserGesture);
-      window.removeEventListener('touchstart', armOnUserGesture);
-      window.removeEventListener('keydown', armOnUserGesture);
-    };
+    window.addEventListener('pointerdown', armEntry, { passive: true });
+    return () => window.removeEventListener('pointerdown', armEntry);
   }, []);
 
+  // Обновляем адрес в строке через replaceState — история браузера вообще не раздувается!
   useEffect(() => {
     const nextHash = buildRouteHash({
       view,
@@ -74,16 +65,23 @@ export function useAppNavigation(displayName: string) {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
+  // Перехват системной кнопки "Назад"
   useEffect(() => {
     const onPopState = () => {
       const cur = stackRef.current[stackRef.current.length - 1];
+      const isMainMenu =
+        cur.view === 'feed' && cur.path.length === 0 && cur.chatKey === null;
 
-      // В главном меню показываем плашку выхода и не трогаем историю,
-      // чтобы второе нажатие "Назад" выпустило из приложения
-      if (cur.view === 'feed' && cur.path.length === 0 && cur.chatKey === null) {
+      // 1. В главном меню -> открываем плашку выхода (и НЕ толкаем историю вперёд!)
+      if (isMainMenu) {
         setExitConfirmOpen(true);
         return;
       }
+
+      // 2. На любом другом экране -> возвращаем барьер __inApp на место и откатываем наш стек на 1 шаг
+      const curUrl =
+        window.location.pathname + window.location.search + window.location.hash;
+      window.history.pushState({ __inApp: true }, '', curUrl);
 
       setExitConfirmOpen(false);
       setStack((prev) => popNavStack(prev, displayNameRef.current));
@@ -94,10 +92,8 @@ export function useAppNavigation(displayName: string) {
   }, []);
 
   const handleStayInApp = () => {
-    const curUrl =
-      window.location.pathname + window.location.search + window.location.hash;
-    if (!window.history.state?.__inAppGuard) {
-      window.history.pushState({ __inAppGuard: true }, '', curUrl);
+    if (!window.history.state?.__inApp) {
+      window.history.pushState({ __inApp: true }, '', window.location.href);
     }
     setExitConfirmOpen(false);
   };
@@ -105,6 +101,7 @@ export function useAppNavigation(displayName: string) {
   const setPath = (nextPath: string[]) => {
     setExitConfirmOpen(false);
     setStack((prev) => {
+      // В главном меню — полный сброс стека!
       if (nextPath.length === 0) return [makeFeedEntry()];
 
       const cur = prev[prev.length - 1];
@@ -164,14 +161,36 @@ export function useAppNavigation(displayName: string) {
     ]);
   };
 
+  // При переключении режимов альбома жёстко строим цепочку: [..., Страница, Плитка, (Карусель)]
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
     setExitConfirmOpen(false);
     setStack((prev) => {
       const cur = prev[prev.length - 1];
       if (cur.view !== 'profile') return prev;
+
+      // Отрезаем все старые шаги альбома, оставляя только саму страницу человека
+      const withoutAlbum = prev.filter(
+        (e) => !(e.view === 'profile' && e.profileAuthor === cur.profileAuthor && e.albumMode !== null)
+      );
+      const pageEntry = makeProfileEntry(cur.profileAuthor, null);
+      const baseStack =
+        withoutAlbum.length > 0 &&
+        withoutAlbum[withoutAlbum.length - 1].view === 'profile' &&
+        withoutAlbum[withoutAlbum.length - 1].profileAuthor === cur.profileAuthor
+          ? [...withoutAlbum.slice(0, -1), pageEntry]
+          : [...withoutAlbum, pageEntry];
+
+      if (mode === null) {
+        return baseStack;
+      }
+      if (mode === 'grid') {
+        return [...baseStack, makeProfileEntry(cur.profileAuthor, 'grid', 0, false)];
+      }
+      // Карусель: под ней ВСЕГДА лежит плитка, а под плиткой — страница человека
       return [
-        ...prev.slice(0, -1),
-        { ...cur, albumMode: mode, albumIndex: idx, albumFromGrid: fromGrid },
+        ...baseStack,
+        makeProfileEntry(cur.profileAuthor, 'grid', 0, false),
+        makeProfileEntry(cur.profileAuthor, 'carousel', idx, fromGrid),
       ];
     });
   };
@@ -183,21 +202,32 @@ export function useAppNavigation(displayName: string) {
     setStack((prev) => {
       const cur = prev[prev.length - 1];
 
-      if (nextView === 'feed') return [makeFeedEntry()];
+      // Главное меню -> полный сброс истории!
+      if (nextView === 'feed') {
+        return [makeFeedEntry()];
+      }
 
+      // Моя страница -> сохраняем точку входа, обрезаем хвосты альбома
       if (nextView === 'profile') {
-        if (cur.view === 'profile' && (cur.profileAuthor || me) === me && cur.albumMode === null) {
-          return prev;
-        }
         if (cur.view === 'profile' && (cur.profileAuthor || me) === me) {
-          return [
-            ...prev.slice(0, -1),
-            { ...cur, albumMode: null, albumIndex: 0, albumFromGrid: false },
-          ];
+          const withoutAlbum = prev.filter(
+            (e) => !(e.view === 'profile' && (e.profileAuthor || me) === me && e.albumMode !== null)
+          );
+          return withoutAlbum.length > 0 ? withoutAlbum : [makeFeedEntry(), makeProfileEntry(me || null)];
         }
         return [...prev, makeProfileEntry(me || null)];
       }
 
+      // Мои чаты / Мои закладки / Мои фантазии -> под ними всегда [Главное меню, Моя страница]
+      if (nextView === 'chats' || nextView === 'bookmarks' || nextView === 'manage') {
+        return [
+          makeFeedEntry(),
+          makeProfileEntry(me || null),
+          { ...makeFeedEntry(), view: nextView },
+        ];
+      }
+
+      // Создать фантазию -> оставляем предыдущий экран, чтобы "Назад" вернул туда, откуда пришёл
       return [...prev, { ...makeFeedEntry(), view: nextView }];
     });
   };
