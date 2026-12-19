@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { moveBlockInFloors } from './Move';
 
 interface Props {
   isOwner: boolean;
@@ -22,80 +23,78 @@ export default function AlbumGrid({
   onDeletePhoto,
   onDraftChange,
 }: Props) {
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-
-  const list = reordering ? draftPhotos : photos;
-
-  const moveItem = (fromIdx: number, toIdx: number) => {
-    if (toIdx < 0 || toIdx >= list.length || fromIdx === toIdx) return;
+  const movePhoto = (idx: number, dir: -1 | 1) => {
     onDraftChange((prev) => {
-      const copy = [...prev];
-      const [moved] = copy.splice(fromIdx, 1);
-      copy.splice(toIdx, 0, moved);
-      return copy;
+      const asFloor = [prev.map((p) => ({ text: p.id, locked: true }))];
+      const { nextFloors } = moveBlockInFloors(asFloor, 0, idx, dir);
+      const orderIds = nextFloors[0].map((b) => b.text);
+      return orderIds.map((id) => prev.find((p) => p.id === id)!);
     });
   };
+
+  if (reordering) {
+    return (
+      <div className="album-grid-scroll">
+        <div className="photo-sort-list">
+          {draftPhotos.map((photo, idx) => (
+            <div key={photo.id} className="photo-sort-row">
+              <div className="photo-sort-left">
+                <span className="photo-sort-num">#{idx + 1}</span>
+                <img src={photo.url} alt="" className="photo-sort-thumb" />
+              </div>
+
+              <div className="move-arrows">
+                {idx > 0 && (
+                  <button
+                    type="button"
+                    className="move-arrow-btn"
+                    onClick={() => movePhoto(idx, -1)}
+                    title="Вверх"
+                  >
+                    ↑
+                  </button>
+                )}
+                {idx < draftPhotos.length - 1 && (
+                  <button
+                    type="button"
+                    className="move-arrow-btn"
+                    onClick={() => movePhoto(idx, 1)}
+                    title="Вниз"
+                  >
+                    ↓
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="album-grid-scroll">
       <div className="photo-grid">
-        {list.map((photo, idx) => (
+        {photos.map((photo, idx) => (
           <div
             key={photo.id}
-            className={`photo-grid-item ${reordering ? 'reordering' : ''} ${dragIdx === idx ? 'dragging' : ''}`}
-            draggable={reordering}
-            onDragStart={() => reordering && setDragIdx(idx)}
-            onDragOver={(e) => reordering && e.preventDefault()}
-            onDrop={() => {
-              if (reordering && dragIdx !== null) {
-                moveItem(dragIdx, idx);
-                setDragIdx(null);
-              }
-            }}
-            onDragEnd={() => setDragIdx(null)}
-            onClick={() => {
-              if (!reordering) onSelectPhoto(idx);
-            }}
+            className="photo-grid-item"
+            onClick={() => onSelectPhoto(idx)}
           >
             <img src={photo.url} alt="" loading="lazy" />
-
-            {reordering ? (
-              <div className="photo-order-controls" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className="photo-order-btn"
-                  disabled={idx === 0}
-                  onClick={() => moveItem(idx, idx - 1)}
-                  title="Сдвинуть влево"
-                >
-                  ‹
-                </button>
-                <span className="photo-order-num">{idx + 1}</span>
-                <button
-                  type="button"
-                  className="photo-order-btn"
-                  disabled={idx === list.length - 1}
-                  onClick={() => moveItem(idx, idx + 1)}
-                  title="Сдвинуть вправо"
-                >
-                  ›
-                </button>
-              </div>
-            ) : (
-              isOwner && (
-                <button
-                  type="button"
-                  className="photo-del-btn"
-                  disabled={deletingId === photo.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeletePhoto(photo);
-                  }}
-                  title="Удалить фото"
-                >
-                  {deletingId === photo.id ? '…' : '✕'}
-                </button>
-              )
+            {isOwner && (
+              <button
+                type="button"
+                className="photo-del-btn"
+                disabled={deletingId === photo.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeletePhoto(photo);
+                }}
+                title="Удалить фото"
+              >
+                {deletingId === photo.id ? '…' : '✕'}
+              </button>
             )}
           </div>
         ))}
