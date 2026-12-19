@@ -15,13 +15,15 @@ function readAlbumStateFromHash() {
   const params = new URLSearchParams(raw);
   const albumParam = params.get('album');
   if (!albumParam) {
-    return { open: false, mode: 'grid' as const, index: 0 };
+    return { open: false, mode: 'grid' as const, index: 0, fromGrid: false };
   }
   const idx = Math.max(0, parseInt(params.get('idx') || '0', 10) || 0);
+  const fromGrid = params.get('from') === 'grid';
   return {
     open: true,
     mode: albumParam === 'carousel' ? ('carousel' as const) : ('grid' as const),
     index: idx,
+    fromGrid,
   };
 }
 
@@ -50,16 +52,20 @@ export default function Profile({
   const [albumOpen, setAlbumOpen] = useState(initialAlbum.open);
   const [albumInitialMode, setAlbumInitialMode] = useState<'grid' | 'carousel'>(initialAlbum.mode);
   const [albumInitialIndex, setAlbumInitialIndex] = useState(initialAlbum.index);
+  const [albumFromGrid, setAlbumFromGrid] = useState(initialAlbum.fromGrid);
   const [copied, setCopied] = useState(false);
 
   const syncAlbumHash = useCallback(
-    (open: boolean, mode: 'grid' | 'carousel', idx: number) => {
+    (open: boolean, mode: 'grid' | 'carousel', idx: number, fromGrid: boolean) => {
       const base = window.location.pathname + window.location.search;
       const params = new URLSearchParams();
       params.set('u', profileAuthor);
       if (open) {
         params.set('album', mode);
-        if (mode === 'carousel' && idx > 0) params.set('idx', String(idx));
+        if (mode === 'carousel') {
+          if (idx > 0) params.set('idx', String(idx));
+          if (fromGrid) params.set('from', 'grid');
+        }
       }
       const nextUrl = `${base}#${params.toString()}`;
       if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
@@ -74,13 +80,15 @@ export default function Profile({
     setAlbumOpen(hashState.open);
     setAlbumInitialMode(hashState.mode);
     setAlbumInitialIndex(hashState.index);
+    setAlbumFromGrid(hashState.fromGrid);
   }, [profileAuthor]);
 
   const handleOpenGrid = () => {
     setAlbumInitialMode('grid');
     setAlbumInitialIndex(0);
+    setAlbumFromGrid(false);
     setAlbumOpen(true);
-    syncAlbumHash(true, 'grid', 0);
+    syncAlbumHash(true, 'grid', 0, false);
   };
 
   const handleOpenAvatar = () => {
@@ -89,13 +97,14 @@ export default function Profile({
     const targetIdx = foundIdx !== -1 ? foundIdx : 0;
     setAlbumInitialMode('carousel');
     setAlbumInitialIndex(targetIdx);
+    setAlbumFromGrid(false);
     setAlbumOpen(true);
-    syncAlbumHash(true, 'carousel', targetIdx);
+    syncAlbumHash(true, 'carousel', targetIdx, false);
   };
 
   const handleCloseAlbum = () => {
     setAlbumOpen(false);
-    syncAlbumHash(false, 'grid', 0);
+    syncAlbumHash(false, 'grid', 0, false);
   };
 
   const handleShare = () => {
@@ -163,6 +172,7 @@ export default function Profile({
           avatarUrl={avatarUrl}
           initialMode={albumInitialMode}
           initialIndex={albumInitialIndex}
+          openedFromGrid={albumFromGrid}
           loading={loading}
           uploadingPct={uploadingPct}
           deletingId={deletingId}
@@ -172,7 +182,7 @@ export default function Profile({
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
-          onStateChange={(mode, idx) => syncAlbumHash(true, mode, idx)}
+          onStateChange={(mode, idx, fromGrid) => syncAlbumHash(true, mode, idx, fromGrid)}
           onClose={handleCloseAlbum}
         />
       )}
