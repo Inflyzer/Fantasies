@@ -20,11 +20,8 @@ export default function App() {
         displayName={s.displayName}
         avatarUrl={s.myAvatarUrl}
         view={s.view}
-        myCount={s.myFantasies.length}
         totalUnread={s.totalUnread}
         onGoTo={(next) => s.goTo(next)}
-        onSignOut={s.handleSignOut}
-        onDeleteAccount={s.handleDeleteAccount}
       />
 
       {s.view === 'profile' ? (
@@ -34,6 +31,11 @@ export default function App() {
           albumMode={s.albumMode}
           albumIndex={s.albumIndex}
           albumFromGrid={s.albumFromGrid}
+          myCount={s.myFantasies.length}
+          totalUnread={s.totalUnread}
+          onGoTo={(next) => s.goTo(next)}
+          onSignOut={s.handleSignOut}
+          onDeleteAccount={s.handleDeleteAccount}
           onAlbumChange={(mode, idx, fromGrid) => {
             s.setAlbumMode(mode);
             s.setAlbumIndex(idx);
