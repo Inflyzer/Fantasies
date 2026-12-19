@@ -10,46 +10,35 @@ export function resetHistoryToMain() {
   window.history.pushState({ __inApp: true }, '', base);
 }
 
-export function setHardProfileHistory(
-  author: string,
-  mode: 'grid' | 'carousel' | null
-) {
-  const base = getBaseUrl();
-  const pageUrl = `${base}${buildRouteHash({
-    view: 'profile',
-    path: [],
-    chatKey: null,
-    profileAuthor: author,
-    albumMode: null,
-  })}`;
-  const gridUrl = `${base}${buildRouteHash({
-    view: 'profile',
-    path: [],
-    chatKey: null,
-    profileAuthor: author,
-    albumMode: 'grid',
-  })}`;
-
-  window.history.replaceState(null, '', base);
-  window.history.pushState({ __inApp: true }, '', base);
-  window.history.pushState({ __inApp: true }, '', pageUrl);
-
-  if (mode === 'grid') {
-    window.history.pushState({ __inApp: true }, '', gridUrl);
-  }
-}
-
 export function initDirectLinkHistory(init: AppRouteState, displayName: string): boolean {
   const base = getBaseUrl();
   const curUrl = base + window.location.hash;
 
   if (init.view === 'profile') {
     const author = init.profileAuthor || displayName;
-    if (init.albumMode === 'carousel') {
-      setHardProfileHistory(author, null);
+    const pageUrl = `${base}${buildRouteHash({
+      view: 'profile',
+      path: [],
+      chatKey: null,
+      profileAuthor: author,
+      albumMode: null,
+    })}`;
+    const gridUrl = `${base}${buildRouteHash({
+      view: 'profile',
+      path: [],
+      chatKey: null,
+      profileAuthor: author,
+      albumMode: 'grid',
+    })}`;
+
+    window.history.replaceState(null, '', base);
+    window.history.pushState({ __inApp: true }, '', base);
+    window.history.pushState({ __inApp: true }, '', pageUrl);
+
+    if (init.albumMode === 'grid') {
+      window.history.pushState({ __inApp: true }, '', gridUrl);
+    } else if (init.albumMode === 'carousel') {
       window.history.pushState({ __inApp: true }, '', curUrl);
-    } else {
-      setHardProfileHistory(author, init.albumMode ?? null);
     }
     return true;
   }
