@@ -109,7 +109,7 @@ export default function Album({
           </button>
           <div className="breadcrumbs" style={{ flex: 1 }}>
             {reordering
-              ? 'Изменение порядка'
+              ? 'Порядок фото'
               : photos.length === 0
               ? isOwner
                 ? 'Мои фото'
@@ -132,7 +132,7 @@ export default function Album({
                 : 'Пользователь пока не добавил ни одной фотографии.'}
             </p>
           </div>
-        ) : viewMode === 'carousel' && activePhoto ? (
+        ) : !reordering && viewMode === 'carousel' && activePhoto ? (
           <div
             className="album-carousel-stage"
             onTouchStart={handleTouchStart}
@@ -219,6 +219,16 @@ export default function Album({
                 </button>
               )}
 
+              {isOwner && photos.length > 1 && (
+                <button
+                  type="button"
+                  className="btn-ghost album-bar-btn"
+                  onClick={startReordering}
+                >
+                  ⇅ Порядок
+                </button>
+              )}
+
               {isOwner && (
                 <button
                   type="button"
@@ -260,7 +270,7 @@ export default function Album({
                   className="btn-ghost album-bar-btn"
                   onClick={startReordering}
                 >
-                  ⇄ Порядок
+                  ⇅ Порядок
                 </button>
               )}
             </>
