@@ -131,12 +131,10 @@ export function useAppNavigation(displayName: string) {
     setExitConfirmOpen(false);
 
     if (mode === 'grid' && albumMode === 'carousel') {
-      // 1. Зашли в карусель через плитку -> стираем последнюю запись в стеке (возврат на плитку)
       if (albumFromGrid) {
         window.history.back();
         return;
       }
-      // 2. Зашли в карусель со страницы -> просто перезаписываем последнюю строчку на плитку
       pendingReplaceRef.current = true;
     }
 
@@ -149,6 +147,20 @@ export function useAppNavigation(displayName: string) {
     if (nextView === 'feed') return goMainMenu();
 
     setExitConfirmOpen(false);
+
+    if (nextView === 'profile') {
+      const isAlreadyMyPage =
+        view === 'profile' &&
+        (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
+
+      if (isAlreadyMyPage) {
+        if (albumMode !== null) {
+          window.history.back();
+        }
+        return;
+      }
+    }
+
     setView(nextView);
     setPath([]);
     setSharedChatKey(null);
