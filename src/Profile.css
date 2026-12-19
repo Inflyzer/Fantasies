@@ -1,1 +1,256 @@
+/* Личная страница и фотоальбом */
+.profile-banner {
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(38, 10, 24, 0.72);
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+}
 
+.profile-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-big-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ec4899, #f43f5e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 20px;
+  color: #fff;
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.55);
+  flex-shrink: 0;
+}
+
+.profile-banner-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-banner-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-banner-sub {
+  font-size: 12px;
+  color: #fbcfe8;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+.profile-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-upload-btn {
+  flex: 1;
+  padding: 11px 12px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+.profile-share-btn {
+  flex: 1;
+  padding: 11px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-color: rgba(244, 114, 182, 0.4);
+}
+
+.profile-own-btn {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+/* Полноэкранный фотоальбом (Карусель + Плитка) */
+.album-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px env(safe-area-inset-bottom, 12px);
+  box-sizing: border-box;
+}
+
+.album-inner {
+  width: 100%;
+  max-width: 400px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.album-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.album-empty-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(38, 10, 24, 0.55);
+  border: 1px solid rgba(244, 114, 182, 0.2);
+}
+
+.album-carousel-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 18px;
+  background: rgba(19, 4, 12, 0.8);
+  border: 1px solid rgba(244, 114, 182, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.album-carousel-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.carousel-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(13, 2, 8, 0.65);
+  backdrop-filter: blur(6px);
+  color: #fce7f3;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  z-index: 5;
+}
+
+.carousel-nav-btn:active {
+  background: rgba(236, 72, 153, 0.45);
+}
+
+.carousel-prev {
+  left: 8px;
+}
+
+.carousel-next {
+  right: 8px;
+}
+
+.album-grid-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.photo-grid-item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(38, 10, 24, 0.85);
+  border: 1px solid rgba(244, 114, 182, 0.25);
+  cursor: pointer;
+}
+
+.photo-grid-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-del-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(253, 164, 175, 0.45);
+  background: rgba(13, 2, 8, 0.78);
+  color: #fda4af;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.photo-del-btn:hover {
+  background: rgba(225, 29, 72, 0.85);
+  color: #fff;
+}
+
+.album-bottom-bar {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding-bottom: 4px;
+}
+
+.album-bar-btn {
+  flex: 1;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.album-del-btn {
+  border-color: rgba(225, 29, 72, 0.45);
+  background: rgba(225, 29, 72, 0.16);
+  color: #fda4af;
+}
