@@ -43,6 +43,41 @@ export default function Album({
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const touchStartX = useRef<number | null>(null);
+  const reorderingRef = useRef(reordering);
+  reorderingRef.current = reordering;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Перехватываем системную кнопку «Назад» на телефоне при открытом альбоме
+  useEffect(() => {
+    window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+
+    const handlePop = (e: PopStateEvent) => {
+      if (reorderingRef.current) {
+        e.stopImmediatePropagation();
+        setReordering(false);
+        setDraftPhotos([]);
+        window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+        return;
+      }
+
+      if (!e.state?.__albumOpen) {
+        e.stopImmediatePropagation();
+        onCloseRef.current();
+      }
+    };
+
+    window.addEventListener('popstate', handlePop, true);
+    return () => window.removeEventListener('popstate', handlePop, true);
+  }, []);
+
+  const handleManualClose = () => {
+    if (window.history.state?.__albumOpen) {
+      window.history.back();
+    } else {
+      onClose();
+    }
+  };
 
   useEffect(() => {
     setCurrentIndex(initialIndex);
@@ -111,7 +146,7 @@ export default function Album({
             className="btn-ghost chat-back-btn"
             onClick={() => {
               if (reordering) cancelReordering();
-              else onClose();
+              else handleManualClose();
             }}
           >
             ←
