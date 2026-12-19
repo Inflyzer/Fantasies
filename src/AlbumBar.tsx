@@ -136,6 +136,7 @@ export default function AlbumBar(props: Props) {
           <Slide {...props} sortBtn={sortBtn} addBtn={addBtn} />
         ) : (
           <div className="album-bar-row">
+            {sortBtn}
             {props.photosCount > 0 && (
               <button
                 type="button"
@@ -147,7 +148,6 @@ export default function AlbumBar(props: Props) {
               </button>
             )}
             {addBtn}
-            {sortBtn}
             <button
               type="button"
               className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
