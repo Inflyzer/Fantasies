@@ -6,6 +6,7 @@ import Manage from './Edit';
 import Feed from './Feed';
 import MyChats from './Rooms';
 import Bookmarks from './Bookmarks';
+import Profile from './Profile';
 
 export default function App() {
   const s = useAppSession();
@@ -25,7 +26,13 @@ export default function App() {
         onDeleteAccount={s.handleDeleteAccount}
       />
 
-      {s.view === 'chats' ? (
+      {s.view === 'profile' ? (
+        <Profile
+          profileAuthor={s.activeProfileAuthor || s.displayName}
+          currentAuthor={s.displayName}
+          onGoFeed={() => s.goTo('feed')}
+        />
+      ) : s.view === 'chats' ? (
         <MyChats
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
