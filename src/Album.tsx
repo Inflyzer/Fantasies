@@ -91,7 +91,7 @@ export default function Album({
       cancelReordering();
       return;
     }
-    if (viewMode === 'carousel' && cameFromGrid) {
+    if (viewMode === 'carousel') {
       onStateChange('grid', 0, false);
       return;
     }
