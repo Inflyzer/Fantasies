@@ -7,6 +7,7 @@ interface Props {
   isOwner: boolean;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  initialMode?: 'grid' | 'carousel';
   initialIndex?: number;
   loading: boolean;
   uploadingPct: number | null;
@@ -17,6 +18,7 @@ interface Props {
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto) => void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
+  onStateChange?: (mode: 'grid' | 'carousel', idx: number) => void;
   onClose: () => void;
 }
 
@@ -24,6 +26,7 @@ export default function Album({
   isOwner,
   photos,
   avatarUrl,
+  initialMode = 'grid',
   initialIndex = 0,
   loading,
   uploadingPct,
@@ -34,9 +37,10 @@ export default function Album({
   onUpload,
   onDelete,
   onSaveOrder,
+  onStateChange,
   onClose,
 }: Props) {
-  const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
+  const [viewMode, setViewMode] = useState<'carousel' | 'grid'>(initialMode);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [hideGridActions, setHideGridActions] = useState(false);
   const [reordering, setReordering] = useState(false);
@@ -45,8 +49,21 @@ export default function Album({
   const touchStartX = useRef<number | null>(null);
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
+
+  const hasOrderChanged =
+    reordering &&
+    (draftPhotos.length !== photos.length ||
+      draftPhotos.some((p, i) => p.id !== photos[i]?.id));
+
+  const hasOrderChangedRef = useRef(hasOrderChanged);
+  hasOrderChangedRef.current = hasOrderChanged;
+
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onStateChange?.(viewMode, currentIndex);
+  }, [viewMode, currentIndex, onStateChange]);
 
   // Перехватываем системную кнопку «Назад» на телефоне при открытом альбоме
   useEffect(() => {
@@ -55,6 +72,10 @@ export default function Album({
     const handlePop = (e: PopStateEvent) => {
       if (reorderingRef.current) {
         e.stopImmediatePropagation();
+        if (hasOrderChangedRef.current && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
+          window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
+          return;
+        }
         setReordering(false);
         setDraftPhotos([]);
         window.history.pushState({ __inApp: true, __albumOpen: true }, '', window.location.href);
@@ -80,11 +101,6 @@ export default function Album({
   };
 
   useEffect(() => {
-    setCurrentIndex(initialIndex);
-    setViewMode('carousel');
-  }, [initialIndex]);
-
-  useEffect(() => {
     if (photos.length === 0) {
       setCurrentIndex(0);
     } else if (currentIndex >= photos.length) {
@@ -98,6 +114,9 @@ export default function Album({
   };
 
   const cancelReordering = () => {
+    if (hasOrderChanged && !confirm('Изменения не сохранятся. Выйти без сохранения?')) {
+      return;
+    }
     setReordering(false);
     setDraftPhotos([]);
   };
