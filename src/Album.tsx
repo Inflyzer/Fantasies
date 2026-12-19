@@ -7,6 +7,7 @@ interface Props {
   isOwner: boolean;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  initialIndex?: number;
   loading: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
@@ -23,6 +24,7 @@ export default function Album({
   isOwner,
   photos,
   avatarUrl,
+  initialIndex = 0,
   loading,
   uploadingPct,
   deletingId,
@@ -35,11 +37,17 @@ export default function Album({
   onClose,
 }: Props) {
   const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [hideGridActions, setHideGridActions] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    setCurrentIndex(initialIndex);
+    setViewMode('carousel');
+  }, [initialIndex]);
 
   useEffect(() => {
     if (photos.length === 0) {
@@ -166,6 +174,7 @@ export default function Album({
             isOwner={isOwner}
             photos={photos}
             avatarUrl={avatarUrl}
+            hideActions={hideGridActions}
             reordering={reordering}
             draftPhotos={draftPhotos}
             deletingId={deletingId}
@@ -184,6 +193,7 @@ export default function Album({
           isOwner={isOwner}
           reordering={reordering}
           viewMode={viewMode}
+          hideGridActions={hideGridActions}
           photosCount={photos.length}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
@@ -192,6 +202,7 @@ export default function Album({
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
           onShowGrid={() => setViewMode('grid')}
+          onToggleHideActions={() => setHideGridActions((v) => !v)}
           onStartReorder={startReordering}
           onCancelReorder={cancelReordering}
           onConfirmReorder={confirmReordering}
