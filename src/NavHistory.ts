@@ -10,7 +10,7 @@ export function resetHistoryToMain() {
   window.history.pushState({ __inApp: true }, '', base);
 }
 
-export function setHardProfileHistory(
+export function pushProfileLadder(
   author: string,
   mode: 'grid' | 'carousel' | null,
   idx = 0,
@@ -58,7 +58,7 @@ export function initDirectLinkHistory(init: AppRouteState, displayName: string):
   const curUrl = base + window.location.hash;
 
   if (init.view === 'profile') {
-    setHardProfileHistory(
+    pushProfileLadder(
       init.profileAuthor || displayName,
       init.albumMode ?? null,
       init.albumIndex ?? 0,
