@@ -38,32 +38,30 @@ export default function AlbumGrid({
         <div className="photo-sort-list">
           {draftPhotos.map((photo, idx) => (
             <div key={photo.id} className="photo-sort-row">
-              <div className="photo-sort-left">
-                <span className="photo-sort-num">#{idx + 1}</span>
+              <div className="photo-sort-thumb-wrap">
                 <img src={photo.url} alt="" className="photo-sort-thumb" />
+                <span className="photo-sort-badge">{idx + 1}</span>
               </div>
 
-              <div className="move-arrows">
-                {idx > 0 && (
-                  <button
-                    type="button"
-                    className="move-arrow-btn"
-                    onClick={() => movePhoto(idx, -1)}
-                    title="Вверх"
-                  >
-                    ↑
-                  </button>
-                )}
-                {idx < draftPhotos.length - 1 && (
-                  <button
-                    type="button"
-                    className="move-arrow-btn"
-                    onClick={() => movePhoto(idx, 1)}
-                    title="Вниз"
-                  >
-                    ↓
-                  </button>
-                )}
+              <div className="photo-sort-arrows">
+                <button
+                  type="button"
+                  className="photo-sort-arrow-btn"
+                  disabled={idx === 0}
+                  onClick={() => movePhoto(idx, -1)}
+                  title="Поднять выше"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="photo-sort-arrow-btn"
+                  disabled={idx === draftPhotos.length - 1}
+                  onClick={() => movePhoto(idx, 1)}
+                  title="Опустить ниже"
+                >
+                  ↓
+                </button>
               </div>
             </div>
           ))}
