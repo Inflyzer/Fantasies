@@ -1,1 +1,209 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { type UserPhoto } from './ProfileHook';
 
+interface Props {
+  isOwner: boolean;
+  photos: UserPhoto[];
+  loading: boolean;
+  uploadingPct: number | null;
+  deletingId: string | null;
+  onUpload: (files: File[], onSuccess?: () => void) => void;
+  onDelete: (photo: UserPhoto) => void;
+  onClose: () => void;
+}
+
+export default function Album({
+  isOwner,
+  photos,
+  loading,
+  uploadingPct,
+  deletingId,
+  onUpload,
+  onDelete,
+  onClose,
+}: Props) {
+  const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (photos.length === 0) {
+      setCurrentIndex(0);
+    } else if (currentIndex >= photos.length) {
+      setCurrentIndex(photos.length - 1);
+    }
+  }, [photos.length, currentIndex]);
+
+  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    onUpload(raw, () => setCurrentIndex(0));
+  };
+
+  const goPrev = () => {
+    if (photos.length <= 1) return;
+    setCurrentIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
+  };
+
+  const goNext = () => {
+    if (photos.length <= 1) return;
+    setCurrentIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    touchStartX.current = null;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) goNext();
+      else goPrev();
+    }
+  };
+
+  const activePhoto = photos[currentIndex] || null;
+
+  return (
+    <div className="album-overlay">
+      <div className="album-inner">
+        <div className="album-top-bar">
+          <button type="button" className="btn-ghost chat-back-btn" onClick={onClose}>
+            ← Назад
+          </button>
+          <div className="breadcrumbs" style={{ flex: 1 }}>
+            {photos.length === 0
+              ? isOwner
+                ? 'Мои фото'
+                : 'Фото'
+              : viewMode === 'carousel'
+              ? `Фото ${currentIndex + 1} из ${photos.length}`
+              : `Все фото (${photos.length})`}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="album-empty-box">
+            <p className="empty-text">Загружаем фотографии...</p>
+          </div>
+        ) : photos.length === 0 ? (
+          <div className="album-empty-box">
+            <p className="empty-text">
+              {isOwner
+                ? 'Фотографий пока нет. Нажми «+ Добавить» внизу, чтобы загрузить.'
+                : 'Пользователь пока не добавил ни одной фотографии.'}
+            </p>
+          </div>
+        ) : viewMode === 'carousel' && activePhoto ? (
+          <div
+            className="album-carousel-stage"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            {photos.length > 1 && (
+              <button
+                type="button"
+                className="carousel-nav-btn carousel-prev"
+                onClick={goPrev}
+                aria-label="Предыдущее фото"
+              >
+                ‹
+              </button>
+            )}
+
+            <img src={activePhoto.url} alt="" className="album-carousel-img" />
+
+            {photos.length > 1 && (
+              <button
+                type="button"
+                className="carousel-nav-btn carousel-next"
+                onClick={goNext}
+                aria-label="Следующее фото"
+              >
+                ›
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="album-grid-scroll">
+            <div className="photo-grid">
+              {photos.map((photo, idx) => (
+                <div
+                  key={photo.id}
+                  className="photo-grid-item"
+                  onClick={() => {
+                    setCurrentIndex(idx);
+                    setViewMode('carousel');
+                  }}
+                >
+                  <img src={photo.url} alt="" loading="lazy" />
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="photo-del-btn"
+                      disabled={deletingId === photo.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(photo);
+                      }}
+                      title="Удалить фото"
+                    >
+                      {deletingId === photo.id ? '…' : '✕'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFilesPick}
+        />
+
+        <div className="album-bottom-bar">
+          {photos.length > 0 && (
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              onClick={() => setViewMode((m) => (m === 'carousel' ? 'grid' : 'carousel'))}
+            >
+              {viewMode === 'carousel' ? '⊞ Плитка' : '▤ Карусель'}
+            </button>
+          )}
+
+          {isOwner && (
+            <button
+              type="button"
+              className="btn-pink album-bar-btn"
+              disabled={uploadingPct !== null}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadingPct !== null ? `${uploadingPct}%...` : '+ Добавить'}
+            </button>
+          )}
+
+          {isOwner && viewMode === 'carousel' && activePhoto && (
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn album-del-btn"
+              disabled={deletingId === activePhoto.id}
+              onClick={() => onDelete(activePhoto)}
+            >
+              {deletingId === activePhoto.id ? '...' : 'Удалить'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
