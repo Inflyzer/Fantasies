@@ -72,11 +72,11 @@ export default function AlbumGrid({
         <div className="photo-sort-list">
           {draftPhotos.map((photo, idx) => (
             <div key={photo.id} className="photo-sort-row">
+              <span className="photo-sort-badge">{idx + 1}</span>
+
               <div className="photo-sort-thumb-wrap">
                 <img src={photo.url} alt="" className="photo-sort-thumb" />
               </div>
-
-              <span className="photo-sort-badge">{idx + 1}</span>
 
               <div className="photo-sort-arrows">
                 <button
