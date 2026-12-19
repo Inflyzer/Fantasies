@@ -76,15 +76,18 @@ export function useAppNavigation(displayName: string) {
 
   useEffect(() => {
     const onPopState = () => {
-      const curUrl =
-        window.location.pathname + window.location.search + window.location.hash;
-      window.history.pushState({ __inAppGuard: true }, '', curUrl);
-
       const cur = stackRef.current[stackRef.current.length - 1];
+
+      // В главном меню показываем плашку выхода и НЕ толкаем историю вперёд,
+      // чтобы повторное нажатие "Назад" выпустило из приложения, а кнопка "Остаться" вернула барьер
       if (cur.view === 'feed' && cur.path.length === 0 && cur.chatKey === null) {
         setExitConfirmOpen(true);
         return;
       }
+
+      const curUrl =
+        window.location.pathname + window.location.search + window.location.hash;
+      window.history.pushState({ __inAppGuard: true }, '', curUrl);
 
       setExitConfirmOpen(false);
       setStack((prev) => popNavStack(prev, displayNameRef.current));
@@ -94,7 +97,14 @@ export function useAppNavigation(displayName: string) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const handleStayInApp = () => setExitConfirmOpen(false);
+  const handleStayInApp = () => {
+    const curUrl =
+      window.location.pathname + window.location.search + window.location.hash;
+    if (!window.history.state?.__inAppGuard) {
+      window.history.pushState({ __inAppGuard: true }, '', curUrl);
+    }
+    setExitConfirmOpen(false);
+  };
 
   const setPath = (nextPath: string[]) => {
     setExitConfirmOpen(false);
