@@ -12,12 +12,35 @@
 
 /* Личная страница (без рамки, крупный аватар) */
 .profile-banner {
+  position: relative;
   width: 100%;
   padding: 8px 0 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   box-sizing: border-box;
+}
+
+/* Значок "Поделиться" в правом верхнем углу страницы */
+.profile-top-share {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  border-color: rgba(244, 114, 182, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+
+.profile-top-share.copied {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.6);
+  color: #a7f3d0;
 }
 
 .profile-banner-top {
@@ -28,13 +51,12 @@
   gap: 14px;
 }
 
-/* Каскад из 3 кружков: Аватар -> Превью фото -> Счётчик */
+/* Полка из кружков в одну линию по низу (bottom: 0) */
 .profile-cascade-stage {
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  margin-bottom: 6px;
 }
 
 .profile-big-avatar {
@@ -59,7 +81,6 @@
   cursor: pointer;
 }
 
-.profile-big-avatar-wrap:active .profile-big-avatar,
 .profile-big-avatar.clickable:active {
   transform: scale(0.95);
 }
@@ -71,13 +92,49 @@
   display: block;
 }
 
-/* Второй кругляшок (~половина размера аватара) */
+/* Плюсик слева внизу на той же полке (размером со счётчик) */
+.profile-add-badge {
+  position: absolute;
+  bottom: 0;
+  left: -6px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ec4899, #e11d48);
+  border: 3px solid #18040e;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.7);
+  cursor: pointer;
+  z-index: 3;
+  transition: transform 0.15s;
+}
+
+.profile-add-badge:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.profile-add-badge:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.profile-badge-pct {
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* Средний кругляшок (~половина аватара, на той же полке bottom: 0, отодвинут вправо) */
 .profile-secondary-circle {
   position: absolute;
-  bottom: -6px;
-  right: -36px;
-  width: 66px;
-  height: 66px;
+  bottom: 0;
+  right: -46px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   padding: 0;
   overflow: hidden;
@@ -100,11 +157,11 @@
   display: block;
 }
 
-/* Третий кругляшок — счётчик (~половина второго кружка) */
+/* Счётчик (~половина среднего кружка, на той же полке bottom: 0, ещё правее) */
 .profile-photo-badge {
   position: absolute;
-  bottom: -14px;
-  right: -54px;
+  bottom: 0;
+  right: -72px;
   min-width: 34px;
   height: 34px;
   padding: 0 7px;
@@ -126,7 +183,7 @@
 
 .profile-photo-badge.no-secondary {
   bottom: 0;
-  right: -4px;
+  right: -6px;
 }
 
 .profile-photo-badge:active {
@@ -145,27 +202,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.profile-banner-sub {
-  font-size: 13px;
-  color: #fbcfe8;
-  opacity: 0.72;
-  margin-top: 3px;
-}
-
-.profile-banner-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.profile-share-btn {
-  flex: 1;
-  padding: 12px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 14px;
-  border-color: rgba(244, 114, 182, 0.4);
 }
 
 .profile-own-btn {
