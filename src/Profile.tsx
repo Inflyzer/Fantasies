@@ -51,6 +51,18 @@ export default function Profile({
 
   const [copied, setCopied] = useState(false);
 
+  // Индекс для второго кругляшка: 1-е фото, а если оно и есть аватар — то 2-е фото
+  const secondaryIdx =
+    photos.length === 0
+      ? -1
+      : avatarUrl && photos[0]?.url === avatarUrl
+      ? photos.length > 1
+        ? 1
+        : 0
+      : 0;
+
+  const secondaryPhoto = secondaryIdx >= 0 ? photos[secondaryIdx] : null;
+
   const handleOpenAvatar = () => {
     if (photos.length === 0) {
       onAlbumChange('grid', 0, false);
@@ -58,6 +70,20 @@ export default function Profile({
     }
     const foundIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
     onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
+  };
+
+  const handleOpenSecondary = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (secondaryIdx >= 0) {
+      onAlbumChange('carousel', secondaryIdx, false);
+    } else {
+      onAlbumChange('grid', 0, false);
+    }
+  };
+
+  const handleOpenGrid = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onAlbumChange('grid', 0, false);
   };
 
   const handleShare = () => {
@@ -72,18 +98,35 @@ export default function Profile({
     <div className="feed-container">
       <div className="profile-banner">
         <div className="profile-banner-top">
-          <div className="profile-big-avatar-wrap" onClick={handleOpenAvatar}>
-            <div className="profile-big-avatar clickable">
+          <div className="profile-cascade-stage">
+            <div className="profile-big-avatar clickable" onClick={handleOpenAvatar}>
               {avatarUrl ? (
                 <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
               ) : (
                 profileAuthor[0]?.toUpperCase()
               )}
             </div>
+
+            {!loading && secondaryPhoto && (
+              <button
+                type="button"
+                className="profile-secondary-circle"
+                onClick={handleOpenSecondary}
+                title="Открыть фото"
+              >
+                <img src={secondaryPhoto.url} alt="" />
+              </button>
+            )}
+
             {!loading && (
-              <span className="profile-photo-badge" title="Количество фото">
+              <button
+                type="button"
+                className={`profile-photo-badge ${!secondaryPhoto ? 'no-secondary' : ''}`}
+                onClick={handleOpenGrid}
+                title="Все фото (плитка)"
+              >
                 {photos.length}
-              </span>
+              </button>
             )}
           </div>
 
