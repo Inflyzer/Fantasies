@@ -289,19 +289,26 @@
   cursor: not-allowed;
 }
 
-/* Нижняя панель альбома (только значки) */
+/* Нижняя панель альбома (два ряда значков) */
 .album-bottom-bar {
   flex-shrink: 0;
   display: flex;
+  flex-direction: column;
   gap: 6px;
   width: 100%;
   padding-bottom: 4px;
 }
 
+.album-bar-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
 .album-bar-btn {
   flex: 1;
   min-width: 0;
-  height: 46px;
+  height: 44px;
   padding: 0;
   border-radius: 14px;
   display: inline-flex;
@@ -319,6 +326,12 @@
   border-color: #fef3c7 !important;
   color: #18040e !important;
   box-shadow: 0 0 16px rgba(251, 191, 36, 0.75) !important;
+}
+
+.album-copied-active {
+  background: rgba(16, 185, 129, 0.25) !important;
+  border-color: rgba(16, 185, 129, 0.65) !important;
+  color: #a7f3d0 !important;
 }
 
 .album-tools-active {
