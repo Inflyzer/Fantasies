@@ -53,7 +53,7 @@
 .room-hide-btn { background: rgba(225, 29, 72, 0.18); border: 1px solid rgba(225, 29, 72, 0.4); border-radius: 7px; color: #fda4af; width: 22px; height: 22px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .chat-room-preview { font-size: 13px; color: #fbcfe8; opacity: 0.85; line-height: 1.4; word-break: break-word; }
 .chat-room-time { float: right; font-size: 11px; opacity: 0.6; margin-left: 8px; }
-.pending-gallery { display: flex; gap: 8px; overflow-x: auto; padding: 8px; border-radius: 14px; background: rgba(38, 10, 24, 0.85); border: 1px solid rgba(244, 114, 182, 0.35); flex-shrink: 0; }
+.pending-gallery { display: flex; align-self: flex-start; max-width: 100%; box-sizing: border-box; gap: 8px; overflow-x: auto; padding: 8px; border-radius: 14px; background: rgba(38, 10, 24, 0.85); border: 1px solid rgba(244, 114, 182, 0.35); flex-shrink: 0; }
 .pending-thumb { position: relative; width: 68px; height: 68px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: rgba(19, 4, 12, 0.9); border: 1px solid rgba(244, 114, 182, 0.4); cursor: pointer; }
 .pending-thumb img, .pending-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pending-doc { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; box-sizing: border-box; text-align: center; color: #fce7f3; font-size: 10px; }
