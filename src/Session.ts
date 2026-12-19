@@ -152,12 +152,7 @@ export function useAppSession() {
   };
 
   const handleOpenBookmarkPath = (words: string[]) => {
-    nav.setView('feed');
-    nav.setSharedChatKey(null);
-    nav.setProfileAuthor(null);
-    nav.setAlbumMode(null);
-    nav.setBranchPrefix([]);
-    nav.setPath(words);
+    nav.openBookmarkBranch(words);
   };
 
   const handleFantasyDeleted = async (id: string) => {
@@ -167,8 +162,7 @@ export function useAppSession() {
   };
 
   const handleContinueBranch = () => {
-    nav.setBranchPrefix([...displayPath]);
-    nav.setView('create');
+    nav.startBranchCreation([...displayPath]);
   };
 
   const handleSignOut = async () => {
