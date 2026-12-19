@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
 interface Props {
@@ -21,6 +21,24 @@ interface Props {
   onDelete: (photo: UserPhoto) => void;
 }
 
+export async function downloadPhotoFile(url: string) {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    const ext = blob.type.split('/')[1] || 'jpg';
+    a.download = `photo_${Date.now()}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  } catch {
+    window.open(url, '_blank');
+  }
+}
+
 export default function AlbumBar({
   isOwner,
   reordering,
@@ -41,11 +59,19 @@ export default function AlbumBar({
   onDelete,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [downloading, setDownloading] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
     onUploadFiles(raw);
+  };
+
+  const handleDownload = async () => {
+    if (!activePhoto || downloading) return;
+    setDownloading(true);
+    await downloadPhotoFile(activePhoto.url);
+    setDownloading(false);
   };
 
   const addBtn = isOwner && (
@@ -149,9 +175,25 @@ export default function AlbumBar({
                 onClick={() => onSetAvatar(activePhoto)}
                 aria-label="Сделать аватаром"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="8" r="4" />
                   <path d="M5 20a7 7 0 0 1 14 0" />
+                </svg>
+              </button>
+            )}
+
+            {activePhoto && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={downloading}
+                onClick={handleDownload}
+                aria-label="Скачать"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
               </button>
             )}
