@@ -155,7 +155,7 @@ body {
   cursor: pointer;
 }
 
-/* Header & Menu (Малахитовый холл) */
+/* Header & Menu (для внутренних экранов) */
 .header {
   position: relative;
   width: 100%;
@@ -198,11 +198,12 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .profile-name {
   font-size: 16px;
-  color: #ecfdf5;
+  color: #ffffff;
 }
 
 .profile-arrow {
@@ -214,14 +215,15 @@ body {
 .avatar-wrap {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
 }
 
 .avatar-unread-dot {
   position: absolute;
   top: 0;
   right: 0;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #10b981;
   border: 2px solid #031c14;
@@ -237,16 +239,14 @@ body {
   gap: 14px;
 }
 
-.hub-title-bar {
+.hub-main-title {
   text-align: center;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(6, 40, 29, 0.55);
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  color: #a7f3d0;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
+  padding: 6px 0 2px;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-shadow: 0 4px 18px rgba(4, 120, 87, 0.55);
 }
 
 .hub-grid {
@@ -258,7 +258,7 @@ body {
 .hub-card {
   position: relative;
   width: 100%;
-  padding: 20px 18px;
+  padding: 18px;
   border-radius: 20px;
   display: flex;
   align-items: center;
@@ -268,16 +268,35 @@ body {
   user-select: none;
   cursor: default;
   backdrop-filter: blur(12px);
+  color: #ffffff;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hub-card-icon {
-  font-size: 32px;
+  width: 44px;
+  height: 44px;
+  font-size: 38px;
   line-height: 1;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.hub-profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: 1.5px solid rgba(52, 211, 153, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
+  overflow: hidden;
 }
 
 .hub-card-body {
@@ -288,15 +307,25 @@ body {
 }
 
 .hub-card-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
+  color: #ffffff;
 }
 
 .hub-card-sub {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.35;
-  opacity: 0.8;
+}
+
+/* 0. Моя страница — Малахитовый */
+.hub-card.theme-profile {
+  background: linear-gradient(135deg, rgba(6, 46, 34, 0.9), rgba(4, 32, 24, 0.86));
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow: 0 12px 28px -8px rgba(5, 150, 105, 0.4);
+}
+.hub-card.theme-profile .hub-card-sub {
+  color: #6ee7b7;
 }
 
 /* 1. Идеи для стартапов — Тёмно-синий (цвет небоскрёбов) */
@@ -304,7 +333,6 @@ body {
   background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(23, 37, 84, 0.88));
   border: 1px solid rgba(59, 130, 246, 0.45);
   box-shadow: 0 12px 28px -8px rgba(29, 78, 216, 0.45);
-  color: #eff6ff;
 }
 .hub-card.theme-startups .hub-card-sub {
   color: #93c5fd;
@@ -315,7 +343,6 @@ body {
   background: linear-gradient(135deg, rgba(41, 21, 7, 0.92), rgba(67, 29, 8, 0.88));
   border: 1px solid rgba(245, 158, 11, 0.48);
   box-shadow: 0 12px 28px -8px rgba(217, 119, 6, 0.42);
-  color: #fffbeb;
 }
 .hub-card.theme-travel .hub-card-sub {
   color: #fcd34d;
@@ -326,7 +353,6 @@ body {
   background: linear-gradient(135deg, rgba(34, 31, 26, 0.94), rgba(48, 43, 34, 0.9));
   border: 1px solid rgba(214, 190, 138, 0.42);
   box-shadow: 0 12px 28px -8px rgba(161, 138, 86, 0.35);
-  color: #fef9c3;
 }
 .hub-card.theme-stories .hub-card-sub {
   color: #e7d8b1;
@@ -337,7 +363,6 @@ body {
   background: linear-gradient(135deg, rgba(38, 10, 24, 0.92), rgba(59, 7, 34, 0.88));
   border: 1px solid rgba(244, 63, 94, 0.48);
   box-shadow: 0 12px 28px -8px rgba(225, 29, 72, 0.45);
-  color: #fdf2f8;
 }
 .hub-card.theme-fantasies .hub-card-sub {
   color: #fbcfe8;
