@@ -16,17 +16,17 @@
 .profile-banner {
   position: relative;
   width: 100%;
-  padding: 12px 0 4px;
+  padding: 8px 0 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   box-sizing: border-box;
 }
 
-/* Значок "Поделиться" в правом верхнем углу страницы */
+/* Значок "Поделиться" в правом верхнем углу — строго на одном уровне с верхом аватарки */
 .profile-top-share {
   position: absolute;
-  top: 4px;
+  top: 8px;
   right: 0;
   width: 38px;
   height: 38px;
@@ -71,11 +71,11 @@
   flex-shrink: 0;
 }
 
-/* 5 кружочков по верхнему левому периметру: с зазором от аватарки, плотнее друг к другу, не выше top: 0 */
+/* 5 кружочков по концентрической дуге: строго одинаковый зазор от аватарки, верхний на уровне top: 0, нижний над облачком */
 .profile-theme-dot {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.45);
@@ -90,30 +90,30 @@
 }
 
 .profile-theme-dot.active {
-  transform: scale(1.28);
+  transform: scale(1.24);
   border: 2px solid #ffffff;
 }
 
-/* Дуга вдоль левого верхнего контура (top от 0 до 82px, с зазором от круга 172x172) */
+/* Точные координаты окружности радиусом 106px вокруг центра (86, 86) */
 .profile-theme-dot.arc-dot-0 {
   top: 0px;
-  left: 26px;
+  left: 11px;
 }
 .profile-theme-dot.arc-dot-1 {
-  top: 15px;
-  left: 6px;
+  top: 20px;
+  left: -8px;
 }
 .profile-theme-dot.arc-dot-2 {
-  top: 35px;
-  left: -9px;
+  top: 43px;
+  left: -21px;
 }
 .profile-theme-dot.arc-dot-3 {
-  top: 58px;
-  left: -18px;
+  top: 67px;
+  left: -28px;
 }
 .profile-theme-dot.arc-dot-4 {
-  top: 82px;
-  left: -21px;
+  top: 90px;
+  left: -28px;
 }
 
 .profile-big-avatar {
