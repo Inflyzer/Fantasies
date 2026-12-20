@@ -26,24 +26,25 @@ export function useAppNavigation(displayName: string) {
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
 
-  const isMainMenu =
-    view === 'feed' && path.length === 0 && sharedChatKey === null;
+  const isHub = view === 'hub';
 
-  const isMainMenuRef = useRef(isMainMenu);
-  isMainMenuRef.current = isMainMenu;
+  const isHubRef = useRef(isHub);
+  isHubRef.current = isHub;
 
-  // Ставим нижнюю страховку ТОЛЬКО при самом первом входе на чистую нулевую главную страницу
+  // Ставим нижнюю страховку: если открыли корень — страхуем выход; если обновили страницу внутри — подкладываем Главное меню под низ
   useEffect(() => {
     if (bootDoneRef.current) return;
     bootDoneRef.current = true;
-    const isZeroMain =
-      initialRoute.view === 'feed' &&
-      initialRoute.path.length === 0 &&
-      initialRoute.chatKey === null &&
-      !window.location.hash;
+    const isZeroHub = initialRoute.view === 'hub' && !window.location.hash;
 
-    if (isZeroMain && !window.history.state?.__inApp) {
+    if (isZeroHub) {
+      if (!window.history.state?.__inApp) {
+        resetHistoryToMain();
+      }
+    } else if (!window.history.state?.__inApp) {
+      const currentFullUrl = window.location.href;
       resetHistoryToMain();
+      window.history.pushState({ __inApp: true }, '', currentFullUrl);
     }
   }, [initialRoute]);
 
@@ -102,13 +103,9 @@ export function useAppNavigation(displayName: string) {
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
       const next = parseRouteFromLocation();
-      const nextIsZeroMain =
-        next.view === 'feed' &&
-        next.path.length === 0 &&
-        next.chatKey === null &&
-        !window.location.hash;
+      const nextIsZeroHub = next.view === 'hub' && !window.location.hash;
 
-      if (!e.state?.__inApp && isMainMenuRef.current && nextIsZeroMain) {
+      if (!e.state?.__inApp && isHubRef.current && nextIsZeroHub) {
         setExitConfirmOpen(true);
         return;
       }
@@ -139,7 +136,19 @@ export function useAppNavigation(displayName: string) {
     setExitConfirmOpen(false);
   };
 
-  const goMainMenu = () => {
+  const goHub = () => {
+    setExitConfirmOpen(false);
+    setView('hub');
+    setPath([]);
+    setSharedChatKey(null);
+    setProfileAuthor(null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
+    setBranchPrefix([]);
+  };
+
+  const goCategoryRoot = () => {
     setExitConfirmOpen(false);
     setView('feed');
     setPath([]);
@@ -168,7 +177,8 @@ export function useAppNavigation(displayName: string) {
   };
 
   const resetToView = (nextView: RouteView) => {
-    if (nextView === 'feed') return goMainMenu();
+    if (nextView === 'hub') return goHub();
+    if (nextView === 'feed') return goCategoryRoot();
 
     setExitConfirmOpen(false);
 
@@ -199,7 +209,7 @@ export function useAppNavigation(displayName: string) {
     view,
     setView,
     path,
-    setPath: (nextPath: string[]) => (nextPath.length === 0 ? goMainMenu() : setPath(nextPath)),
+    setPath: (nextPath: string[]) => (nextPath.length === 0 ? goCategoryRoot() : setPath(nextPath)),
     sharedChatKey,
     setSharedChatKey,
     openBookmarkBranch: (words: string[]) => {
