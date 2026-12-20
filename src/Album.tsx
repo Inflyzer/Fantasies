@@ -23,26 +23,6 @@ interface Props {
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
-function getInitialSortFlag(): boolean {
-  const hash = window.location.hash.replace(/^#/, '');
-  return new URLSearchParams(hash).get('sort') === '1';
-}
-
-function setSortUrlFlag(active: boolean, push = false) {
-  const base = window.location.origin + window.location.pathname;
-  const hash = window.location.hash.replace(/^#/, '');
-  const params = new URLSearchParams(hash);
-  if (active) params.set('sort', '1');
-  else params.delete('sort');
-  const qs = params.toString();
-  const nextUrl = qs ? `${base}#${qs}` : base;
-  if (push) {
-    window.history.pushState({ __inApp: true, __albumSort: true }, '', nextUrl);
-  } else {
-    window.history.replaceState({ __inApp: true, ...(active ? { __albumSort: true } : {}) }, '', nextUrl);
-  }
-}
-
 export default function Album({
   isOwner,
   profileAuthor,
@@ -62,26 +42,37 @@ export default function Album({
   onSaveOrder,
   onStateChange,
 }: Props) {
+  const sortActiveKey = `album_sort_active_${profileAuthor}`;
   const draftStorageKey = `album_sort_draft_${profileAuthor}`;
 
   const [toolsActive, setToolsActive] = useState(false);
-  const [reordering, setReordering] = useState<boolean>(getInitialSortFlag);
+  const [reordering, setReordering] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(sortActiveKey) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
 
   const touchStartX = useRef<number | null>(null);
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
 
-  // Восстанавливаем черновик при открытии или перезагрузке страницы с &sort=1
+  // После загрузки фоток восстанавливаем черновик порядка, если открыта сортировка
   useEffect(() => {
     if (!reordering || loading) return;
-    if (!isOwner || photos.length <= 1) {
-      sessionStorage.removeItem(draftStorageKey);
-      setSortUrlFlag(false);
+
+    if (photos.length <= 1) {
+      try {
+        sessionStorage.removeItem(sortActiveKey);
+        sessionStorage.removeItem(draftStorageKey);
+      } catch {}
       setReordering(false);
       setDraftPhotos([]);
       return;
     }
+
     if (draftPhotos.length > 0) return;
 
     try {
@@ -106,7 +97,7 @@ export default function Album({
     } catch {}
 
     setDraftPhotos([...photos]);
-  }, [reordering, loading, isOwner, photos, draftPhotos.length, draftStorageKey]);
+  }, [reordering, loading, photos, draftPhotos.length, sortActiveKey, draftStorageKey]);
 
   const updateDraftPhotos = (next: UserPhoto[]) => {
     setDraftPhotos(next);
@@ -132,8 +123,13 @@ export default function Album({
 
   useEffect(() => {
     if (!reordering) return;
+
     if (!window.history.state?.__albumSort) {
-      setSortUrlFlag(true, true);
+      window.history.pushState(
+        { __inApp: true, __albumSort: true },
+        '',
+        window.location.href
+      );
     }
 
     const handlePop = async (e: PopStateEvent) => {
@@ -143,20 +139,26 @@ export default function Album({
         if (confirm('Сохранить изменения?')) {
           const ok = await onSaveOrderRef.current(draftPhotosRef.current);
           if (!ok) {
-            setSortUrlFlag(true, true);
+            window.history.pushState(
+              { __inApp: true, __albumSort: true },
+              '',
+              window.location.href
+            );
             return;
           }
         }
       }
-      sessionStorage.removeItem(draftStorageKey);
-      setSortUrlFlag(false);
+      try {
+        sessionStorage.removeItem(sortActiveKey);
+        sessionStorage.removeItem(draftStorageKey);
+      } catch {}
       setReordering(false);
       setDraftPhotos([]);
     };
 
     window.addEventListener('popstate', handlePop, true);
     return () => window.removeEventListener('popstate', handlePop, true);
-  }, [reordering, draftStorageKey]);
+  }, [reordering, sortActiveKey, draftStorageKey]);
 
   useEffect(() => {
     if (loading) return;
@@ -168,24 +170,30 @@ export default function Album({
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
   const startReordering = () => {
-    sessionStorage.removeItem(draftStorageKey);
+    try {
+      sessionStorage.setItem(sortActiveKey, '1');
+      sessionStorage.removeItem(draftStorageKey);
+    } catch {}
     setDraftPhotos([...photos]);
     setReordering(true);
   };
 
   const resetReordering = () => {
-    sessionStorage.removeItem(draftStorageKey);
+    try {
+      sessionStorage.removeItem(draftStorageKey);
+    } catch {}
     setDraftPhotos([...photos]);
   };
 
   const closeReordering = () => {
-    sessionStorage.removeItem(draftStorageKey);
+    try {
+      sessionStorage.removeItem(sortActiveKey);
+      sessionStorage.removeItem(draftStorageKey);
+    } catch {}
     setReordering(false);
     setDraftPhotos([]);
     if (window.history.state?.__albumSort) {
       window.history.back();
-    } else {
-      setSortUrlFlag(false);
     }
   };
 
