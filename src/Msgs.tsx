@@ -1,12 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './Db';
 import { SparkArt } from './Arts';
+import { MsgFile, type AttachmentItem } from './Attach';
 
-export interface AttachmentItem {
-  url: string;
-  name: string;
-  type: string;
-}
+export type { AttachmentItem };
 
 export interface ChatMessage {
   id: string;
@@ -33,14 +30,20 @@ function formatMsgTime(iso: string) {
   const d = new Date(iso);
   const now = new Date();
   const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const isSameDay = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate();
-  if (isSameDay(d, now)) return time;
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) return time;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(d, yesterday)) return `Вчера, ${time}`;
+  if (
+    d.getFullYear() === yesterday.getFullYear() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getDate() === yesterday.getDate()
+  ) {
+    return `Вчера, ${time}`;
+  }
   return `${d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}, ${time}`;
 }
 
@@ -70,29 +73,24 @@ export default function ChatList({
   const authorsKey = useMemo(() => {
     const set = new Set<string>();
     for (const m of messages) {
-      if (m.author && m.author !== currentAuthor) {
-        set.add(m.author);
-      }
+      if (m.author && m.author !== currentAuthor) set.add(m.author);
     }
     return Array.from(set).sort().join('|');
   }, [messages, currentAuthor]);
 
   useEffect(() => {
     if (!authorsKey) return;
-    const authors = authorsKey.split('|');
     let cancelled = false;
 
     supabase
       .from('user_avatars')
       .select('author, url')
-      .in('author', authors)
+      .in('author', authorsKey.split('|'))
       .then(({ data }) => {
         if (cancelled || !data) return;
         const next: Record<string, string> = {};
         for (const row of data) {
-          if (row.author && row.url) {
-            next[row.author.toLowerCase()] = row.url;
-          }
+          if (row.author && row.url) next[row.author.toLowerCase()] = row.url;
         }
         setAvatarsMap(next);
       });
@@ -110,58 +108,6 @@ export default function ChatList({
     return [];
   };
 
-  const renderSingleFile = (f: AttachmentItem, idx: number) => {
-    const type = f.type || '';
-    const name = f.name || 'Файл';
-    if (type.startsWith('image/')) {
-      return (
-        <img
-          key={idx}
-          src={f.url}
-          alt={name}
-          className="chat-attachment-img"
-          onClick={() => setPreviewImg(f.url)}
-        />
-      );
-    }
-    if (type.startsWith('video/')) {
-      return (
-        <video
-          key={idx}
-          src={f.url}
-          controls
-          playsInline
-          preload="metadata"
-          className="chat-attachment-video"
-        />
-      );
-    }
-    if (type.startsWith('audio/')) {
-      return (
-        <audio
-          key={idx}
-          src={f.url}
-          controls
-          preload="metadata"
-          className="chat-attachment-audio"
-        />
-      );
-    }
-    return (
-      <a
-        key={idx}
-        href={f.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        download={name}
-        className="chat-attachment-file"
-      >
-        <span className="chat-file-icon">📄</span>
-        <span className="chat-file-name">{name}</span>
-      </a>
-    );
-  };
-
   return (
     <div className="chat-messages">
       {loading ? (
@@ -177,26 +123,18 @@ export default function ChatList({
           if (isMine) {
             return (
               <div key={m.id} className="chat-msg mine">
-                {files.map((f, i) => renderSingleFile(f, i))}
+                {files.map((f, i) => (
+                  <MsgFile key={i} file={f} onPreview={setPreviewImg} />
+                ))}
                 {m.text && <div className="chat-msg-text">{m.text}</div>}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                   {m.text && (
-                    <button
-                      type="button"
-                      className="msg-edit-btn"
-                      onClick={() => onEdit(m)}
-                      title="Редактировать"
-                    >
+                    <button type="button" className="msg-edit-btn" onClick={() => onEdit(m)} title="Редактировать">
                       ✎
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="msg-del-btn"
-                    onClick={() => onDelete(m.id)}
-                    title="Удалить сообщение"
-                  >
+                  <button type="button" className="msg-del-btn" onClick={() => onDelete(m.id)} title="Удалить">
                     ✕
                   </button>
                 </div>
@@ -210,20 +148,18 @@ export default function ChatList({
                 type="button"
                 className={`chat-msg-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}
                 onClick={() => openAuthorProfile(m.author)}
-                title={`Открыть страницу ${m.author}`}
-                aria-label={`Открыть страницу ${m.author}`}
+                aria-label={`Страница ${m.author}`}
               >
                 {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
               </button>
 
               <div className="chat-msg">
-                <div
-                  className="chat-msg-author clickable"
-                  onClick={() => openAuthorProfile(m.author)}
-                >
+                <div className="chat-msg-author clickable" onClick={() => openAuthorProfile(m.author)}>
                   {m.author}
                 </div>
-                {files.map((f, i) => renderSingleFile(f, i))}
+                {files.map((f, i) => (
+                  <MsgFile key={i} file={f} onPreview={setPreviewImg} />
+                ))}
                 {m.text && <div className="chat-msg-text">{m.text}</div>}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
@@ -233,6 +169,7 @@ export default function ChatList({
           );
         })
       )}
+
       <div ref={bottomRef} />
 
       {previewImg && (
@@ -242,32 +179,4 @@ export default function ChatList({
       )}
     </div>
   );
-}                                                                                                                                                                                                                                                  {!isMine && <div className="chat-msg-author">{m.author}</div>}
-                                                                                                                                                                                                                                                                                                        {files.map((f, i) => renderSingleFile(f, i))}
-                                                                                                                                                                                                                                                                                                                      {m.text && <div className="chat-msg-text">{m.text}</div>}
-                                                                                                                                                                                                                                                                                                                                    <div className="chat-msg-footer">
-                                                                                                                                                                                                                                                                                                                                                    <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                                                                                                                                                                                                                                                                                                                                                                    {isMine && (
-                                                                                                                                                                                                                                                                                                                                                                                      <>
-                                                                                                                                                                                                                                                                                                                                                                                                          {m.text && (
-                                                                                                                                                                                                                                                                                                                                                                                                                                <button type="button" className="msg-edit-btn" onClick={() => onEdit(m)} title="Редактировать">✎</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                    )}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <button type="button" className="msg-del-btn" onClick={() => onDelete(m.id)} title="Удалить сообщение">✕</button>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          )}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      })
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            )}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  <div ref={bottomRef} />
-
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        {previewImg && (
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div className="img-lightbox" onClick={() => setPreviewImg(null)}>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          <img src={previewImg} alt="Просмотр" />
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        )}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+}
