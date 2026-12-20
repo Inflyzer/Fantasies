@@ -60,11 +60,17 @@ export function parseRouteFromLocation(): AppRouteState {
   }
 
   const viewParam = params.get('v') as RouteView | null;
+  const chatParam = params.get('c');
+
   if (viewParam && ['create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
-    return { view: viewParam, path: [], chatKey: null, profileAuthor: null };
+    return {
+      view: viewParam,
+      path: [],
+      chatKey: viewParam === 'chats' && chatParam !== null ? chatParam : null,
+      profileAuthor: null,
+    };
   }
 
-  const chatParam = params.get('c');
   if (chatParam !== null) {
     if (chatParam === '__GLOBAL__' || chatParam === '') {
       return { view: 'feed', path: [], chatKey: '__GLOBAL__', profileAuthor: null };
@@ -94,6 +100,12 @@ export function buildRouteHash(state: AppRouteState): string {
       }
     }
     return `#${params.toString()}`;
+  }
+  if (state.view === 'chats') {
+    if (state.chatKey !== null) {
+      return `#v=chats&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+    }
+    return '#v=chats';
   }
   if (state.view !== 'feed') {
     return `#v=${encodeURIComponent(state.view)}`;
