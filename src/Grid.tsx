@@ -41,7 +41,12 @@ export default function Grid({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const { draggingId, suppressClickRef, handleTilePointerDown } = useGridDrag({
+  const {
+    draggingId,
+    suppressClickRef,
+    handleTileTouchStart,
+    handleTileMouseDown,
+  } = useGridDrag({
     isOwner,
     photos,
     reordering,
@@ -75,13 +80,7 @@ export default function Grid({
     reordering && draftPhotos.length > 0 ? draftPhotos : photos;
 
   return (
-    <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
-      {reordering && (
-        <div className="album-sort-hint">
-          Зажми фото и перетащи на нужное место
-        </div>
-      )}
-
+    <div className={`album-grid-scroll ${draggingId || reordering ? 'is-dragging' : ''}`}>
       <div className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile
@@ -97,7 +96,8 @@ export default function Grid({
             toolsActive={toolsActive}
             reordering={reordering}
             isDragging={draggingId === photo.id}
-            onPointerDown={(e) => handleTilePointerDown(e, photo.id)}
+            onTouchStart={(e) => handleTileTouchStart(e, photo.id)}
+            onMouseDown={(e) => handleTileMouseDown(e, photo.id)}
             onClick={() => {
               if (suppressClickRef.current || reordering) return;
               onSelectPhoto(idx);
