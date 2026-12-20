@@ -112,12 +112,14 @@ export default function App() {
 
   return (
     <div className="page page-app">
-      <AppHeader
-        displayName={s.displayName}
-        avatarUrl={s.myAvatarUrl}
-        totalUnread={s.totalUnread}
-        onGoTo={(next) => s.goTo(next)}
-      />
+      {s.view !== 'profile' && (
+        <AppHeader
+          displayName={s.displayName}
+          avatarUrl={s.myAvatarUrl}
+          totalUnread={s.totalUnread}
+          onGoTo={(next) => s.goTo(next)}
+        />
+      )}
 
       {s.view === 'profile' ? (
         <Profile
