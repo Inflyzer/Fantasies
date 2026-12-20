@@ -1,141 +1,221 @@
-import React, { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from './Db';
+import { unpackFloors } from './Tree';
+import { cleanupOrphanChats } from './Clean';
+import { deleteChatFiles } from './Send';
+import { type RouteView } from './Link';
+import { resolveDisplayWords } from './Stats';
+import { type Fantasy } from './Edit';
+import { useAppNavigation } from './NavHook';
 
-interface PasswordInputProps {
-  value: string;
-  placeholder: string;
-  show: boolean;
-  onToggle: () => void;
-  onChange: (val: string) => void;
-  marginBottom?: number;
-}
+export function useAppSession() {
+  const [user, setUser] = useState<any>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [fantasies, setFantasies] = useState<Fantasy[]>([]);
+  const [loadingFantasies, setLoadingFantasies] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
+  const [totalUnread, setTotalUnread] = useState(0);
 
-function PasswordInput({ value, placeholder, show, onToggle, onChange, marginBottom = 18 }: PasswordInputProps) {
-  return (
-    <div className="input-wrapper" style={{ marginBottom }}>
-      <input
-        className="input password-input"
-        type={show ? 'text' : 'password'}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <button type="button" className="eye-btn" onClick={onToggle} aria-label="Показать пароль">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2">
-          {show ? (
-            <>
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </>
-          ) : (
-            <>
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-              <line x1="1" y1="1" x2="23" y2="23" />
-            </>
-          )}
-        </svg>
-      </button>
-    </div>
+  const currentAuthor = user?.email?.split('@')[0] || '';
+  const displayName = user?.user_metadata?.display_name || currentAuthor;
+
+  const nav = useAppNavigation(displayName);
+
+  const displayPath = useMemo(
+    () => (fantasies.length > 0 ? resolveDisplayWords(nav.path, fantasies) : nav.path),
+    [nav.path, fantasies]
   );
-}
 
-function formatAuthError(message: string): string {
-  const msg = message.toLowerCase();
-  if (msg.includes('invalid login credentials')) {
-    return 'Неверный ник или пароль';
-  }
-  if (msg.includes('user already registered')) {
-    return 'Этот ник уже занят';
-  }
-  if (msg.includes('rate limit') || msg.includes('too many requests')) {
-    return 'Слишком много попыток. Попробуйте позже';
-  }
-  if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
-    return 'Ник должен содержать только латинские буквы, цифры, «_» или «-»';
-  }
-  return 'Ошибка авторизации: ' + message;
-}
+  const loadFantasies = useCallback(async (runChatCleanup = false) => {
+    setLoadingFantasies(true);
+    setLoadError('');
+    try {
+      const { data, error } = await supabase
+        .from('chains')
+        .select('id, author, steps')
+        .order('created_at', { ascending: false });
 
-export default function Auth() {
-  const [isReg, setIsReg] = useState(false);
-  const [nick, setNick] = useState('');
-  const [pass, setPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
-  const [showPass, setShowPass] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr('');
-
-    const cleanNick = nick.trim();
-    if (!cleanNick) return setErr('Введите ник');
-    if (!/^[a-zA-Z0-9_-]+$/.test(cleanNick)) {
-      return setErr('Ник должен содержать только латинские буквы, цифры, «_» или «-»');
+      if (error) setLoadError(error.message);
+      else if (data) {
+        const parsed = data.map((row: any) => ({
+          id: row.id,
+          author: row.author || '',
+          steps: unpackFloors(row.steps),
+        }));
+        setFantasies(parsed);
+        if (runChatCleanup) await cleanupOrphanChats(parsed);
+      }
+    } catch (err: any) {
+      setLoadError(err?.message || 'Ошибка сети при загрузке');
+    } finally {
+      setLoadingFantasies(false);
     }
-    if (pass.length < 6) return setErr('Пароль должен быть от 6 символов');
-    if (isReg && pass !== confirmPass) return setErr('Пароли не совпадают');
+  }, []);
 
-    setLoading(true);
-    const email = `${cleanNick.toLowerCase()}@app.local`;
-    const res = isReg
-      ? await supabase.auth.signUp({ email, password: pass, options: { data: { display_name: cleanNick } } })
-      : await supabase.auth.signInWithPassword({ email, password: pass });
-    setLoading(false);
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setUser(data.session?.user ?? null);
+        setAuthReady(true);
+      })
+      .catch(() => setAuthReady(true));
 
-    if (res.error) setErr(formatAuthError(res.error.message));
-  };
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setUser((prev: any) => (prev?.id === s?.user?.id ? prev : s?.user ?? null));
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
-  const toggleMode = () => {
-    setIsReg((prev) => !prev);
-    setErr('');
-    setConfirmPass('');
-    setShowPass(false);
-  };
+  useEffect(() => {
+    if (!authReady || !user) return;
+    loadFantasies();
+  }, [authReady, user, loadFantasies]);
 
-  return (
-    <div className="page">
-      <form className="glass-box" onSubmit={handleSubmit}>
-        <h2 className="box-title">{isReg ? 'Регистрация' : 'Вход'}</h2>
+  useEffect(() => {
+    if (!displayName) {
+      setMyAvatarUrl(null);
+      return;
+    }
+    supabase
+      .from('user_avatars')
+      .select('url')
+      .eq('author', displayName)
+      .maybeSingle()
+      .then(({ data }) => {
+        setMyAvatarUrl(data?.url || null);
+      });
+  }, [displayName]);
 
-        <input
-          className="input"
-          placeholder="Ник (латиницей)"
-          value={nick}
-          onChange={(e) => setNick(e.target.value)}
-        />
+  const refreshTotalUnread = useCallback(async () => {
+    if (!displayName) return setTotalUnread(0);
 
-        <PasswordInput
-          value={pass}
-          placeholder="Пароль (от 6 символов)"
-          show={showPass}
-          onToggle={() => setShowPass((p) => !p)}
-          onChange={setPass}
-          marginBottom={isReg ? 12 : 18}
-        />
+    const { data: subs } = await supabase
+      .from('chat_subs')
+      .select('combo_key, last_read_at')
+      .eq('author', displayName)
+      .neq('combo_key', '__GLOBAL__');
 
-        {isReg && (
-          <PasswordInput
-            value={confirmPass}
-            placeholder="Повторите пароль"
-            show={showPass}
-            onToggle={() => setShowPass((p) => !p)}
-            onChange={setConfirmPass}
-          />
-        )}
+    if (!subs || subs.length === 0) return setTotalUnread(0);
 
-        <button type="submit" className="btn-pink" disabled={loading}>
-          {loading ? 'Загрузка...' : isReg ? 'Создать аккаунт' : 'Войти'}
-        </button>
+    const readMap = new Map<string, number>();
+    const keys: string[] = [];
+    for (const s of subs as any[]) {
+      const k = String(s.combo_key);
+      keys.push(k);
+      readMap.set(k, s.last_read_at ? new Date(s.last_read_at).getTime() : 0);
+    }
 
-        {err && <p className="error-text">{err}</p>}
+    const { data: msgs } = await supabase
+      .from('branch_messages')
+      .select('combo_key, author, created_at')
+      .in('combo_key', keys)
+      .neq('author', displayName);
 
-        <div className="auth-switch">
-          {isReg ? 'Уже есть аккаунт? ' : 'Нет аккаунта? '}
-          <b onClick={toggleMode}>{isReg ? 'Войти' : 'Зарегистрироваться'}</b>
-        </div>
-      </form>
-    </div>
+    let count = 0;
+    for (const m of msgs || []) {
+      const lastRead = readMap.get(String(m.combo_key)) ?? 0;
+      if (new Date(m.created_at).getTime() > lastRead) count += 1;
+    }
+    setTotalUnread(count);
+  }, [displayName]);
+
+  useEffect(() => {
+    if (!displayName) return;
+    refreshTotalUnread();
+
+    const channel = supabase
+      .channel(`unread_global_${displayName}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, refreshTotalUnread)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${displayName}` },
+        refreshTotalUnread
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [displayName, refreshTotalUnread]);
+
+  const myFantasies = useMemo(
+    () => fantasies.filter((item) => item.author === currentAuthor),
+    [fantasies, currentAuthor]
   );
+
+  const goTo = (nextView: RouteView, reload = false) => {
+    nav.resetToView(nextView);
+    refreshTotalUnread();
+    if (reload) loadFantasies(true);
+  };
+
+  const handleOpenBookmarkPath = (words: string[]) => {
+    nav.openBookmarkBranch(words);
+  };
+
+  const handleFantasyDeleted = async (id: string) => {
+    const nextList = fantasies.filter((item) => item.id !== id);
+    setFantasies(nextList);
+    await cleanupOrphanChats(nextList);
+  };
+
+  const handleContinueBranch = () => {
+    nav.startBranchCreation([...displayPath]);
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setFantasies([]);
+    setMyAvatarUrl(null);
+    setLoadError('');
+    goTo('hub');
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm('Точно удалить аккаунт, все фотографии и свои фантазии навсегда?')) return;
+    const remaining = fantasies.filter((item) => item.author !== currentAuthor);
+    await cleanupOrphanChats(remaining);
+
+    const { data: myPhotos } = await supabase
+      .from('user_photos')
+      .select('storage_path')
+      .eq('author', displayName);
+
+    const photoPaths = (myPhotos || []).map((p: any) => p.storage_path).filter(Boolean);
+    if (photoPaths.length > 0) {
+      await deleteChatFiles(photoPaths);
+    }
+    await supabase.from('user_photos').delete().eq('author', displayName);
+    await supabase.from('user_avatars').delete().eq('author', displayName);
+
+    const { error } = await supabase.rpc('delete_user');
+    if (error) alert('Ошибка удаления: ' + error.message);
+    else await handleSignOut();
+  };
+
+  return {
+    user,
+    authReady,
+    fantasies,
+    loadingFantasies,
+    loadError,
+    displayPath,
+    myAvatarUrl,
+    setMyAvatarUrl,
+    totalUnread,
+    currentAuthor,
+    displayName,
+    myFantasies,
+    loadFantasies,
+    refreshTotalUnread,
+    goTo,
+    handleOpenBookmarkPath,
+    handleFantasyDeleted,
+    handleContinueBranch,
+    handleSignOut,
+    handleDeleteAccount,
+    ...nav,
+  };
 }
