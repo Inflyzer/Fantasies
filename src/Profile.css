@@ -229,6 +229,102 @@
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.9) !important;
 }
 
+/* Вертикальный список сортировки фото (старый режим + кнопка "Сделать первой") */
+.photo-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.photo-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 100%;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(244, 114, 182, 0.14);
+}
+
+.photo-sort-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.photo-sort-badge {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 50%;
+  background: rgba(38, 10, 24, 0.9);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  color: #fce7f3;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.photo-sort-thumb-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(19, 4, 12, 0.85);
+  border: 1px solid rgba(244, 114, 182, 0.25);
+}
+
+.photo-sort-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-sort-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.photo-sort-arrow-btn {
+  width: 56px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  background: rgba(38, 10, 24, 0.75);
+  color: #fce7f3;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.photo-sort-first-btn {
+  font-size: 18px;
+}
+
+.photo-sort-arrow-btn:active:not(:disabled) {
+  background: rgba(236, 72, 153, 0.35);
+  transform: scale(0.95);
+}
+
+.photo-sort-arrow-btn:disabled {
+  opacity: 0.2;
+  cursor: not-allowed;
+}
+
 /* Нижняя панель альбома */
 .album-bottom-bar {
   flex-shrink: 0;
