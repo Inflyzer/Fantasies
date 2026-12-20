@@ -170,10 +170,12 @@ export default function Album({
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
   const startReordering = () => {
+    if (photos.length <= 1 || reordering) return;
     try {
       sessionStorage.setItem(sortActiveKey, '1');
       sessionStorage.removeItem(draftStorageKey);
     } catch {}
+    setToolsActive(false);
     setDraftPhotos([...photos]);
     setReordering(true);
   };
@@ -280,6 +282,7 @@ export default function Album({
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
+            onStartReorder={startReordering}
             onSetAvatar={onSetAvatar}
             onDeletePhoto={onDelete}
             onDraftChange={updateDraftPhotos}
