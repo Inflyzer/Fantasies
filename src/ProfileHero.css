@@ -61,6 +61,15 @@
   justify-content: center;
 }
 
+/* Якорь вокруг большой аватарки, чтобы плюсик всегда лежал на её левом краю */
+.profile-avatar-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .profile-big-avatar {
   width: 172px;
   height: 172px;
@@ -124,11 +133,11 @@
   z-index: 2;
 }
 
-/* Плюсик слева внизу между облачком и аватаркой */
+/* Плюсик привязан к самой аватарке и всегда перекрывает её левый край */
 .profile-add-badge {
   position: absolute;
   bottom: 0;
-  left: 60px;
+  left: -4px;
   width: 38px;
   height: 38px;
   padding: 0;
