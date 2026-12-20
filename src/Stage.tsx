@@ -107,37 +107,39 @@ export default function Stage({
           </svg>
         </div>
 
-        {isOwner && (
-          <button
-            type="button"
-            className="profile-add-badge"
-            disabled={uploadingPct !== null}
-            onClick={(e) => {
-              e.stopPropagation();
-              fileInputRef.current?.click();
-            }}
-            aria-label="Добавить фото"
-          >
-            {uploadingPct !== null ? (
-              <span className="profile-badge-pct">{uploadingPct}%</span>
-            ) : (
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            )}
-          </button>
-        )}
-
-        <div
-          className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
-          onClick={handleOpenAvatar}
-        >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
-          ) : (
-            <SparkArt />
+        <div className="profile-avatar-anchor">
+          {isOwner && (
+            <button
+              type="button"
+              className="profile-add-badge"
+              disabled={uploadingPct !== null}
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }}
+              aria-label="Добавить фото"
+            >
+              {uploadingPct !== null ? (
+                <span className="profile-badge-pct">{uploadingPct}%</span>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              )}
+            </button>
           )}
+
+          <div
+            className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
+            onClick={handleOpenAvatar}
+          >
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+            ) : (
+              <SparkArt />
+            )}
+          </div>
         </div>
 
         {!loading && (
