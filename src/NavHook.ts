@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
-import { getBaseUrl, resetHistoryToMain, initDirectLinkHistory } from './NavHistory';
+import { getBaseUrl, resetHistoryToMain } from './NavHistory';
 
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
@@ -26,22 +26,20 @@ export function useAppNavigation(displayName: string) {
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
 
+  const isMainMenu =
+    view === 'feed' && path.length === 0 && sharedChatKey === null;
+
+  const isMainMenuRef = useRef(isMainMenu);
+  isMainMenuRef.current = isMainMenu;
+
+  // В главном меню гарантируем наличие нижней страховки для плашки выхода
   useEffect(() => {
-    if (initDirectLinkHistory(initialRoute, displayName)) {
-      skipSyncRef.current = true;
+    if (isMainMenu && !window.history.state?.__inApp) {
+      resetHistoryToMain();
     }
-  }, [initialRoute, displayName]);
+  }, [isMainMenu]);
 
-  useEffect(() => {
-    const armEntry = () => {
-      if (!window.history.state?.__inApp) {
-        window.history.pushState({ __inApp: true }, '', window.location.href);
-      }
-    };
-    window.addEventListener('pointerdown', armEntry, { passive: true });
-    return () => window.removeEventListener('pointerdown', armEntry);
-  }, []);
-
+  // Синхронизация текущего экрана с адресной строкой
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
@@ -79,9 +77,10 @@ export function useAppNavigation(displayName: string) {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
+  // Обработка системной кнопки «Назад»
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      if (!e.state?.__inApp) {
+      if (!e.state?.__inApp && isMainMenuRef.current) {
         setExitConfirmOpen(true);
         return;
       }
