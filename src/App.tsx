@@ -1,6 +1,5 @@
 import React from 'react';
 import { useAppSession } from './Session';
-import AppHeader from './Header';
 import Auth from './Auth';
 
 const CATEGORIES = [
@@ -51,15 +50,25 @@ export default function App() {
 
   return (
     <div className="page page-app">
-      <AppHeader
-        displayName={s.displayName}
-        avatarUrl={s.myAvatarUrl}
-        totalUnread={s.totalUnread}
-        onGoTo={() => {}}
-      />
-
       <div className="hub-container">
-        <div className="hub-title-bar">Выбери направление</div>
+        <div className="hub-main-title">Главное меню</div>
+
+        <div className="hub-card theme-profile">
+          <div className="avatar-wrap">
+            <div className="hub-profile-avatar">
+              {s.myAvatarUrl ? (
+                <img src={s.myAvatarUrl} alt="Моя страница" className="avatar-img" />
+              ) : (
+                s.displayName[0]?.toUpperCase()
+              )}
+            </div>
+            {s.totalUnread > 0 && <span className="avatar-unread-dot" />}
+          </div>
+          <div className="hub-card-body">
+            <div className="hub-card-title">Моя страница</div>
+            <div className="hub-card-sub">Профиль, фото, чаты и закладки</div>
+          </div>
+        </div>
 
         <div className="hub-grid">
           {CATEGORIES.map((cat) => (
