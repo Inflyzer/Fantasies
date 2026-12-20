@@ -16,7 +16,7 @@
 .profile-banner {
   position: relative;
   width: 100%;
-  padding: 8px 0 4px;
+  padding: 12px 0 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -39,9 +39,9 @@
 }
 
 .profile-top-share.copied {
-  background: rgba(16, 185, 129, 0.22);
-  border-color: rgba(16, 185, 129, 0.6);
-  color: #a7f3d0;
+  background: rgba(0, 230, 118, 0.22);
+  border-color: rgba(0, 230, 118, 0.65);
+  color: #69f0ae;
 }
 
 .profile-banner-top {
@@ -62,27 +62,25 @@
   justify-content: center;
 }
 
-/* Вертикальный столбик из 5 кружочков выбора темы слева над облачком */
-.profile-theme-dots {
-  position: absolute;
-  top: 0;
-  bottom: 78px;
-  left: 0;
-  width: 38px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 4;
+/* Якорь вокруг большой аватарки */
+.profile-avatar-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
+/* 5 кружочков по верхнему левому периметру аватарки (172x172) */
 .profile-theme-dot {
-  width: 15px;
-  height: 15px;
+  position: absolute;
+  width: 17px;
+  height: 17px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
   cursor: pointer;
+  z-index: 4;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   box-sizing: border-box;
 }
@@ -92,32 +90,45 @@
 }
 
 .profile-theme-dot.active {
-  transform: scale(1.32);
+  transform: scale(1.3);
   border: 2px solid #ffffff;
 }
 
-/* Якорь вокруг большой аватарки, чтобы плюсик всегда лежал на её левом краю */
-.profile-avatar-anchor {
-  position: relative;
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  flex-shrink: 0;
+/* Координаты дуги по левому верхнему контуру (сверху вниз) */
+.profile-theme-dot.arc-dot-0 {
+  top: -12px;
+  left: 52px;
+}
+.profile-theme-dot.arc-dot-1 {
+  top: 0px;
+  left: 22px;
+}
+.profile-theme-dot.arc-dot-2 {
+  top: 23px;
+  left: -1px;
+}
+.profile-theme-dot.arc-dot-3 {
+  top: 53px;
+  left: -15px;
+}
+.profile-theme-dot.arc-dot-4 {
+  top: 86px;
+  left: -18px;
 }
 
 .profile-big-avatar {
   width: 172px;
   height: 172px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, #00e676, #00a859);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   font-size: 56px;
   color: #fff;
-  box-shadow: 0 0 30px rgba(16, 185, 129, 0.5);
-  border: 2px solid rgba(52, 211, 153, 0.5);
+  box-shadow: 0 0 32px rgba(0, 230, 118, 0.55);
+  border: 2px solid rgba(105, 240, 174, 0.65);
   flex-shrink: 0;
   overflow: hidden;
   transition: transform 0.15s, box-shadow 0.15s;
@@ -125,10 +136,10 @@
 
 /* Спокойная нейтральная заглушка */
 .profile-big-avatar.is-placeholder {
-  background: radial-gradient(circle at 30% 25%, #0a3b2c, #041d15 72%);
-  border: 1.5px solid rgba(52, 211, 153, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px rgba(0, 0, 0, 0.45);
-  color: #6ee7b7;
+  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
+  border: 1.5px solid rgba(105, 240, 174, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #69f0ae;
 }
 
 .avatar-placeholder-svg {
@@ -177,14 +188,14 @@
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981, #047857);
-  border: 3px solid #031c14;
+  background: linear-gradient(135deg, #00e676, #00a859);
+  border: 3px solid #042116;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.7);
+  box-shadow: 0 4px 16px rgba(0, 230, 118, 0.72);
   cursor: pointer;
   z-index: 3;
   transition: transform 0.15s;
@@ -214,18 +225,18 @@
   border-radius: 50%;
   padding: 0;
   overflow: hidden;
-  background: #031c14;
-  border: 3px solid #031c14;
-  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.55), 0 8px 20px rgba(0, 0, 0, 0.65);
+  background: #042116;
+  border: 3px solid #042116;
+  box-shadow: 0 0 0 1.5px rgba(105, 240, 174, 0.6), 0 8px 20px rgba(0, 0, 0, 0.65);
   cursor: pointer;
   z-index: 2;
   transition: transform 0.15s;
 }
 
 .profile-secondary-circle.is-placeholder {
-  background: radial-gradient(circle at 30% 25%, #0a3b2c, #041d15 72%);
-  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.25), 0 8px 20px rgba(0, 0, 0, 0.65);
-  color: #6ee7b7;
+  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
+  box-shadow: 0 0 0 1.5px rgba(105, 240, 174, 0.3), 0 8px 20px rgba(0, 0, 0, 0.65);
+  color: #69f0ae;
 }
 
 .profile-secondary-circle:active {
@@ -248,8 +259,8 @@
   height: 38px;
   padding: 0 8px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #10b981, #047857);
-  border: 3px solid #031c14;
+  background: linear-gradient(135deg, #00e676, #00a859);
+  border: 3px solid #042116;
   color: #fff;
   font-size: 14px;
   font-weight: 800;
@@ -257,7 +268,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.7);
+  box-shadow: 0 4px 16px rgba(0, 230, 118, 0.72);
   cursor: pointer;
   z-index: 3;
   transition: transform 0.15s;
@@ -320,7 +331,7 @@
 
 .profile-menu-divider {
   height: 1px;
-  background: rgba(52, 211, 153, 0.22);
+  background: rgba(0, 230, 118, 0.25);
   margin: 4px 0;
 }
 
