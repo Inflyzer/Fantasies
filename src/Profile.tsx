@@ -19,6 +19,36 @@ interface Props {
   onGoFeed: () => void;
 }
 
+function AvatarPlaceholder() {
+  return (
+    <svg
+      className="avatar-placeholder-svg"
+      viewBox="0 0 120 120"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Тонкие спокойные орбиты */}
+      <circle cx="60" cy="60" r="44" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="3 4" />
+      <circle cx="60" cy="60" r="30" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" />
+
+      {/* Минималистичная четырёхлучевая искра идеи по центру */}
+      <path
+        d="M60 36C61.2 49.5 70.5 58.8 84 60C70.5 61.2 61.2 70.5 60 84C58.8 70.5 49.5 61.2 36 60C49.5 58.8 58.8 49.5 60 36Z"
+        stroke="currentColor"
+        strokeOpacity="0.45"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        fill="currentColor"
+        fillOpacity="0.06"
+      />
+
+      {/* Маленькие спутники-мысли */}
+      <circle cx="83" cy="39" r="2.2" fill="currentColor" fillOpacity="0.35" />
+      <circle cx="38" cy="80" r="1.8" fill="currentColor" fillOpacity="0.28" />
+    </svg>
+  );
+}
+
 export default function Profile({
   profileAuthor,
   currentAuthor,
@@ -162,11 +192,14 @@ export default function Profile({
               </button>
             )}
 
-            <div className="profile-big-avatar clickable" onClick={handleOpenAvatar}>
+            <div
+              className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
+              onClick={handleOpenAvatar}
+            >
               {avatarUrl ? (
                 <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
               ) : (
-                profileAuthor[0]?.toUpperCase()
+                <AvatarPlaceholder />
               )}
             </div>
 
