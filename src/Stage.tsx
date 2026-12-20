@@ -90,7 +90,7 @@ export default function Stage({
 
       <div className="profile-cascade-stage">
         <div className="profile-dm-bubble" aria-label="Личные сообщения">
-          <svg width="46" height="44" viewBox="0 0 46 44" fill="none">
+          <svg width="68" height="64" viewBox="0 0 46 44" fill="none">
             <defs>
               <linearGradient id="dmBubbleGrad" x1="4" y1="2" x2="42" y2="40" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stopColor="#10b981" />
@@ -101,7 +101,7 @@ export default function Stage({
               d="M23 4C11.954 4 3 11.611 3 21c0 4.35 1.93 8.316 5.1 11.318-.57 3.09-2.18 5.792-2.25 5.908a1.2 1.2 0 0 0 1.24 1.8c3.67-.58 6.81-2.06 8.66-3.09A22.7 22.7 0 0 0 23 38c11.046 0 20-7.611 20-17S34.046 4 23 4Z"
               fill="url(#dmBubbleGrad)"
               stroke="#6ee7b7"
-              strokeWidth="1.6"
+              strokeWidth="1.4"
               strokeLinejoin="round"
             />
           </svg>
