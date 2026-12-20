@@ -80,8 +80,10 @@ export default function Grid({
   const displayedPhotos =
     reordering && draftPhotos.length > 0 ? draftPhotos : photos;
 
+  const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
+
   return (
-    <div className={`album-grid-scroll ${draggingId || reordering ? 'is-dragging' : ''}`}>
+    <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
       <div className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile
@@ -113,13 +115,13 @@ export default function Grid({
 
       {floating && (
         <div
-          className="photo-floating-tile"
+          className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
           style={{
             width: floating.width,
             height: floating.height,
             left: floating.left,
             top: floating.top,
-            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.08)`,
+            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.18)`,
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
