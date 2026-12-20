@@ -39,22 +39,21 @@ const CATEGORIES = [
   },
 ];
 
+function hasActiveHash(): boolean {
+  const h = window.location.hash.replace(/^#/, '');
+  return h.length > 0;
+}
+
 export default function App() {
   const s = useAppSession();
-  const [inHub, setInHub] = useState<boolean>(() => !window.location.hash || window.location.hash === '#');
+  const [inHub, setInHub] = useState<boolean>(() => !hasActiveHash());
 
   const inHubRef = useRef(inHub);
   inHubRef.current = inHub;
 
-  const viewRef = useRef(s.view);
-  viewRef.current = s.view;
-
-  const pathLenRef = useRef(s.displayPath.length);
-  pathLenRef.current = s.displayPath.length;
-
   useEffect(() => {
     const handlePop = () => {
-      if (!inHubRef.current && viewRef.current === 'feed' && pathLenRef.current === 0) {
+      if (!inHubRef.current && !hasActiveHash()) {
         setInHub(true);
       }
     };
@@ -72,14 +71,22 @@ export default function App() {
     if (s.view !== 'feed' || s.displayPath.length > 0) {
       s.goTo('feed');
     } else {
-      window.history.pushState({ __inApp: true, __cat: true }, '', window.location.href);
+      window.history.pushState(
+        { __inApp: true, __cat: true },
+        '',
+        `${window.location.pathname}${window.location.search}#cat=1`
+      );
     }
   };
 
   const returnToHub = () => {
     setInHub(true);
     if (window.location.hash) {
-      window.history.replaceState({ __inApp: true }, '', window.location.pathname + window.location.search);
+      window.history.replaceState(
+        { __inApp: true },
+        '',
+        window.location.pathname + window.location.search
+      );
     }
   };
 
