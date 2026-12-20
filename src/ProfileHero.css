@@ -106,6 +106,22 @@
   display: block;
 }
 
+/* Облачко личных сообщений слева на полке (без круглой подложки, место внутри под счётчик) */
+.profile-dm-bubble {
+  position: absolute;
+  bottom: 0;
+  left: -62px;
+  width: 46px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 14px rgba(16, 185, 129, 0.48));
+  user-select: none;
+  cursor: default;
+  z-index: 2;
+}
+
 /* Плюсик слева внизу на той же полке (размером со счётчик) */
 .profile-add-badge {
   position: absolute;
