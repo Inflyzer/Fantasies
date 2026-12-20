@@ -74,8 +74,9 @@
   color: #fff;
 }
 
-/* Все 4 угловые кнопки на плитках фото и кружки номеров в сортировке */
+/* Все 4 угловые кнопки на плитках фото (включая корзину) и кружки номеров в сортировке */
 [class*="ptheme-"] .photo-tile-btn,
+[class*="ptheme-"] .photo-tile-btn.del,
 [class*="ptheme-"] .photo-sort-badge,
 [class*="ptheme-"] .photo-sort-thumb-wrap {
   background: var(--t-deep);
@@ -83,7 +84,8 @@
   color: var(--t-text);
 }
 
-[class*="ptheme-"] .photo-tile-btn:hover {
+[class*="ptheme-"] .photo-tile-btn:hover,
+[class*="ptheme-"] .photo-tile-btn.del:hover {
   background: var(--t-grad);
   color: #fff;
 }
@@ -92,11 +94,10 @@
   border-bottom-color: var(--t-border);
 }
 
-/* Все кнопки "Удалить" (включая кнопку удаления на плитке фото) */
+/* Все кнопки "Удалить" и опасные действия */
 [class*="ptheme-"] .profile-menu-danger,
 [class*="ptheme-"] .delete-item-btn,
 [class*="ptheme-"] .album-del-btn,
-[class*="ptheme-"] .photo-tile-btn.del,
 [class*="ptheme-"] .room-hide-btn,
 [class*="ptheme-"] .msg-del-btn,
 [class*="ptheme-"] .remove-block-btn,
@@ -104,11 +105,6 @@
   background: var(--t-danger-bg);
   border-color: var(--t-danger-border);
   color: var(--t-danger-text);
-}
-
-[class*="ptheme-"] .photo-tile-btn.del:hover {
-  background: var(--t-grad);
-  color: #fff;
 }
 
 /* Поля ввода, чаты, корзина и конструктор */
