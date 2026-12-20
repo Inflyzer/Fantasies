@@ -15,23 +15,11 @@ if ('caches' in window) {
   });
 }
 
-// Если телефон достал старую страницу из оперативки (bfcache) при открытии вкладки — сбрасываем
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) {
     window.location.reload();
   }
 });
-
-// При самом первом открытии ссылки проверяем, не взял ли браузер index.html из дискового кэша GitHub Pages (10 мин)
-const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-if (navEntry && navEntry.transferSize === 0 && !sessionStorage.getItem('__fresh_boot')) {
-  sessionStorage.setItem('__fresh_boot', '1');
-  fetch(window.location.href, { cache: 'reload' })
-    .then(() => window.location.reload())
-    .catch(() => {});
-} else {
-  sessionStorage.removeItem('__fresh_boot');
-}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
