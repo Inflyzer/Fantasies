@@ -77,6 +77,20 @@
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
+/* Спокойная нейтральная заглушка в духе Хабра */
+.profile-big-avatar.is-placeholder {
+  background: radial-gradient(circle at 30% 25%, #2b1322, #1b0a14 70%);
+  border: 1.5px solid rgba(244, 114, 182, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #f9a8d4;
+}
+
+.avatar-placeholder-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .profile-big-avatar.clickable {
   cursor: pointer;
 }
