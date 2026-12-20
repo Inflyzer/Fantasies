@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import AlbumGrid from './AlbumGrid';
+import Grid from './Grid';
 import AlbumBar from './AlbumBar';
 
 interface Props {
@@ -59,7 +59,6 @@ export default function Album({
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
 
-  // После загрузки фоток восстанавливаем черновик порядка, если открыта сортировка
   useEffect(() => {
     if (!reordering || loading) return;
 
@@ -271,7 +270,7 @@ export default function Album({
             <img src={activePhoto.url} alt="" className="album-carousel-img" />
           </div>
         ) : (
-          <AlbumGrid
+          <Grid
             isOwner={isOwner}
             profileAuthor={profileAuthor}
             photos={photos}
