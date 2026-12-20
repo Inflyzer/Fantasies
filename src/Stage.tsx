@@ -1,0 +1,155 @@
+import React, { useRef } from 'react';
+import { type UserPhoto } from './ProfileHook';
+import { MoonArt, SparkArt } from './Arts';
+
+interface Props {
+  isOwner: boolean;
+  profileAuthor: string;
+  photos: UserPhoto[];
+  avatarUrl: string | null;
+  loading: boolean;
+  uploadingPct: number | null;
+  onUpload: (files: File[]) => void;
+  onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
+}
+
+export default function Stage({
+  isOwner,
+  profileAuthor,
+  photos,
+  avatarUrl,
+  loading,
+  uploadingPct,
+  onUpload,
+  onAlbumChange,
+}: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const secondaryPhoto =
+    photos.length === 0
+      ? null
+      : avatarUrl && photos[0]?.url === avatarUrl
+      ? photos.length > 1
+        ? photos[1]
+        : null
+      : photos[0];
+
+  const triggerUploadOrEmpty = () => {
+    if (isOwner) {
+      if (uploadingPct === null) fileInputRef.current?.click();
+    } else {
+      onAlbumChange('grid', 0, false);
+    }
+  };
+
+  const handleOpenAvatar = () => {
+    if (photos.length === 0) {
+      triggerUploadOrEmpty();
+      return;
+    }
+    const foundIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
+    onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
+  };
+
+  const handleOpenSecondary = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (photos.length === 0 || !secondaryPhoto) {
+      triggerUploadOrEmpty();
+      return;
+    }
+    onAlbumChange('carousel', 0, false);
+  };
+
+  const handleOpenGrid = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (photos.length === 0) {
+      triggerUploadOrEmpty();
+      return;
+    }
+    onAlbumChange('grid', 0, false);
+  };
+
+  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (raw.length > 0) onUpload(raw);
+  };
+
+  return (
+    <>
+      {isOwner && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFilesPick}
+        />
+      )}
+
+      <div className="profile-cascade-stage">
+        {isOwner && (
+          <button
+            type="button"
+            className="profile-add-badge"
+            disabled={uploadingPct !== null}
+            onClick={(e) => {
+              e.stopPropagation();
+              fileInputRef.current?.click();
+            }}
+            aria-label="Добавить фото"
+          >
+            {uploadingPct !== null ? (
+              <span className="profile-badge-pct">{uploadingPct}%</span>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            )}
+          </button>
+        )}
+
+        <div
+          className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
+          onClick={handleOpenAvatar}
+        >
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+          ) : (
+            <SparkArt />
+          )}
+        </div>
+
+        {!loading && (
+          <button
+            type="button"
+            className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''}`}
+            onClick={handleOpenSecondary}
+            aria-label="Второе фото"
+          >
+            {secondaryPhoto ? (
+              <img src={secondaryPhoto.url} alt="" />
+            ) : photos.length === 0 ? (
+              <MoonArt />
+            ) : (
+              <SparkArt />
+            )}
+          </button>
+        )}
+
+        {!loading && (
+          <button
+            type="button"
+            className="profile-photo-badge"
+            onClick={handleOpenGrid}
+            aria-label="Все фото"
+          >
+            {photos.length}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
