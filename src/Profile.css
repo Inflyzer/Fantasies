@@ -103,15 +103,12 @@
 }
 
 .photo-grid-item.is-reordering {
-  border-style: dashed;
-  border-color: rgba(244, 114, 182, 0.65);
   cursor: grab;
   touch-action: none;
 }
 
 .photo-grid-item.is-dragging-tile {
   opacity: 0.28;
-  border: 1.5px dashed rgba(255, 255, 255, 0.6) !important;
   box-shadow: none !important;
 }
 
@@ -305,7 +302,7 @@
   min-width: 0;
   height: 44px;
   border-radius: 14px;
-  border: 1px dashed rgba(244, 114, 182, 0.25);
+  border: 1px solid rgba(244, 114, 182, 0.25);
   background: rgba(38, 10, 24, 0.45);
   color: rgba(252, 231, 243, 0.5);
   font-size: 13px;
