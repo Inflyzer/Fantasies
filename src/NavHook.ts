@@ -32,14 +32,20 @@ export function useAppNavigation(displayName: string) {
   const isMainMenuRef = useRef(isMainMenu);
   isMainMenuRef.current = isMainMenu;
 
-  // При самом первом открытии главного адреса без истории переходов — ставим нижнюю страховку
+  // Ставим нижнюю страховку ТОЛЬКО при самом первом входе на чистую нулевую главную страницу
   useEffect(() => {
     if (bootDoneRef.current) return;
     bootDoneRef.current = true;
-    if (isMainMenu && !window.history.state?.__inApp) {
+    const isZeroMain =
+      initialRoute.view === 'feed' &&
+      initialRoute.path.length === 0 &&
+      initialRoute.chatKey === null &&
+      !window.location.hash;
+
+    if (isZeroMain && !window.history.state?.__inApp) {
       resetHistoryToMain();
     }
-  }, [isMainMenu]);
+  }, [initialRoute]);
 
   // Синхронизация текущего экрана с адресной строкой
   useEffect(() => {
@@ -75,17 +81,24 @@ export function useAppNavigation(displayName: string) {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
-  // Обработка системной кнопки «Назад»
+  // Обработка системной кнопки «Назад» и вставки ссылки в адресную строку
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      if (!e.state?.__inApp && isMainMenuRef.current) {
+      // Если в адресную строку вставили новую ссылку (появился новый hash), просто открываем её без плашки
+      const next = parseRouteFromLocation();
+      const nextIsZeroMain =
+        next.view === 'feed' &&
+        next.path.length === 0 &&
+        next.chatKey === null &&
+        !window.location.hash;
+
+      if (!e.state?.__inApp && isMainMenuRef.current && nextIsZeroMain) {
         setExitConfirmOpen(true);
         return;
       }
 
       setExitConfirmOpen(false);
       isPopNavRef.current = true;
-      const next = parseRouteFromLocation();
 
       setView(next.view);
       setPath(next.path);
