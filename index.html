@@ -7,6 +7,27 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>Vite + React + TS</title>
+    <script>
+      (function () {
+        if (sessionStorage.getItem('__checked_fresh')) return;
+        sessionStorage.setItem('__checked_fresh', '1');
+        var curScripts = Array.prototype.map
+          .call(document.scripts, function (s) { return s.src; })
+          .join('|');
+        fetch(window.location.pathname + window.location.search, { cache: 'reload' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var nextScripts = Array.prototype.map
+              .call(doc.scripts, function (s) { return s.src; })
+              .join('|');
+            if (nextScripts && curScripts !== nextScripts) {
+              window.location.reload();
+            }
+          })
+          .catch(function () {});
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
