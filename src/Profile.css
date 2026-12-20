@@ -95,6 +95,7 @@
   border: 1px solid rgba(244, 114, 182, 0.25);
   cursor: pointer;
   will-change: transform;
+  box-sizing: border-box;
 }
 
 .photo-grid-item.is-avatar {
@@ -117,9 +118,15 @@
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(244, 114, 182, 0.25);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88);
   pointer-events: none;
   will-change: transform;
+  box-sizing: border-box;
+}
+
+.photo-floating-tile.is-avatar {
+  border: 2px solid #fbbf24;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88), 0 0 16px rgba(251, 191, 36, 0.65);
 }
 
 .photo-floating-tile img {
