@@ -92,10 +92,11 @@
   border-bottom-color: var(--t-border);
 }
 
-/* Все кнопки "Удалить" и опасные действия */
+/* Все кнопки "Удалить" (включая кнопку удаления на плитке фото) */
 [class*="ptheme-"] .profile-menu-danger,
 [class*="ptheme-"] .delete-item-btn,
 [class*="ptheme-"] .album-del-btn,
+[class*="ptheme-"] .photo-tile-btn.del,
 [class*="ptheme-"] .room-hide-btn,
 [class*="ptheme-"] .msg-del-btn,
 [class*="ptheme-"] .remove-block-btn,
@@ -103,6 +104,11 @@
   background: var(--t-danger-bg);
   border-color: var(--t-danger-border);
   color: var(--t-danger-text);
+}
+
+[class*="ptheme-"] .photo-tile-btn.del:hover {
+  background: var(--t-grad);
+  color: #fff;
 }
 
 /* Поля ввода, чаты, корзина и конструктор */
