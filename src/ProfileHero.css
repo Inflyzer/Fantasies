@@ -106,17 +106,17 @@
   display: block;
 }
 
-/* Облачко личных сообщений слева на полке (без круглой подложки, место внутри под счётчик) */
+/* Крупное облачко личных сообщений слева на полке (вровень со средним кружком справа) */
 .profile-dm-bubble {
   position: absolute;
   bottom: 0;
-  left: -62px;
-  width: 46px;
-  height: 44px;
+  left: -82px;
+  width: 68px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 6px 14px rgba(16, 185, 129, 0.48));
+  filter: drop-shadow(0 8px 18px rgba(16, 185, 129, 0.52));
   user-select: none;
   cursor: default;
   z-index: 2;
