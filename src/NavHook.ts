@@ -20,8 +20,8 @@ export function useAppNavigation(displayName: string) {
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
   const isPopNavRef = useRef(false);
-  const skipSyncRef = useRef(false);
   const pendingReplaceRef = useRef(false);
+  const bootDoneRef = useRef(false);
 
   const activeProfileAuthor =
     view === 'profile' ? profileAuthor || displayName || null : null;
@@ -32,8 +32,10 @@ export function useAppNavigation(displayName: string) {
   const isMainMenuRef = useRef(isMainMenu);
   isMainMenuRef.current = isMainMenu;
 
-  // В главном меню гарантируем наличие нижней страховки для плашки выхода
+  // При самом первом открытии главного адреса без истории переходов — ставим нижнюю страховку
   useEffect(() => {
+    if (bootDoneRef.current) return;
+    bootDoneRef.current = true;
     if (isMainMenu && !window.history.state?.__inApp) {
       resetHistoryToMain();
     }
@@ -43,10 +45,6 @@ export function useAppNavigation(displayName: string) {
   useEffect(() => {
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
-      return;
-    }
-    if (skipSyncRef.current) {
-      skipSyncRef.current = false;
       return;
     }
 
@@ -114,8 +112,6 @@ export function useAppNavigation(displayName: string) {
 
   const goMainMenu = () => {
     setExitConfirmOpen(false);
-    resetHistoryToMain();
-    skipSyncRef.current = true;
     setView('feed');
     setPath([]);
     setSharedChatKey(null);
