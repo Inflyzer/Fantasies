@@ -57,6 +57,16 @@ export function useGridDrag({
     }
   };
 
+  useEffect(() => {
+    const active = Boolean(draggingId);
+    document.documentElement.style.overscrollBehaviorY = active ? 'none' : '';
+    document.body.style.overscrollBehaviorY = active ? 'none' : '';
+    return () => {
+      document.documentElement.style.overscrollBehaviorY = '';
+      document.body.style.overscrollBehaviorY = '';
+    };
+  }, [draggingId]);
+
   const captureRects = () => {
     const map = new Map<string, DOMRect>();
     document.querySelectorAll('[data-photo-id]').forEach((el) => {
@@ -139,7 +149,7 @@ export function useGridDrag({
     const handleTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
-      if (draggingIdRef.current || reorderingRef.current) {
+      if (draggingIdRef.current) {
         if (e.cancelable) e.preventDefault();
       }
       moveTileAt(t.clientX, t.clientY);
