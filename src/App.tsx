@@ -52,6 +52,13 @@ export default function App() {
   inHubRef.current = inHub;
 
   useEffect(() => {
+    if (hasActiveHash() && !window.history.state?.__hubBacked) {
+      const currentFullUrl = window.location.href;
+      const hubUrl = window.location.pathname + window.location.search;
+      window.history.replaceState({ __inApp: true, __hubRoot: true }, '', hubUrl);
+      window.history.pushState({ __inApp: true, __hubBacked: true }, '', currentFullUrl);
+    }
+
     const handlePop = () => {
       if (!inHubRef.current && !hasActiveHash()) {
         setInHub(true);
@@ -68,14 +75,12 @@ export default function App() {
 
   const enterCategory = () => {
     setInHub(false);
+    const catUrl = `${window.location.pathname}${window.location.search}#cat=1`;
     if (s.view !== 'feed' || s.displayPath.length > 0) {
       s.goTo('feed');
+      window.history.replaceState({ __inApp: true, __hubBacked: true }, '', catUrl);
     } else {
-      window.history.pushState(
-        { __inApp: true, __cat: true },
-        '',
-        `${window.location.pathname}${window.location.search}#cat=1`
-      );
+      window.history.pushState({ __inApp: true, __hubBacked: true }, '', catUrl);
     }
   };
 
@@ -83,7 +88,7 @@ export default function App() {
     setInHub(true);
     if (window.location.hash) {
       window.history.replaceState(
-        { __inApp: true },
+        { __inApp: true, __hubRoot: true },
         '',
         window.location.pathname + window.location.search
       );
