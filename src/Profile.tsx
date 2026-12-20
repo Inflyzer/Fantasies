@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
-import Stage from './Stage';
+import Stage, { type ProfileThemeId } from './Stage';
 
 interface Props {
   profileAuthor: string;
@@ -12,6 +12,8 @@ interface Props {
   albumFromGrid: boolean;
   myCount: number;
   totalUnread: number;
+  profileTheme: ProfileThemeId;
+  onSelectTheme: (theme: ProfileThemeId) => void;
   onGoTo: (nextView: RouteView) => void;
   onSignOut: () => void;
   onDeleteAccount: () => void;
@@ -28,6 +30,8 @@ export default function Profile({
   albumFromGrid,
   myCount,
   totalUnread,
+  profileTheme,
+  onSelectTheme,
   onGoTo,
   onSignOut,
   onDeleteAccount,
@@ -89,6 +93,8 @@ export default function Profile({
             avatarUrl={avatarUrl}
             loading={loading}
             uploadingPct={uploadingPct}
+            profileTheme={profileTheme}
+            onSelectTheme={onSelectTheme}
             onUpload={uploadPhotos}
             onAlbumChange={onAlbumChange}
           />
