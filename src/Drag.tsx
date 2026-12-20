@@ -49,7 +49,7 @@ export function useGridDrag({
       if (pressTimerRef.current !== null && startPosRef.current) {
         const dx = clientX - startPosRef.current.x;
         const dy = clientY - startPosRef.current.y;
-        if (Math.hypot(dx, dy) > 12) {
+        if (Math.hypot(dx, dy) > 14) {
           clearPressTimer();
         }
       }
@@ -79,8 +79,8 @@ export function useGridDrag({
     const handleTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
-      if (draggingIdRef.current) {
-        e.preventDefault();
+      if (draggingIdRef.current || reorderingRef.current) {
+        if (e.cancelable) e.preventDefault();
       }
       moveTileAt(t.clientX, t.clientY);
     };
@@ -99,43 +99,43 @@ export function useGridDrag({
         suppressClickRef.current = true;
         window.setTimeout(() => {
           suppressClickRef.current = false;
-        }, 120);
+        }, 150);
       }
     };
 
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleEnd);
-    window.addEventListener('touchcancel', handleEnd);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleEnd);
+    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+    document.addEventListener('touchend', handleEnd);
+    document.addEventListener('touchcancel', handleEnd);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleEnd);
 
     return () => {
       clearPressTimer();
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleEnd);
-      window.removeEventListener('touchcancel', handleEnd);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleEnd);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleEnd);
+      document.removeEventListener('touchcancel', handleEnd);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleEnd);
     };
   }, []);
 
-  const handleTilePointerDown = (e: React.PointerEvent, photoId: string) => {
+  const beginHold = (clientX: number, clientY: number, photoId: string) => {
     if (!isOwner || photos.length <= 1) return;
-    if ((e.target as HTMLElement).closest('button')) return;
 
-    startPosRef.current = { x: e.clientX, y: e.clientY };
+    startPosRef.current = { x: clientX, y: clientY };
     clearPressTimer();
 
-    const holdMs = reorderingRef.current ? 150 : 350;
+    if (reorderingRef.current) {
+      draggingIdRef.current = photoId;
+      setDraggingId(photoId);
+      return;
+    }
 
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = null;
       suppressClickRef.current = true;
 
-      if (!reorderingRef.current) {
-        onStartReorderRef.current();
-      }
-
+      onStartReorderRef.current();
       draggingIdRef.current = photoId;
       setDraggingId(photoId);
 
@@ -144,12 +144,26 @@ export function useGridDrag({
           navigator.vibrate(25);
         } catch {}
       }
-    }, holdMs);
+    }, 320);
+  };
+
+  const handleTileTouchStart = (e: React.TouchEvent, photoId: string) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const t = e.touches[0];
+    if (!t) return;
+    beginHold(t.clientX, t.clientY, photoId);
+  };
+
+  const handleTileMouseDown = (e: React.MouseEvent, photoId: string) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    beginHold(e.clientX, e.clientY, photoId);
   };
 
   return {
     draggingId,
     suppressClickRef,
-    handleTilePointerDown,
+    handleTileTouchStart,
+    handleTileMouseDown,
   };
 }
