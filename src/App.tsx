@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSession } from './Session';
 import AppHeader from './Header';
 import Auth from './Auth';
@@ -7,6 +7,7 @@ import Feed from './Feed';
 import MyChats from './Rooms';
 import Bookmarks from './Bookmarks';
 import Profile from './Profile';
+import { type ProfileThemeId } from './Stage';
 
 const CATEGORIES = [
   {
@@ -39,8 +40,21 @@ const CATEGORIES = [
   },
 ];
 
+const THEME_STORAGE_KEY = 'app_profile_theme';
+
 export default function App() {
   const s = useAppSession();
+  const [profileTheme, setProfileTheme] = useState<ProfileThemeId>(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY) as ProfileThemeId | null;
+    return saved && ['malachite', 'startups', 'travel', 'stories', 'fantasies'].includes(saved)
+      ? saved
+      : 'malachite';
+  });
+
+  const handleSelectTheme = (nextTheme: ProfileThemeId) => {
+    setProfileTheme(nextTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  };
 
   if (!s.authReady) {
     return (
@@ -110,8 +124,11 @@ export default function App() {
     );
   }
 
+  const isProfileScope = s.view !== 'feed';
+  const scopeThemeClass = isProfileScope ? `ptheme-${profileTheme}` : '';
+
   return (
-    <div className="page page-app">
+    <div className={`page page-app ${scopeThemeClass}`}>
       {s.view !== 'profile' && (
         <AppHeader
           displayName={s.displayName}
@@ -130,6 +147,8 @@ export default function App() {
           albumFromGrid={s.albumFromGrid}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
+          profileTheme={profileTheme}
+          onSelectTheme={handleSelectTheme}
           onGoTo={(next) => s.goTo(next)}
           onSignOut={s.handleSignOut}
           onDeleteAccount={s.handleDeleteAccount}
