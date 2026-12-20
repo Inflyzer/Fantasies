@@ -13,7 +13,8 @@ interface Props {
   toolsActive: boolean;
   reordering: boolean;
   isDragging: boolean;
-  onPointerDown: (e: React.PointerEvent) => void;
+  onTouchStart: (e: React.TouchEvent) => void;
+  onMouseDown: (e: React.MouseEvent) => void;
   onClick: () => void;
   onDownload: () => void;
   onShare: () => void;
@@ -33,7 +34,8 @@ export default function Tile({
   toolsActive,
   reordering,
   isDragging,
-  onPointerDown,
+  onTouchStart,
+  onMouseDown,
   onClick,
   onDownload,
   onShare,
@@ -46,7 +48,8 @@ export default function Tile({
       className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
         reordering ? 'is-reordering' : ''
       } ${isDragging ? 'is-dragging-tile' : ''}`}
-      onPointerDown={onPointerDown}
+      onTouchStart={onTouchStart}
+      onMouseDown={onMouseDown}
       onContextMenu={(e) => {
         if (isOwner) e.preventDefault();
       }}
