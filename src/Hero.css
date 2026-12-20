@@ -71,11 +71,15 @@
   flex-shrink: 0;
 }
 
-/* Идеальная дуга с зазором 7px от аватарки и равным шагом 13° */
+/* "Циркуль и нитка": ставим в центр (50%, 50%), отматываем нитку 104px и крутим на угол */
 .profile-theme-dot {
   position: absolute;
-  width: 20px;
-  height: 20px;
+  top: 50%;
+  left: 50%;
+  width: 21px;
+  height: 21px;
+  margin-top: -10.5px;
+  margin-left: -10.5px;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.48);
@@ -85,34 +89,39 @@
   box-sizing: border-box;
 }
 
-.profile-theme-dot:active {
-  transform: scale(0.88);
+.profile-theme-dot.arc-dot-0 {
+  transform: rotate(-132deg) translate(104px) rotate(132deg);
+}
+.profile-theme-dot.arc-dot-1 {
+  transform: rotate(-145.5deg) translate(104px) rotate(145.5deg);
+}
+.profile-theme-dot.arc-dot-2 {
+  transform: rotate(-159deg) translate(104px) rotate(159deg);
+}
+.profile-theme-dot.arc-dot-3 {
+  transform: rotate(-172.5deg) translate(104px) rotate(172.5deg);
+}
+.profile-theme-dot.arc-dot-4 {
+  transform: rotate(-186deg) translate(104px) rotate(186deg);
 }
 
 .profile-theme-dot.active {
-  transform: scale(1.22);
-  border: 2px solid #ffffff;
+  border: 2.5px solid #ffffff;
 }
-
-.profile-theme-dot.arc-dot-0 {
-  top: 0px;
-  left: 7px;
+.profile-theme-dot.arc-dot-0.active {
+  transform: rotate(-132deg) translate(104px) rotate(132deg) scale(1.22);
 }
-.profile-theme-dot.arc-dot-1 {
-  top: 17px;
-  left: -8px;
+.profile-theme-dot.arc-dot-1.active {
+  transform: rotate(-145.5deg) translate(104px) rotate(145.5deg) scale(1.22);
 }
-.profile-theme-dot.arc-dot-2 {
-  top: 37px;
-  left: -19px;
+.profile-theme-dot.arc-dot-2.active {
+  transform: rotate(-159deg) translate(104px) rotate(159deg) scale(1.22);
 }
-.profile-theme-dot.arc-dot-3 {
-  top: 60px;
-  left: -26px;
+.profile-theme-dot.arc-dot-3.active {
+  transform: rotate(-172.5deg) translate(104px) rotate(172.5deg) scale(1.22);
 }
-.profile-theme-dot.arc-dot-4 {
-  top: 83px;
-  left: -27px;
+.profile-theme-dot.arc-dot-4.active {
+  transform: rotate(-186deg) translate(104px) rotate(186deg) scale(1.22);
 }
 
 .profile-big-avatar {
