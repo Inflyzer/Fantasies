@@ -43,6 +43,7 @@ export default function Grid({
 
   const {
     draggingId,
+    floating,
     suppressClickRef,
     handleTileTouchStart,
     handleTileMouseDown,
@@ -109,6 +110,21 @@ export default function Grid({
           />
         ))}
       </div>
+
+      {floating && (
+        <div
+          className="photo-floating-tile"
+          style={{
+            width: floating.width,
+            height: floating.height,
+            left: floating.left,
+            top: floating.top,
+            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.08)`,
+          }}
+        >
+          <img src={floating.photo.url} alt="" draggable={false} />
+        </div>
+      )}
     </div>
   );
 }
