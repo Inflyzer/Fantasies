@@ -5,7 +5,7 @@ import { MoonArt, SparkArt } from './Arts';
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
 
 const THEME_SWATCHES: { id: ProfileThemeId; label: string; color1: string; color2: string; ring: string }[] = [
-  { id: 'malachite', label: 'Малахит', color1: '#10b981', color2: '#047857', ring: '#6ee7b7' },
+  { id: 'malachite', label: 'Изумруд', color1: '#00e676', color2: '#00a859', ring: '#69f0ae' },
   { id: 'startups', label: 'Небоскрёбы', color1: '#3b82f6', color2: '#1d4ed8', ring: '#93c5fd' },
   { id: 'travel', label: 'Закат', color1: '#f59e0b', color2: '#ea580c', ring: '#fcd34d' },
   { id: 'stories', label: 'Старая книга', color1: '#bfa670', color2: '#786642', ring: '#fef08a' },
@@ -105,27 +105,6 @@ export default function Stage({
       )}
 
       <div className="profile-cascade-stage">
-        {isOwner && (
-          <div className="profile-theme-dots" aria-label="Выбор темы страницы">
-            {THEME_SWATCHES.map((sw) => {
-              const active = sw.id === profileTheme;
-              return (
-                <button
-                  key={sw.id}
-                  type="button"
-                  className={`profile-theme-dot ${active ? 'active' : ''}`}
-                  style={{
-                    background: `linear-gradient(135deg, ${sw.color1}, ${sw.color2})`,
-                    boxShadow: active ? `0 0 12px ${sw.color1}` : undefined,
-                  }}
-                  onClick={() => onSelectTheme(sw.id)}
-                  aria-label={sw.label}
-                />
-              );
-            })}
-          </div>
-        )}
-
         <div className="profile-dm-bubble" aria-label="Личные сообщения">
           <svg width="76" height="72" viewBox="0 0 46 44" fill="none">
             <defs>
@@ -145,6 +124,24 @@ export default function Stage({
         </div>
 
         <div className="profile-avatar-anchor">
+          {isOwner &&
+            THEME_SWATCHES.map((sw, idx) => {
+              const active = sw.id === profileTheme;
+              return (
+                <button
+                  key={sw.id}
+                  type="button"
+                  className={`profile-theme-dot arc-dot-${idx} ${active ? 'active' : ''}`}
+                  style={{
+                    background: `linear-gradient(135deg, ${sw.color1}, ${sw.color2})`,
+                    boxShadow: active ? `0 0 14px ${sw.color1}` : undefined,
+                  }}
+                  onClick={() => onSelectTheme(sw.id)}
+                  aria-label={sw.label}
+                />
+              );
+            })}
+
           {isOwner && (
             <button
               type="button"
