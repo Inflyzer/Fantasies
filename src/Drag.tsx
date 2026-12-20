@@ -45,11 +45,11 @@ export function useGridDrag({
   };
 
   useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
+    const moveTileAt = (clientX: number, clientY: number) => {
       if (pressTimerRef.current !== null && startPosRef.current) {
-        const dx = e.clientX - startPosRef.current.x;
-        const dy = e.clientY - startPosRef.current.y;
-        if (Math.hypot(dx, dy) > 10) {
+        const dx = clientX - startPosRef.current.x;
+        const dy = clientY - startPosRef.current.y;
+        if (Math.hypot(dx, dy) > 12) {
           clearPressTimer();
         }
       }
@@ -57,7 +57,7 @@ export function useGridDrag({
       const activeId = draggingIdRef.current;
       if (!activeId) return;
 
-      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const el = document.elementFromPoint(clientX, clientY);
       const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
       const targetId = tile?.getAttribute('data-photo-id');
 
@@ -76,7 +76,20 @@ export function useGridDrag({
       onDraftChangeRef.current(next);
     };
 
-    const handlePointerEnd = () => {
+    const handleTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      if (draggingIdRef.current) {
+        e.preventDefault();
+      }
+      moveTileAt(t.clientX, t.clientY);
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      moveTileAt(e.clientX, e.clientY);
+    };
+
+    const handleEnd = () => {
       clearPressTimer();
       startPosRef.current = null;
 
@@ -90,15 +103,19 @@ export function useGridDrag({
       }
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleEnd);
+    window.addEventListener('touchcancel', handleEnd);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleEnd);
 
     return () => {
       clearPressTimer();
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerEnd);
-      window.removeEventListener('pointercancel', handlePointerEnd);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleEnd);
+      window.removeEventListener('touchcancel', handleEnd);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleEnd);
     };
   }, []);
 
@@ -109,7 +126,7 @@ export function useGridDrag({
     startPosRef.current = { x: e.clientX, y: e.clientY };
     clearPressTimer();
 
-    const holdMs = reorderingRef.current ? 160 : 380;
+    const holdMs = reorderingRef.current ? 150 : 350;
 
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = null;
