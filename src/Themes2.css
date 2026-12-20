@@ -1,0 +1,127 @@
+/* 4. Угольно-пергаментная тема — Старая книга (ptheme-stories) */
+.page.ptheme-stories,
+.ptheme-stories .album-overlay,
+.ptheme-stories .chat-overlay {
+  background: radial-gradient(circle at top right, #4a4130, #221f1a 55%, #12100d);
+}
+.ptheme-stories .header,
+.ptheme-stories .fantasy-item,
+.ptheme-stories .breadcrumbs,
+.ptheme-stories .floor-card,
+.ptheme-stories .chat-messages,
+.ptheme-stories .album-empty-box,
+.ptheme-stories .album-carousel-stage,
+.ptheme-stories .photo-grid-item {
+  background: rgba(34, 31, 26, 0.82);
+  border-color: rgba(214, 190, 138, 0.35);
+}
+.ptheme-stories .btn-pink,
+.ptheme-stories .profile-add-badge,
+.ptheme-stories .profile-photo-badge,
+.ptheme-stories .chat-send-btn,
+.ptheme-stories .profile-big-avatar {
+  background: linear-gradient(135deg, #bfa670, #786642);
+  box-shadow: 0 6px 20px -4px rgba(168, 147, 100, 0.48);
+}
+.ptheme-stories .profile-big-avatar {
+  border-color: rgba(231, 216, 177, 0.55);
+}
+.ptheme-stories .profile-add-badge,
+.ptheme-stories .profile-photo-badge,
+.ptheme-stories .profile-secondary-circle {
+  border-color: #221f1a;
+}
+.ptheme-stories .profile-secondary-circle {
+  box-shadow: 0 0 0 1.5px rgba(231, 216, 177, 0.5), 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+.ptheme-stories .btn-ghost:not(.profile-menu-danger):not(.delete-item-btn):not(.album-del-btn) {
+  background: rgba(214, 190, 138, 0.14);
+  border-color: rgba(214, 190, 138, 0.34);
+  color: #f3e8c8;
+}
+.ptheme-stories .input,
+.ptheme-stories .chat-input {
+  background: rgba(20, 18, 15, 0.85);
+  border-color: rgba(214, 190, 138, 0.32);
+}
+.ptheme-stories .chat-msg {
+  background: rgba(34, 31, 26, 0.88);
+  border-color: rgba(214, 190, 138, 0.25);
+}
+.ptheme-stories .chat-msg.mine {
+  background: linear-gradient(135deg, rgba(191, 166, 112, 0.32), rgba(120, 102, 66, 0.24));
+  border-color: rgba(231, 216, 177, 0.5);
+}
+.ptheme-stories .empty-text,
+.ptheme-stories .chat-room-preview,
+.ptheme-stories .breadcrumbs,
+.ptheme-stories .chat-msg-author {
+  color: #f3e8c8;
+}
+.ptheme-stories .profile-menu-divider {
+  background: rgba(214, 190, 138, 0.22);
+}
+
+/* 5. Текущая бордово-розовая тема — Фантазии (ptheme-fantasies) */
+.page.ptheme-fantasies,
+.ptheme-fantasies .album-overlay,
+.ptheme-fantasies .chat-overlay {
+  background: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
+}
+.ptheme-fantasies .header,
+.ptheme-fantasies .fantasy-item,
+.ptheme-fantasies .breadcrumbs,
+.ptheme-fantasies .floor-card,
+.ptheme-fantasies .chat-messages,
+.ptheme-fantasies .album-empty-box,
+.ptheme-fantasies .album-carousel-stage,
+.ptheme-fantasies .photo-grid-item {
+  background: rgba(38, 10, 24, 0.78);
+  border-color: rgba(244, 114, 182, 0.32);
+}
+.ptheme-fantasies .btn-pink,
+.ptheme-fantasies .profile-add-badge,
+.ptheme-fantasies .profile-photo-badge,
+.ptheme-fantasies .chat-send-btn,
+.ptheme-fantasies .profile-big-avatar {
+  background: linear-gradient(135deg, #ec4899, #e11d48);
+  box-shadow: 0 6px 20px -4px rgba(236, 72, 153, 0.55);
+}
+.ptheme-fantasies .profile-big-avatar {
+  border-color: rgba(244, 114, 182, 0.5);
+}
+.ptheme-fantasies .profile-add-badge,
+.ptheme-fantasies .profile-photo-badge,
+.ptheme-fantasies .profile-secondary-circle {
+  border-color: #18040e;
+}
+.ptheme-fantasies .profile-secondary-circle {
+  box-shadow: 0 0 0 1.5px rgba(244, 114, 182, 0.55), 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+.ptheme-fantasies .btn-ghost:not(.profile-menu-danger):not(.delete-item-btn):not(.album-del-btn) {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(244, 114, 182, 0.32);
+  color: #fbcfe8;
+}
+.ptheme-fantasies .input,
+.ptheme-fantasies .chat-input {
+  background: rgba(19, 4, 12, 0.85);
+  border-color: rgba(244, 114, 182, 0.3);
+}
+.ptheme-fantasies .chat-msg {
+  background: rgba(19, 4, 12, 0.82);
+  border-color: rgba(244, 114, 182, 0.25);
+}
+.ptheme-fantasies .chat-msg.mine {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.2));
+  border-color: rgba(244, 114, 182, 0.5);
+}
+.ptheme-fantasies .empty-text,
+.ptheme-fantasies .chat-room-preview,
+.ptheme-fantasies .breadcrumbs,
+.ptheme-fantasies .chat-msg-author {
+  color: #fbcfe8;
+}
+.ptheme-fantasies .profile-menu-divider {
+  background: rgba(244, 114, 182, 0.2);
+}
