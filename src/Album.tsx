@@ -39,7 +39,7 @@ function setSortUrlFlag(active: boolean, push = false) {
   if (push) {
     window.history.pushState({ __inApp: true, __albumSort: true }, '', nextUrl);
   } else {
-    window.history.replaceState(window.history.state, '', nextUrl);
+    window.history.replaceState({ __inApp: true, ...(active ? { __albumSort: true } : {}) }, '', nextUrl);
   }
 }
 
@@ -72,7 +72,7 @@ export default function Album({
   const reorderingRef = useRef(reordering);
   reorderingRef.current = reordering;
 
-  // Если открыли или перезагрузили страницу с &sort=1 — восстанавливаем черновик после загрузки фото
+  // Восстанавливаем черновик при открытии или перезагрузке страницы с &sort=1
   useEffect(() => {
     if (!reordering || loading) return;
     if (!isOwner || photos.length <= 1) {
