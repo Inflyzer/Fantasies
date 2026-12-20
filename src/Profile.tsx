@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
-import { getStubBackground, loadStubConfig, StubPicker, StubSvg } from './Stub';
+import Stage from './Stage';
 
 interface Props {
   profileAuthor: string;
@@ -51,50 +51,6 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [copied, setCopied] = useState(false);
-  const [stubCfg, setStubCfg] = useState(loadStubConfig);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const secondaryIdx =
-    photos.length === 0
-      ? -1
-      : avatarUrl && photos[0]?.url === avatarUrl
-      ? photos.length > 1
-        ? 1
-        : 0
-      : 0;
-
-  const secondaryPhoto = secondaryIdx >= 0 ? photos[secondaryIdx] : null;
-
-  const handleOpenAvatar = () => {
-    if (photos.length === 0) {
-      onAlbumChange('grid', 0, false);
-      return;
-    }
-    const foundIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
-    onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
-  };
-
-  const handleOpenSecondary = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (photos.length > 0) {
-      onAlbumChange('carousel', 0, false);
-    } else {
-      onAlbumChange('grid', 0, false);
-    }
-  };
-
-  const handleOpenGrid = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onAlbumChange('grid', 0, false);
-  };
-
-  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (raw.length > 0) {
-      uploadPhotos(raw);
-    }
-  };
 
   const handleShare = () => {
     const url = buildProfileShareUrl(profileAuthor);
@@ -106,25 +62,11 @@ export default function Profile({
 
   return (
     <div className="feed-container">
-      {isOwner && (
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          style={{ display: 'none' }}
-          onChange={handleFilesPick}
-        />
-      )}
-
       <div className="profile-banner">
-        {!avatarUrl && <StubPicker config={stubCfg} onChange={setStubCfg} />}
-
         <button
           type="button"
           className={`btn-ghost profile-top-share ${copied ? 'copied' : ''}`}
           onClick={handleShare}
-          title="Поделиться страницей"
           aria-label="Поделиться страницей"
         >
           {copied ? (
@@ -140,64 +82,16 @@ export default function Profile({
         </button>
 
         <div className="profile-banner-top">
-          <div className="profile-cascade-stage">
-            {isOwner && (
-              <button
-                type="button"
-                className="profile-add-badge"
-                disabled={uploadingPct !== null}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  fileInputRef.current?.click();
-                }}
-                title="Добавить фото"
-                aria-label="Добавить фото"
-              >
-                {uploadingPct !== null ? (
-                  <span className="profile-badge-pct">{uploadingPct}%</span>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                )}
-              </button>
-            )}
-
-            <div
-              className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
-              style={!avatarUrl ? { background: getStubBackground(stubCfg) } : undefined}
-              onClick={handleOpenAvatar}
-            >
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
-              ) : (
-                <StubSvg config={stubCfg} />
-              )}
-            </div>
-
-            {!loading && secondaryPhoto && (
-              <button
-                type="button"
-                className="profile-secondary-circle"
-                onClick={handleOpenSecondary}
-                title="Открыть с первого фото"
-              >
-                <img src={secondaryPhoto.url} alt="" />
-              </button>
-            )}
-
-            {!loading && (
-              <button
-                type="button"
-                className={`profile-photo-badge ${!secondaryPhoto ? 'no-secondary' : ''}`}
-                onClick={handleOpenGrid}
-                title="Все фото (плитка)"
-              >
-                {photos.length}
-              </button>
-            )}
-          </div>
+          <Stage
+            isOwner={isOwner}
+            profileAuthor={profileAuthor}
+            photos={photos}
+            avatarUrl={avatarUrl}
+            loading={loading}
+            uploadingPct={uploadingPct}
+            onUpload={uploadPhotos}
+            onAlbumChange={onAlbumChange}
+          />
 
           <div className="profile-banner-info">
             <div className="profile-banner-name">{profileAuthor}</div>
@@ -206,54 +100,26 @@ export default function Profile({
 
         {isOwner ? (
           <div className="profile-owner-menu">
-            <button
-              type="button"
-              className="btn-pink profile-menu-primary"
-              onClick={() => onGoTo('create')}
-            >
+            <button type="button" className="btn-pink profile-menu-primary" onClick={() => onGoTo('create')}>
               + Создать фантазию
             </button>
-
-            <button
-              type="button"
-              className="btn-ghost profile-menu-btn"
-              onClick={() => onGoTo('manage')}
-            >
+            <button type="button" className="btn-ghost profile-menu-btn" onClick={() => onGoTo('manage')}>
               Мои фантазии ({myCount})
             </button>
-
-            <button
-              type="button"
-              className="btn-ghost profile-menu-btn"
-              onClick={() => onGoTo('bookmarks')}
-            >
+            <button type="button" className="btn-ghost profile-menu-btn" onClick={() => onGoTo('bookmarks')}>
               Мои закладки
             </button>
-
-            <button
-              type="button"
-              className="btn-ghost profile-menu-btn profile-menu-chats"
-              onClick={() => onGoTo('chats')}
-            >
+            <button type="button" className="btn-ghost profile-menu-btn profile-menu-chats" onClick={() => onGoTo('chats')}>
               <span>Мои чаты</span>
               {totalUnread > 0 && <span className="unread-pill">+{totalUnread}</span>}
             </button>
 
             <div className="profile-menu-divider" />
 
-            <button
-              type="button"
-              className="btn-ghost profile-menu-btn"
-              onClick={onSignOut}
-            >
+            <button type="button" className="btn-ghost profile-menu-btn" onClick={onSignOut}>
               Выйти из аккаунта
             </button>
-
-            <button
-              type="button"
-              className="btn-ghost profile-menu-btn profile-menu-danger"
-              onClick={onDeleteAccount}
-            >
+            <button type="button" className="btn-ghost profile-menu-btn profile-menu-danger" onClick={onDeleteAccount}>
               Удалить аккаунт
             </button>
           </div>
