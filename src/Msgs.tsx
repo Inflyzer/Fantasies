@@ -49,9 +49,7 @@ function formatMsgTime(iso: string) {
 
 function openAuthorProfile(author: string) {
   if (!author) return;
-  const params = new URLSearchParams();
-  params.set('u', author);
-  window.location.hash = `#${params.toString()}`;
+  window.dispatchEvent(new CustomEvent('app:open-profile', { detail: author }));
 }
 
 export default function ChatList({
