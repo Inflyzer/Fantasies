@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { useAppSession } from './Session';
 import AppHeader from './Header';
 import Auth from './Auth';
@@ -39,61 +39,8 @@ const CATEGORIES = [
   },
 ];
 
-function hasActiveHash(): boolean {
-  const h = window.location.hash.replace(/^#/, '');
-  return h.length > 0;
-}
-
 export default function App() {
   const s = useAppSession();
-  const [inHub, setInHub] = useState<boolean>(() => !hasActiveHash());
-
-  const inHubRef = useRef(inHub);
-  inHubRef.current = inHub;
-
-  useEffect(() => {
-    if (hasActiveHash() && !window.history.state?.__hubBacked) {
-      const currentFullUrl = window.location.href;
-      const hubUrl = window.location.pathname + window.location.search;
-      window.history.replaceState({ __inApp: true, __hubRoot: true }, '', hubUrl);
-      window.history.pushState({ __inApp: true, __hubBacked: true }, '', currentFullUrl);
-    }
-
-    const handlePop = () => {
-      if (!inHubRef.current && !hasActiveHash()) {
-        setInHub(true);
-      }
-    };
-    window.addEventListener('popstate', handlePop);
-    return () => window.removeEventListener('popstate', handlePop);
-  }, []);
-
-  const enterProfile = () => {
-    setInHub(false);
-    s.goTo('profile');
-  };
-
-  const enterCategory = () => {
-    setInHub(false);
-    const catUrl = `${window.location.pathname}${window.location.search}#cat=1`;
-    if (s.view !== 'feed' || s.displayPath.length > 0) {
-      s.goTo('feed');
-      window.history.replaceState({ __inApp: true, __hubBacked: true }, '', catUrl);
-    } else {
-      window.history.pushState({ __inApp: true, __hubBacked: true }, '', catUrl);
-    }
-  };
-
-  const returnToHub = () => {
-    setInHub(true);
-    if (window.location.hash) {
-      window.history.replaceState(
-        { __inApp: true, __hubRoot: true },
-        '',
-        window.location.pathname + window.location.search
-      );
-    }
-  };
 
   if (!s.authReady) {
     return (
@@ -122,13 +69,13 @@ export default function App() {
     </div>
   );
 
-  if (inHub) {
+  if (s.view === 'hub') {
     return (
       <div className="page page-app">
         <div className="hub-container">
           <div className="hub-main-title">Главное меню</div>
 
-          <div className="hub-card theme-profile" onClick={enterProfile}>
+          <div className="hub-card theme-profile" onClick={() => s.goTo('profile')}>
             <div className="avatar-wrap">
               <div className="hub-profile-avatar">
                 {s.myAvatarUrl ? (
@@ -147,7 +94,7 @@ export default function App() {
 
           <div className="hub-grid">
             {CATEGORIES.map((cat) => (
-              <div key={cat.id} className={`hub-card ${cat.themeClass}`} onClick={enterCategory}>
+              <div key={cat.id} className={`hub-card ${cat.themeClass}`} onClick={() => s.goTo('feed')}>
                 <div className="hub-card-icon">{cat.icon}</div>
                 <div className="hub-card-body">
                   <div className="hub-card-title">{cat.title}</div>
@@ -169,10 +116,7 @@ export default function App() {
         displayName={s.displayName}
         avatarUrl={s.myAvatarUrl}
         totalUnread={s.totalUnread}
-        onGoTo={(next) => {
-          if (next === 'feed') returnToHub();
-          else s.goTo(next);
-        }}
+        onGoTo={(next) => s.goTo(next)}
       />
 
       {s.view === 'profile' ? (
@@ -184,24 +128,21 @@ export default function App() {
           albumFromGrid={s.albumFromGrid}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
-          onGoTo={(next) => {
-            if (next === 'feed') returnToHub();
-            else s.goTo(next);
-          }}
+          onGoTo={(next) => s.goTo(next)}
           onSignOut={s.handleSignOut}
           onDeleteAccount={s.handleDeleteAccount}
           onAlbumChange={(mode, idx, fromGrid) => {
             s.updateAlbum(mode, idx, fromGrid);
           }}
           onAvatarUpdated={(url) => s.setMyAvatarUrl(url)}
-          onGoFeed={returnToHub}
+          onGoFeed={() => s.goTo('hub')}
         />
       ) : s.view === 'chats' ? (
         <MyChats
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
           onUnreadChanged={s.refreshTotalUnread}
-          onGoHome={returnToHub}
+          onGoHome={() => s.goTo('hub')}
         />
       ) : s.view === 'bookmarks' ? (
         <Bookmarks currentAuthor={s.displayName} fantasies={s.fantasies} onOpenPath={s.handleOpenBookmarkPath} />
