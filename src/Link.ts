@@ -2,7 +2,7 @@ import { getComboKey } from './Tree';
 
 const SEP = '|||';
 
-export type RouteView = 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
+export type RouteView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
 
 export interface AppRouteState {
   view: RouteView;
@@ -16,7 +16,7 @@ export interface AppRouteState {
 
 export function buildMenuShareUrl(path: string[]): string {
   const base = window.location.origin + window.location.pathname;
-  if (path.length === 0) return base;
+  if (path.length === 0) return `${base}#v=feed`;
   const comboKey = getComboKey(path);
   return `${base}#p=${encodeURIComponent(comboKey)}`;
 }
@@ -35,7 +35,7 @@ export function buildProfileShareUrl(author: string): string {
 export function parseRouteFromLocation(): AppRouteState {
   const rawHash = window.location.hash.replace(/^#/, '');
   if (!rawHash) {
-    return { view: 'feed', path: [], chatKey: null, profileAuthor: null };
+    return { view: 'hub', path: [], chatKey: null, profileAuthor: null };
   }
 
   const params = new URLSearchParams(rawHash || window.location.search);
@@ -62,7 +62,7 @@ export function parseRouteFromLocation(): AppRouteState {
   const viewParam = params.get('v') as RouteView | null;
   const chatParam = params.get('c');
 
-  if (viewParam && ['create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
+  if (viewParam && ['feed', 'create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
     return {
       view: viewParam,
       path: [],
@@ -85,10 +85,13 @@ export function parseRouteFromLocation(): AppRouteState {
     return { view: 'feed', path: menuPath, chatKey: null, profileAuthor: null };
   }
 
-  return { view: 'feed', path: [], chatKey: null, profileAuthor: null };
+  return { view: 'hub', path: [], chatKey: null, profileAuthor: null };
 }
 
 export function buildRouteHash(state: AppRouteState): string {
+  if (state.view === 'hub') {
+    return '';
+  }
   if (state.view === 'profile' && state.profileAuthor) {
     const params = new URLSearchParams();
     params.set('u', state.profileAuthor);
@@ -116,7 +119,7 @@ export function buildRouteHash(state: AppRouteState): string {
   if (state.path.length > 0) {
     return `#p=${encodeURIComponent(getComboKey(state.path))}`;
   }
-  return '';
+  return '#v=feed';
 }
 
 export async function shareLink(url: string, title: string, onCopied?: () => void) {
