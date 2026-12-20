@@ -47,6 +47,23 @@ export function useAppNavigation(displayName: string) {
     }
   }, [initialRoute]);
 
+  // Переход на страницу любого пользователя (например, по клику на аватарку в чате)
+  useEffect(() => {
+    const onOpenProfile = (e: Event) => {
+      const author = (e as CustomEvent<string>).detail;
+      if (!author) return;
+      setExitConfirmOpen(false);
+      setView('profile');
+      setProfileAuthor(author);
+      setAlbumMode(null);
+      setAlbumIndex(0);
+      setAlbumFromGrid(false);
+    };
+
+    window.addEventListener('app:open-profile', onOpenProfile);
+    return () => window.removeEventListener('app:open-profile', onOpenProfile);
+  }, []);
+
   // Синхронизация текущего экрана с адресной строкой
   useEffect(() => {
     if (isPopNavRef.current) {
@@ -81,10 +98,9 @@ export function useAppNavigation(displayName: string) {
     }
   }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid]);
 
-  // Обработка системной кнопки «Назад» и вставки ссылки в адресную строку
+  // Обработка системной кнопки «Назад»
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      // Если в адресную строку вставили новую ссылку (появился новый hash), просто открываем её без плашки
       const next = parseRouteFromLocation();
       const nextIsZeroMain =
         next.view === 'feed' &&
