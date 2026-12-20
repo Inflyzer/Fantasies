@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
+import { getStubBackground, loadStubConfig, StubPicker, StubSvg } from './Stub';
 
 interface Props {
   profileAuthor: string;
@@ -17,36 +18,6 @@ interface Props {
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
   onAvatarUpdated?: (url: string | null) => void;
   onGoFeed: () => void;
-}
-
-function AvatarPlaceholder() {
-  return (
-    <svg
-      className="avatar-placeholder-svg"
-      viewBox="0 0 120 120"
-      fill="none"
-      aria-hidden="true"
-    >
-      {/* Тонкие спокойные орбиты */}
-      <circle cx="60" cy="60" r="44" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="3 4" />
-      <circle cx="60" cy="60" r="30" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" />
-
-      {/* Минималистичная четырёхлучевая искра идеи по центру */}
-      <path
-        d="M60 36C61.2 49.5 70.5 58.8 84 60C70.5 61.2 61.2 70.5 60 84C58.8 70.5 49.5 61.2 36 60C49.5 58.8 58.8 49.5 60 36Z"
-        stroke="currentColor"
-        strokeOpacity="0.45"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        fill="currentColor"
-        fillOpacity="0.06"
-      />
-
-      {/* Маленькие спутники-мысли */}
-      <circle cx="83" cy="39" r="2.2" fill="currentColor" fillOpacity="0.35" />
-      <circle cx="38" cy="80" r="1.8" fill="currentColor" fillOpacity="0.28" />
-    </svg>
-  );
 }
 
 export default function Profile({
@@ -80,9 +51,9 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [copied, setCopied] = useState(false);
+  const [stubCfg, setStubCfg] = useState(loadStubConfig);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Превью для среднего кругляшка: 1-е фото, а если оно и есть аватар — то 2-е фото
   const secondaryIdx =
     photos.length === 0
       ? -1
@@ -103,7 +74,6 @@ export default function Profile({
     onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
   };
 
-  // Нажатие на средний кружок всегда открывает карусель с первого фото (индекс 0)
   const handleOpenSecondary = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (photos.length > 0) {
@@ -148,6 +118,8 @@ export default function Profile({
       )}
 
       <div className="profile-banner">
+        {!avatarUrl && <StubPicker config={stubCfg} onChange={setStubCfg} />}
+
         <button
           type="button"
           className={`btn-ghost profile-top-share ${copied ? 'copied' : ''}`}
@@ -194,12 +166,13 @@ export default function Profile({
 
             <div
               className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
+              style={!avatarUrl ? { background: getStubBackground(stubCfg) } : undefined}
               onClick={handleOpenAvatar}
             >
               {avatarUrl ? (
                 <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
               ) : (
-                <AvatarPlaceholder />
+                <StubSvg config={stubCfg} />
               )}
             </div>
 
