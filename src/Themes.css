@@ -1,193 +1,101 @@
 @import './Themes2.css';
 
-/* 1. Сочная изумрудно-зелёная тема (ptheme-malachite) */
-.page.ptheme-malachite,
-.ptheme-malachite .album-overlay,
-.ptheme-malachite .chat-overlay {
-  background: radial-gradient(circle at top right, #007a43, #032617 55%, #01120a);
-}
-.ptheme-malachite .header,
-.ptheme-malachite .fantasy-item,
-.ptheme-malachite .breadcrumbs,
-.ptheme-malachite .floor-card,
-.ptheme-malachite .chat-messages,
-.ptheme-malachite .album-empty-box,
-.ptheme-malachite .album-carousel-stage,
-.ptheme-malachite .photo-grid-item {
-  background: rgba(5, 52, 33, 0.78);
-  border-color: rgba(0, 230, 118, 0.42);
-}
-.ptheme-malachite .btn-pink,
-.ptheme-malachite .profile-add-badge,
-.ptheme-malachite .profile-photo-badge,
-.ptheme-malachite .chat-send-btn,
-.ptheme-malachite .profile-big-avatar {
-  background: linear-gradient(135deg, #00e676, #00a859);
-  box-shadow: 0 6px 22px -4px rgba(0, 230, 118, 0.62);
-}
-.ptheme-malachite .profile-big-avatar {
-  border-color: rgba(105, 240, 174, 0.65);
-}
-.ptheme-malachite .profile-add-badge,
-.ptheme-malachite .profile-photo-badge,
-.ptheme-malachite .profile-secondary-circle {
-  border-color: #032617;
-}
-.ptheme-malachite .profile-secondary-circle {
-  box-shadow: 0 0 0 1.5px rgba(0, 230, 118, 0.65), 0 8px 20px rgba(0, 0, 0, 0.65);
-}
-.ptheme-malachite .btn-ghost:not(.profile-menu-danger):not(.delete-item-btn):not(.album-del-btn) {
-  background: rgba(0, 230, 118, 0.16);
-  border-color: rgba(0, 230, 118, 0.42);
-  color: #b9f6ca;
-}
-.ptheme-malachite .input,
-.ptheme-malachite .chat-input {
-  background: rgba(2, 26, 15, 0.85);
-  border-color: rgba(0, 230, 118, 0.38);
-}
-.ptheme-malachite .chat-msg {
-  background: rgba(3, 38, 23, 0.88);
-  border-color: rgba(0, 230, 118, 0.32);
-}
-.ptheme-malachite .chat-msg.mine {
-  background: linear-gradient(135deg, rgba(0, 230, 118, 0.36), rgba(0, 168, 89, 0.26));
-  border-color: rgba(105, 240, 174, 0.65);
-}
-.ptheme-malachite .empty-text,
-.ptheme-malachite .chat-room-preview,
-.ptheme-malachite .breadcrumbs,
-.ptheme-malachite .chat-msg-author {
-  color: #b9f6ca;
-}
-.ptheme-malachite .profile-menu-divider {
-  background: rgba(0, 230, 118, 0.28);
+/* 1. Сочный изумруд */
+.ptheme-malachite {
+  --t-bg: radial-gradient(circle at top right, #007a43, #032617 55%, #01120a);
+  --t-solid: #032617;
+  --t-deep: rgba(2, 26, 15, 0.88);
+  --t-card: rgba(5, 52, 33, 0.78);
+  --t-grad: linear-gradient(135deg, #00e676, #00a859);
+  --t-grad-soft: linear-gradient(180deg, rgba(0, 230, 118, 0.32), rgba(0, 168, 89, 0.2));
+  --t-glow: rgba(0, 230, 118, 0.58);
+  --t-tint: rgba(0, 230, 118, 0.16);
+  --t-tint-hi: rgba(0, 230, 118, 0.34);
+  --t-border: rgba(0, 230, 118, 0.42);
+  --t-border-hi: rgba(105, 240, 174, 0.72);
+  --t-text: #b9f6ca;
+  --t-accent: #69f0ae;
+  --t-danger-bg: rgba(0, 168, 89, 0.22);
+  --t-danger-border: rgba(105, 240, 174, 0.55);
+  --t-danger-text: #69f0ae;
 }
 
-/* 2. Тёмно-синяя тема — Небоскрёбы (ptheme-startups) */
-.page.ptheme-startups,
-.ptheme-startups .album-overlay,
-.ptheme-startups .chat-overlay {
-  background: radial-gradient(circle at top right, #1e3a8a, #0f172a 55%, #060b19);
-}
-.ptheme-startups .header,
-.ptheme-startups .fantasy-item,
-.ptheme-startups .breadcrumbs,
-.ptheme-startups .floor-card,
-.ptheme-startups .chat-messages,
-.ptheme-startups .album-empty-box,
-.ptheme-startups .album-carousel-stage,
-.ptheme-startups .photo-grid-item {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(59, 130, 246, 0.35);
-}
-.ptheme-startups .btn-pink,
-.ptheme-startups .profile-add-badge,
-.ptheme-startups .profile-photo-badge,
-.ptheme-startups .chat-send-btn,
-.ptheme-startups .profile-big-avatar {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.55);
-}
-.ptheme-startups .profile-big-avatar {
-  border-color: rgba(96, 165, 250, 0.55);
-}
-.ptheme-startups .profile-add-badge,
-.ptheme-startups .profile-photo-badge,
-.ptheme-startups .profile-secondary-circle {
-  border-color: #0f172a;
-}
-.ptheme-startups .profile-secondary-circle {
-  box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.55), 0 8px 20px rgba(0, 0, 0, 0.65);
-}
-.ptheme-startups .btn-ghost:not(.profile-menu-danger):not(.delete-item-btn):not(.album-del-btn) {
-  background: rgba(59, 130, 246, 0.14);
-  border-color: rgba(96, 165, 250, 0.32);
-  color: #bfdbfe;
-}
-.ptheme-startups .input,
-.ptheme-startups .chat-input {
-  background: rgba(9, 14, 28, 0.85);
-  border-color: rgba(96, 165, 250, 0.3);
-}
-.ptheme-startups .chat-msg {
-  background: rgba(15, 23, 42, 0.85);
-  border-color: rgba(96, 165, 250, 0.25);
-}
-.ptheme-startups .chat-msg.mine {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.34), rgba(29, 78, 216, 0.24));
-  border-color: rgba(96, 165, 250, 0.55);
-}
-.ptheme-startups .empty-text,
-.ptheme-startups .chat-room-preview,
-.ptheme-startups .breadcrumbs,
-.ptheme-startups .chat-msg-author {
-  color: #bfdbfe;
-}
-.ptheme-startups .profile-menu-divider {
-  background: rgba(96, 165, 250, 0.22);
+/* 2. Небоскрёбы (Тёмно-синий) */
+.ptheme-startups {
+  --t-bg: radial-gradient(circle at top right, #1e3a8a, #0f172a 55%, #060b19);
+  --t-solid: #0f172a;
+  --t-deep: rgba(9, 14, 28, 0.88);
+  --t-card: rgba(15, 23, 42, 0.8);
+  --t-grad: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --t-grad-soft: linear-gradient(180deg, rgba(59, 130, 246, 0.34), rgba(29, 78, 216, 0.22));
+  --t-glow: rgba(37, 99, 235, 0.55);
+  --t-tint: rgba(59, 130, 246, 0.16);
+  --t-tint-hi: rgba(59, 130, 246, 0.34);
+  --t-border: rgba(96, 165, 250, 0.38);
+  --t-border-hi: rgba(147, 197, 253, 0.72);
+  --t-text: #bfdbfe;
+  --t-accent: #93c5fd;
+  --t-danger-bg: rgba(29, 78, 216, 0.24);
+  --t-danger-border: rgba(147, 197, 253, 0.55);
+  --t-danger-text: #93c5fd;
 }
 
-/* 3. Закатная янтарно-оранжевая тема — Путешествия (ptheme-travel) */
-.page.ptheme-travel,
-.ptheme-travel .album-overlay,
-.ptheme-travel .chat-overlay {
-  background: radial-gradient(circle at top right, #7c2d12, #291507 55%, #140903);
+/* 3. Закат (Янтарно-оранжевый) */
+.ptheme-travel {
+  --t-bg: radial-gradient(circle at top right, #7c2d12, #291507 55%, #140903);
+  --t-solid: #291507;
+  --t-deep: rgba(24, 12, 4, 0.88);
+  --t-card: rgba(41, 21, 7, 0.8);
+  --t-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+  --t-grad-soft: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.22));
+  --t-glow: rgba(234, 88, 12, 0.55);
+  --t-tint: rgba(245, 158, 11, 0.16);
+  --t-tint-hi: rgba(245, 158, 11, 0.34);
+  --t-border: rgba(251, 191, 36, 0.4);
+  --t-border-hi: rgba(252, 211, 77, 0.72);
+  --t-text: #fde68a;
+  --t-accent: #fcd34d;
+  --t-danger-bg: rgba(234, 88, 12, 0.24);
+  --t-danger-border: rgba(252, 211, 77, 0.55);
+  --t-danger-text: #fcd34d;
 }
-.ptheme-travel .header,
-.ptheme-travel .fantasy-item,
-.ptheme-travel .breadcrumbs,
-.ptheme-travel .floor-card,
-.ptheme-travel .chat-messages,
-.ptheme-travel .album-empty-box,
-.ptheme-travel .album-carousel-stage,
-.ptheme-travel .photo-grid-item {
-  background: rgba(41, 21, 7, 0.78);
-  border-color: rgba(245, 158, 11, 0.38);
+
+/* 4. Старая книга (Угольно-пергаментный) */
+.ptheme-stories {
+  --t-bg: radial-gradient(circle at top right, #4a4130, #221f1a 55%, #12100d);
+  --t-solid: #221f1a;
+  --t-deep: rgba(20, 18, 15, 0.88);
+  --t-card: rgba(34, 31, 26, 0.84);
+  --t-grad: linear-gradient(135deg, #bfa670, #786642);
+  --t-grad-soft: linear-gradient(180deg, rgba(191, 166, 112, 0.32), rgba(120, 102, 66, 0.22));
+  --t-glow: rgba(168, 147, 100, 0.5);
+  --t-tint: rgba(214, 190, 138, 0.16);
+  --t-tint-hi: rgba(214, 190, 138, 0.32);
+  --t-border: rgba(214, 190, 138, 0.38);
+  --t-border-hi: rgba(231, 216, 177, 0.7);
+  --t-text: #f3e8c8;
+  --t-accent: #e7d8b1;
+  --t-danger-bg: rgba(120, 102, 66, 0.26);
+  --t-danger-border: rgba(231, 216, 177, 0.55);
+  --t-danger-text: #e7d8b1;
 }
-.ptheme-travel .btn-pink,
-.ptheme-travel .profile-add-badge,
-.ptheme-travel .profile-photo-badge,
-.ptheme-travel .chat-send-btn,
-.ptheme-travel .profile-big-avatar {
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  box-shadow: 0 6px 20px -4px rgba(234, 88, 12, 0.55);
-}
-.ptheme-travel .profile-big-avatar {
-  border-color: rgba(251, 191, 36, 0.55);
-}
-.ptheme-travel .profile-add-badge,
-.ptheme-travel .profile-photo-badge,
-.ptheme-travel .profile-secondary-circle {
-  border-color: #291507;
-}
-.ptheme-travel .profile-secondary-circle {
-  box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.55), 0 8px 20px rgba(0, 0, 0, 0.65);
-}
-.ptheme-travel .btn-ghost:not(.profile-menu-danger):not(.delete-item-btn):not(.album-del-btn) {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(251, 191, 36, 0.34);
-  color: #fde68a;
-}
-.ptheme-travel .input,
-.ptheme-travel .chat-input {
-  background: rgba(24, 12, 4, 0.85);
-  border-color: rgba(251, 191, 36, 0.32);
-}
-.ptheme-travel .chat-msg {
-  background: rgba(41, 21, 7, 0.85);
-  border-color: rgba(251, 191, 36, 0.25);
-}
-.ptheme-travel .chat-msg.mine {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.24));
-  border-color: rgba(251, 191, 36, 0.55);
-}
-.ptheme-travel .empty-text,
-.ptheme-travel .chat-room-preview,
-.ptheme-travel .breadcrumbs,
-.ptheme-travel .chat-msg-author {
-  color: #fde68a;
-}
-.ptheme-travel .profile-menu-divider {
-  background: rgba(251, 191, 36, 0.22);
+
+/* 5. Фантазии (Бордово-розовый) */
+.ptheme-fantasies {
+  --t-bg: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
+  --t-solid: #18040e;
+  --t-deep: rgba(19, 4, 12, 0.88);
+  --t-card: rgba(38, 10, 24, 0.8);
+  --t-grad: linear-gradient(135deg, #ec4899, #e11d48);
+  --t-grad-soft: linear-gradient(180deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.22));
+  --t-glow: rgba(236, 72, 153, 0.55);
+  --t-tint: rgba(244, 114, 182, 0.16);
+  --t-tint-hi: rgba(244, 114, 182, 0.32);
+  --t-border: rgba(244, 114, 182, 0.38);
+  --t-border-hi: rgba(251, 113, 133, 0.72);
+  --t-text: #fbcfe8;
+  --t-accent: #f472b6;
+  --t-danger-bg: rgba(225, 29, 72, 0.22);
+  --t-danger-border: rgba(251, 113, 133, 0.5);
+  --t-danger-text: #fda4af;
 }
