@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { buildChatShareUrl, shareLink } from './Link';
+import { resolveDisplayWords } from './Stats';
 import { fetchMyRooms, type RoomPreview } from './Inbox';
 import Chat from './Chat';
 
@@ -12,15 +13,18 @@ interface Props {
   onGoHome: () => void;
 }
 
+function getRoomKeyFromHash(): string | null {
+  const raw = window.location.hash.replace(/^#/, '');
+  const p = new URLSearchParams(raw);
+  return p.get('v') === 'chats' ? p.get('c') : null;
+}
+
 export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
   const [rooms, setRooms] = useState<RoomPreview[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePath, setActivePath] = useState<string[] | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(getRoomKeyFromHash);
   const [likingKey, setLikingKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  const activePathRef = useRef(activePath);
-  activePathRef.current = activePath;
 
   const loadRooms = useCallback(async () => {
     const list = await fetchMyRooms(currentAuthor, fantasies);
@@ -33,21 +37,39 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
     loadRooms();
   }, [loadRooms]);
 
+  // Следим за изменением адреса (возврат кнопкой Назад со страницы собеседника или закрытие чата)
   useEffect(() => {
-    if (activePath === null) return;
-    window.history.pushState({ __inApp: true, __roomChat: true }, '', window.location.href);
-
-    const handlePop = (e: PopStateEvent) => {
-      if (activePathRef.current === null) return;
-      e.stopImmediatePropagation();
-      setActivePath(null);
-      loadRooms();
-      onUnreadChanged?.();
+    const syncFromHash = () => {
+      const nextKey = getRoomKeyFromHash();
+      setActiveKey(nextKey);
+      if (nextKey === null) {
+        loadRooms();
+        onUnreadChanged?.();
+      }
     };
+    window.addEventListener('popstate', syncFromHash);
+    return () => window.removeEventListener('popstate', syncFromHash);
+  }, [loadRooms, onUnreadChanged]);
 
-    window.addEventListener('popstate', handlePop, true);
-    return () => window.removeEventListener('popstate', handlePop, true);
-  }, [activePath, loadRooms, onUnreadChanged]);
+  const openRoom = (comboKey: string) => {
+    const base = window.location.pathname + window.location.search;
+    window.history.pushState(
+      { __inApp: true },
+      '',
+      `${base}#v=chats&c=${encodeURIComponent(comboKey)}`
+    );
+    setActiveKey(comboKey);
+  };
+
+  const closeRoom = () => {
+    if (getRoomKeyFromHash() !== null) {
+      window.history.back();
+      return;
+    }
+    setActiveKey(null);
+    loadRooms();
+    onUnreadChanged?.();
+  };
 
   useEffect(() => {
     const channel = supabase
@@ -59,6 +81,13 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
       supabase.removeChannel(channel);
     };
   }, [currentAuthor, loadRooms]);
+
+  const activeWords = useMemo(() => {
+    if (!activeKey || activeKey === '__GLOBAL__') return [];
+    const found = rooms.find((r) => r.comboKey === activeKey);
+    if (found) return found.words;
+    return resolveDisplayWords(activeKey.split('|||').filter(Boolean), fantasies);
+  }, [activeKey, rooms, fantasies]);
 
   const handleToggleLike = async (e: React.MouseEvent, room: RoomPreview) => {
     e.stopPropagation();
@@ -104,23 +133,15 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
     }
   };
 
-  if (activePath !== null) {
+  if (activeKey !== null) {
     return (
       <Chat
-        path={activePath}
+        path={activeWords}
         currentAuthor={currentAuthor}
         onRead={onUnreadChanged}
-        onClose={() => {
-          if (window.history.state?.__roomChat) {
-            window.history.back();
-            return;
-          }
-          setActivePath(null);
-          loadRooms();
-          onUnreadChanged?.();
-        }}
+        onClose={closeRoom}
         onGoHome={() => {
-          setActivePath(null);
+          setActiveKey(null);
           onUnreadChanged?.();
           onGoHome();
         }}
@@ -141,7 +162,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
           <div
             key={r.comboKey}
             className={`fantasy-item chat-room-card ${r.unreadCount > 0 ? 'has-unread' : ''}`}
-            onClick={() => setActivePath(r.words)}
+            onClick={() => openRoom(r.comboKey)}
           >
             <div className="chat-room-top">
               {r.comboKey === '__GLOBAL__' ? (
