@@ -71,7 +71,7 @@
   flex-shrink: 0;
 }
 
-/* Точные координаты окружности R=105px (одинаковый зазор 7px от аватарки и 5px между кружками) */
+/* Идеальная дуга с зазором 7px от аватарки и равным шагом 13° */
 .profile-theme-dot {
   position: absolute;
   width: 20px;
@@ -96,22 +96,22 @@
 
 .profile-theme-dot.arc-dot-0 {
   top: 0px;
-  left: 19px;
+  left: 7px;
 }
 .profile-theme-dot.arc-dot-1 {
-  top: 15px;
-  left: 0px;
+  top: 17px;
+  left: -8px;
 }
 .profile-theme-dot.arc-dot-2 {
-  top: 33px;
-  left: -14px;
+  top: 37px;
+  left: -19px;
 }
 .profile-theme-dot.arc-dot-3 {
-  top: 54px;
-  left: -23px;
+  top: 60px;
+  left: -26px;
 }
 .profile-theme-dot.arc-dot-4 {
-  top: 76px;
+  top: 83px;
   left: -27px;
 }
 
