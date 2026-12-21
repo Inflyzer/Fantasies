@@ -13,19 +13,15 @@ export interface FloatingTileState {
 
 interface UseGridDragParams {
   canDrag: boolean;
-  canLongPress: boolean;
   photos: UserPhoto[];
   draftPhotos: UserPhoto[];
-  onLongPress: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
 export function useGridDrag({
   canDrag,
-  canLongPress,
   photos,
   draftPhotos,
-  onLongPress,
   onDraftChange,
 }: UseGridDragParams) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -46,8 +42,6 @@ export function useGridDrag({
   const canDragRef = useRef(canDrag);
   canDragRef.current = canDrag;
 
-  const onLongPressRef = useRef(onLongPress);
-  onLongPressRef.current = onLongPress;
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
 
@@ -249,45 +243,30 @@ export function useGridDrag({
     photo: UserPhoto,
     tileEl: HTMLElement | null
   ) => {
+    if (!canDragRef.current) return;
+
+    const list =
+      draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
+    if (list.length <= 1) return;
+
     startPosRef.current = { x: clientX, y: clientY };
     pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
     clearPressTimer();
 
-    if (canDragRef.current) {
-      const list =
-        draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
-      if (list.length <= 1) return;
-
-      pressTimerRef.current = window.setTimeout(() => {
-        pressTimerRef.current = null;
-        suppressClickRef.current = true;
-        draggingIdRef.current = photo.id;
-        setDraggingId(photo.id);
-        startFloating(photo);
-
-        if (navigator.vibrate) {
-          try {
-            navigator.vibrate(20);
-          } catch {}
-        }
-      }, 150);
-      return;
-    }
-
-    if (!canLongPress) return;
-
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = null;
       suppressClickRef.current = true;
-      onLongPressRef.current(photo);
+      draggingIdRef.current = photo.id;
+      setDraggingId(photo.id);
+      startFloating(photo);
 
       if (navigator.vibrate) {
         try {
-          navigator.vibrate(25);
+          navigator.vibrate(20);
         } catch {}
       }
-    }, 340);
+    }, 150);
   };
 
   const handleTileTouchStart = (e: React.TouchEvent, photo: UserPhoto) => {
