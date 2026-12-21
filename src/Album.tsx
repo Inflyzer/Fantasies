@@ -46,7 +46,8 @@ export default function Album({
   onStateChange,
 }: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
-  const [tileButtonsVisible, setTileButtonsVisible] = useState(true);
+  const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
@@ -84,6 +85,18 @@ export default function Album({
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
+  };
+
+  const handleDeleteAll = async () => {
+    if (deletingAll || photos.length === 0) return;
+    if (!confirm('Удалить все фото?')) return;
+
+    setDeletingAll(true);
+    const snapshot = [...photos];
+    for (const item of snapshot) {
+      await onDelete(item, true);
+    }
+    setDeletingAll(false);
   };
 
   const handleOverlayBackgroundClick = (e: React.MouseEvent) => {
@@ -137,7 +150,7 @@ export default function Album({
           currentIndex={currentIndex}
           sortMode={sort.sortMode}
           reordering={sort.reordering}
-          savingOrder={savingOrder}
+          savingOrder={savingOrder || deletingAll}
           onStartMode={(mode) => handleStartReorder(mode)}
           onCloseMode={sort.closeReordering}
         />
@@ -197,6 +210,7 @@ export default function Album({
           photos={photos}
           reordering={sort.reordering}
           hasOrderChanged={sort.hasOrderChanged}
+          canUndo={sort.canUndo}
           viewMode={viewMode}
           currentIndex={currentIndex}
           photosCount={photos.length}
@@ -204,6 +218,7 @@ export default function Album({
           isActiveAvatar={isActiveAvatar}
           uploadingPct={uploadingPct}
           deletingId={deletingId}
+          deletingAll={deletingAll}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
           onPrev={goPrev}
@@ -211,12 +226,14 @@ export default function Album({
           onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
           onStartReorder={() => handleStartReorder('list')}
+          onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
           onCancelReorder={sort.closeReordering}
           onConfirmReorder={sort.confirmReordering}
           onSetAvatar={onSetAvatar}
           onUploadFiles={(files) => onUpload(files, () => onStateChange(viewMode, 0, cameFromGrid))}
           onDelete={onDelete}
+          onDeleteAll={handleDeleteAll}
         />
       </div>
     </div>
