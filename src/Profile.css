@@ -153,8 +153,8 @@
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(13, 2, 8, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  color: #fff;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+  color: #fbcfe8;
   font-size: 11px;
   font-weight: 800;
   display: flex;
@@ -229,20 +229,21 @@
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.9) !important;
 }
 
-/* Вертикальный список сортировки фото (старый режим + кнопка "Сделать первой") */
+/* Вертикальный список сортировки фото */
 .photo-sort-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
 }
 
 .photo-sort-row {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid rgba(244, 114, 182, 0.14);
 }
 
@@ -270,8 +271,8 @@
 
 .photo-sort-thumb-wrap {
   position: relative;
-  width: 132px;
-  height: 132px;
+  width: 120px;
+  height: 120px;
   flex-shrink: 0;
   border-radius: 16px;
   overflow: hidden;
@@ -286,21 +287,28 @@
   display: block;
 }
 
+.photo-sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .photo-sort-arrows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .photo-sort-arrow-btn {
   width: 56px;
-  height: 40px;
-  border-radius: 12px;
+  height: 56px;
+  border-radius: 14px;
   border: 1px solid rgba(244, 114, 182, 0.3);
   background: rgba(38, 10, 24, 0.75);
   color: #fce7f3;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -312,7 +320,8 @@
 }
 
 .photo-sort-first-btn {
-  font-size: 18px;
+  height: 120px;
+  font-size: 22px;
 }
 
 .photo-sort-arrow-btn:active:not(:disabled) {
