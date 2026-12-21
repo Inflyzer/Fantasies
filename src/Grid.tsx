@@ -111,6 +111,9 @@ export default function Grid({
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const isFloatingSelectedDelete =
     floating && deleteMode ? selectedDeleteSet.has(floating.photo.id) : false;
+  const floatingIndex = floating
+    ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
+    : -1;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -119,6 +122,7 @@ export default function Grid({
           <Tile
             key={photo.id}
             photo={photo}
+            index={idx}
             isOwner={isOwner}
             isAvatar={avatarUrl === photo.url}
             isCopied={copiedId === photo.id}
@@ -166,6 +170,15 @@ export default function Grid({
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
+          {buttonsVisible && floatingIndex !== -1 && (
+            <span
+              className={`photo-tile-btn pos-tl photo-tile-num ${
+                isFloatingAvatar ? 'avatar-active' : ''
+              }`}
+            >
+              {floatingIndex + 1}
+            </span>
+          )}
         </div>
       )}
     </div>
