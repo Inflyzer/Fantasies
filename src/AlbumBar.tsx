@@ -7,10 +7,11 @@ import {
   IconCheck,
   IconClose,
   IconDownload,
+  IconGrid,
+  IconList,
   IconPlus,
   IconReset,
   IconShare,
-  IconSort,
   IconTrash,
   IconUndo,
 } from './Icons';
@@ -20,6 +21,7 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   reordering: boolean;
+  isListView: boolean;
   hasOrderChanged: boolean;
   canUndo: boolean;
   viewMode: 'carousel' | 'grid';
@@ -36,7 +38,7 @@ interface Props {
   onNext: () => void;
   onGoFirst: () => void;
   onShowGrid: () => void;
-  onStartReorder: () => void;
+  onToggleSortView: () => void;
   onUndoReorder: () => void;
   onResetReorder: () => void;
   onCancelReorder: () => void;
@@ -118,15 +120,15 @@ export default function AlbumBar(props: Props) {
     </button>
   );
 
-  const sortBtn = props.isOwner && props.photosCount > 1 && (
+  const listToggleBtn = props.isOwner && (props.photosCount > 1 || props.isListView) && (
     <button
       type="button"
       className="btn-ghost album-bar-btn"
-      disabled={props.deletingAll}
-      onClick={props.onStartReorder}
-      aria-label="Порядок"
+      disabled={props.savingOrder}
+      onClick={props.onToggleSortView}
+      aria-label={props.isListView ? 'Вид сеткой' : 'Вид списком'}
     >
-      <IconSort />
+      {props.isListView ? <IconGrid /> : <IconList />}
     </button>
   );
 
@@ -145,6 +147,7 @@ export default function AlbumBar(props: Props) {
         {props.reordering ? (
           props.hasOrderChanged ? (
             <div className="album-bar-row">
+              {listToggleBtn}
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
@@ -183,7 +186,8 @@ export default function AlbumBar(props: Props) {
               </button>
             </div>
           ) : (
-            <div className="album-sort-bar">
+            <div className="album-bar-row">
+              {listToggleBtn}
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
@@ -192,14 +196,15 @@ export default function AlbumBar(props: Props) {
               >
                 <IconClose />
               </button>
-              <div className="album-no-changes">Нет изменений</div>
+              <div className="album-no-changes" style={{ flex: 2 }}>
+                Нет изменений
+              </div>
             </div>
           )
         ) : props.viewMode === 'carousel' ? (
-          <Slide {...props} sortBtn={sortBtn} addBtn={addBtn} />
+          <Slide {...props} sortBtn={null} addBtn={addBtn} />
         ) : (
           <div className="album-bar-row">
-            {sortBtn}
             {props.photosCount > 0 && (
               <button
                 type="button"
