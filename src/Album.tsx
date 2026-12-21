@@ -76,8 +76,15 @@ export default function Album({
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
   const handleStartEdit = () => {
+    if (viewMode === 'carousel') {
+      const cur = photos[currentIndex] || null;
+      setFocusPhotoId(cur ? cur.id : null);
+      sort.startEditing('list');
+      return;
+    }
+    setFocusPhotoId(null);
     setDragEnabled(true);
-    sort.startEditing();
+    sort.startEditing('edit');
   };
 
   const handleToggleSortView = () => {
@@ -174,7 +181,7 @@ export default function Album({
             draftPhotos={sort.draftPhotos}
             avatarUrl={avatarUrl}
             focusPhotoId={focusPhotoId}
-            onDraftChange={sort.updateDraftPhotos}
+            onDraftChange={(next) => sort.updateDraftPhotos(next)}
             onToggleAvatar={(photo) => onSetAvatar(photo, false)}
             onMarkDelete={sort.markDraftDeleted}
           />
@@ -202,7 +209,8 @@ export default function Album({
             onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => onSetAvatar(photo, false)}
             onDelete={(photo) => onDelete(photo, false)}
-            onDraftChange={sort.updateDraftPhotos}
+            onRecordStep={sort.recordStep}
+            onDraftChange={(next, skipHistory) => sort.updateDraftPhotos(next, skipHistory)}
           />
         )}
 
