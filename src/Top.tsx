@@ -38,7 +38,7 @@ export default function Top({
     isOwner &&
     !loading &&
     photosCount > 0 &&
-    viewMode === 'grid';
+    (reordering || viewMode === 'grid' || (viewMode === 'carousel' && photosCount > 1));
 
   return (
     <div className="album-top-bar">
