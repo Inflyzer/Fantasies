@@ -5,12 +5,14 @@ export type SortMode = 'grid' | 'list' | null;
 
 export interface AlbumDraftPayload {
   ordered: UserPhoto[];
+  nextAvatarUrl: string | null;
   deletedPhotos: UserPhoto[];
 }
 
 export function useAlbumSort(
   profileAuthor: string,
   photos: UserPhoto[],
+  avatarUrl: string | null,
   loading: boolean,
   onApplyDraft: (payload: AlbumDraftPayload) => Promise<boolean>
 ) {
@@ -27,6 +29,7 @@ export function useAlbumSort(
     }
   });
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
+  const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | null>(avatarUrl);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
 
   const reordering = sortMode !== null;
@@ -35,9 +38,10 @@ export function useAlbumSort(
 
   useEffect(() => {
     if (!reordering) {
+      setDraftAvatarUrl(avatarUrl);
       setDeletedIds([]);
     }
-  }, [reordering]);
+  }, [reordering, avatarUrl]);
 
   useEffect(() => {
     if (!reordering || loading) return;
@@ -72,13 +76,15 @@ export function useAlbumSort(
         photoMap.forEach((item) => restored.push(item));
         if (restored.length > 0) {
           setDraftPhotos(restored);
+          setDraftAvatarUrl(avatarUrl);
           return;
         }
       }
     } catch {}
 
     setDraftPhotos([...photos]);
-  }, [reordering, loading, photos, draftPhotos.length, deletedIds.length, sortActiveKey, draftStorageKey]);
+    setDraftAvatarUrl(avatarUrl);
+  }, [reordering, loading, photos, avatarUrl, draftPhotos.length, deletedIds.length, sortActiveKey, draftStorageKey]);
 
   const updateDraftPhotos = (next: UserPhoto[]) => {
     setDraftPhotos(next);
@@ -87,16 +93,22 @@ export function useAlbumSort(
     } catch {}
   };
 
+  const toggleDraftAvatar = (photo: UserPhoto) => {
+    setDraftAvatarUrl((prev) => (prev === photo.url ? null : photo.url));
+  };
+
   const markDraftDeleted = (photo: UserPhoto) => {
     const base = draftPhotos.length > 0 ? draftPhotos : photos;
     const next = base.filter((p) => p.id !== photo.id);
     updateDraftPhotos(next);
     setDeletedIds((prev) => (prev.includes(photo.id) ? prev : [...prev, photo.id]));
+    setDraftAvatarUrl((prev) => (prev === photo.url ? null : prev));
   };
 
   const hasOrderChanged =
     reordering &&
     (deletedIds.length > 0 ||
+      draftAvatarUrl !== avatarUrl ||
       (draftPhotos.length > 0 &&
         (draftPhotos.length !== photos.length ||
           draftPhotos.some((p, i) => p.id !== photos[i]?.id))));
@@ -108,7 +120,7 @@ export function useAlbumSort(
     const ordered = draftPhotos.length > 0 || deletedIds.length > 0 ? draftPhotos : photos;
     const delSet = new Set(deletedIds);
     const deletedPhotos = photos.filter((p) => delSet.has(p.id));
-    return { ordered, deletedPhotos };
+    return { ordered, nextAvatarUrl: draftAvatarUrl, deletedPhotos };
   };
 
   const getPayloadRef = useRef(getPayload);
@@ -143,11 +155,12 @@ export function useAlbumSort(
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
+      setDraftAvatarUrl(avatarUrl);
     };
 
     window.addEventListener('popstate', handlePop, true);
     return () => window.removeEventListener('popstate', handlePop, true);
-  }, [reordering, sortActiveKey, draftStorageKey]);
+  }, [reordering, avatarUrl, sortActiveKey, draftStorageKey]);
 
   const startReordering = (mode: 'grid' | 'list') => {
     if (photos.length === 0) return;
@@ -157,6 +170,7 @@ export function useAlbumSort(
       sessionStorage.removeItem(draftStorageKey);
     } catch {}
     setDraftPhotos([...photos]);
+    setDraftAvatarUrl(avatarUrl);
     setDeletedIds([]);
     setSortMode(mode);
   };
@@ -166,6 +180,7 @@ export function useAlbumSort(
       sessionStorage.removeItem(draftStorageKey);
     } catch {}
     setDraftPhotos([...photos]);
+    setDraftAvatarUrl(avatarUrl);
     setDeletedIds([]);
   };
 
@@ -177,6 +192,7 @@ export function useAlbumSort(
     setSortMode(null);
     setDraftPhotos([]);
     setDeletedIds([]);
+    setDraftAvatarUrl(avatarUrl);
     if (window.history.state?.__albumSort) {
       window.history.back();
     }
@@ -191,8 +207,10 @@ export function useAlbumSort(
     sortMode,
     reordering,
     draftPhotos,
+    draftAvatarUrl,
     hasOrderChanged,
     updateDraftPhotos,
+    toggleDraftAvatar,
     markDraftDeleted,
     startReordering,
     resetReordering,
