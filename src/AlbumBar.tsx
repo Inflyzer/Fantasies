@@ -11,6 +11,8 @@ import {
   IconReset,
   IconShare,
   IconSort,
+  IconTrash,
+  IconUndo,
 } from './Icons';
 
 interface Props {
@@ -19,6 +21,7 @@ interface Props {
   photos: UserPhoto[];
   reordering: boolean;
   hasOrderChanged: boolean;
+  canUndo: boolean;
   viewMode: 'carousel' | 'grid';
   currentIndex: number;
   photosCount: number;
@@ -26,6 +29,7 @@ interface Props {
   isActiveAvatar: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
+  deletingAll: boolean;
   savingOrder: boolean;
   settingAvatar: boolean;
   onPrev: () => void;
@@ -33,12 +37,14 @@ interface Props {
   onGoFirst: () => void;
   onShowGrid: () => void;
   onStartReorder: () => void;
+  onUndoReorder: () => void;
   onResetReorder: () => void;
   onCancelReorder: () => void;
   onConfirmReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onUploadFiles: (files: File[]) => void;
   onDelete: (photo: UserPhoto) => void;
+  onDeleteAll: () => void;
 }
 
 export async function downloadPhotoFile(url: string) {
@@ -100,7 +106,7 @@ export default function AlbumBar(props: Props) {
     <button
       type="button"
       className="btn-pink album-bar-btn"
-      disabled={props.uploadingPct !== null}
+      disabled={props.uploadingPct !== null || props.deletingAll}
       onClick={() => fileInputRef.current?.click()}
       aria-label="Добавить"
     >
@@ -116,6 +122,7 @@ export default function AlbumBar(props: Props) {
     <button
       type="button"
       className="btn-ghost album-bar-btn"
+      disabled={props.deletingAll}
       onClick={props.onStartReorder}
       aria-label="Порядок"
     >
@@ -137,7 +144,7 @@ export default function AlbumBar(props: Props) {
       <div className="album-bottom-bar">
         {props.reordering ? (
           props.hasOrderChanged ? (
-            <div className="album-sort-bar">
+            <div className="album-bar-row">
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
@@ -146,6 +153,15 @@ export default function AlbumBar(props: Props) {
                 aria-label="Отменить"
               >
                 <IconClose />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={props.savingOrder || !props.canUndo}
+                onClick={props.onUndoReorder}
+                aria-label="Шаг назад"
+              >
+                <IconUndo />
               </button>
               <button
                 type="button"
@@ -184,12 +200,11 @@ export default function AlbumBar(props: Props) {
         ) : (
           <div className="album-bar-row">
             {sortBtn}
-            {addBtn}
             {props.photosCount > 0 && (
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
-                disabled={zipPct !== null}
+                disabled={zipPct !== null || props.deletingAll}
                 onClick={handleDownloadZip}
                 aria-label="Скачать архив"
               >
@@ -200,9 +215,26 @@ export default function AlbumBar(props: Props) {
                 )}
               </button>
             )}
+            {addBtn}
+            {props.isOwner && props.photosCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn album-del-btn"
+                disabled={props.deletingAll || props.uploadingPct !== null || Boolean(props.deletingId)}
+                onClick={props.onDeleteAll}
+                aria-label="Удалить все фото"
+              >
+                {props.deletingAll ? (
+                  <span className="album-pct-label">...</span>
+                ) : (
+                  <IconTrash />
+                )}
+              </button>
+            )}
             <button
               type="button"
               className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
+              disabled={props.deletingAll}
               onClick={handleShareAlbum}
               aria-label="Поделиться альбомом"
             >
