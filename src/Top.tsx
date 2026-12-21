@@ -1,6 +1,6 @@
 import React from 'react';
 import { type SortMode } from './Sort';
-import { IconClose, IconEdit, IconSort } from './Icons';
+import { IconClose, IconEdit, IconGrid, IconList, IconSort } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -11,11 +11,10 @@ interface Props {
   currentIndex: number;
   sortMode: SortMode;
   reordering: boolean;
-  dragEnabled: boolean;
   savingOrder: boolean;
-  onToggleDrag: () => void;
   onStartEdit: () => void;
   onCancelEdit: () => void;
+  onToggleSortView: () => void;
 }
 
 export default function Top({
@@ -27,13 +26,14 @@ export default function Top({
   currentIndex,
   sortMode,
   reordering,
-  dragEnabled,
   savingOrder,
-  onToggleDrag,
   onStartEdit,
   onCancelEdit,
+  onToggleSortView,
 }: Props) {
   const isEditGrid = sortMode === 'edit';
+  const isListView = sortMode === 'list';
+
   const showRightAction =
     isOwner &&
     !loading &&
@@ -41,16 +41,26 @@ export default function Top({
     (reordering || viewMode === 'grid' || (viewMode === 'carousel' && photosCount > 1));
 
   return (
-    <div className="album-top-bar">
+    <div className={`album-top-bar ${reordering ? 'is-edit-solid' : ''}`}>
       {isEditGrid ? (
         <button
           type="button"
-          className={`btn-ghost album-top-back ${dragEnabled ? 'is-drag-active' : ''}`}
+          className="btn-ghost album-top-back"
           disabled={savingOrder || displayedCount <= 1}
-          onClick={onToggleDrag}
-          aria-label="Перемещение фото"
+          onClick={onToggleSortView}
+          aria-label="Вид списком"
         >
-          <IconSort />
+          <IconList />
+        </button>
+      ) : isListView ? (
+        <button
+          type="button"
+          className="btn-ghost album-top-back"
+          disabled={savingOrder}
+          onClick={onToggleSortView}
+          aria-label="Вид сеткой"
+        >
+          <IconGrid />
         </button>
       ) : (
         <button
@@ -90,6 +100,16 @@ export default function Top({
             aria-label="Выйти без сохранения"
           >
             <IconClose />
+          </button>
+        ) : viewMode === 'carousel' ? (
+          <button
+            type="button"
+            className="btn-ghost album-top-trash"
+            disabled={savingOrder}
+            onClick={onStartEdit}
+            aria-label="Изменить порядок"
+          >
+            <IconSort />
           </button>
         ) : (
           <button
