@@ -7,7 +7,6 @@ import {
   IconCheck,
   IconClose,
   IconDownload,
-  IconGear,
   IconPlus,
   IconReset,
   IconShare,
@@ -33,7 +32,6 @@ interface Props {
   onNext: () => void;
   onGoFirst: () => void;
   onShowGrid: () => void;
-  onStartGridEdit: () => void;
   onStartReorder: () => void;
   onResetReorder: () => void;
   onCancelReorder: () => void;
@@ -186,16 +184,6 @@ export default function AlbumBar(props: Props) {
         ) : (
           <div className="album-bar-row">
             {sortBtn}
-            {props.isOwner && props.photosCount > 0 && (
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                onClick={props.onStartGridEdit}
-                aria-label="Режим правки"
-              >
-                <IconGear />
-              </button>
-            )}
             {addBtn}
             {props.photosCount > 0 && (
               <button
