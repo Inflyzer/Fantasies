@@ -12,7 +12,6 @@ interface Props {
   avatarUrl: string | null;
   toolsActive: boolean;
   reordering: boolean;
-  deleteMode?: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
   settingAvatar: boolean;
@@ -30,7 +29,6 @@ export default function Grid({
   avatarUrl,
   toolsActive,
   reordering,
-  deleteMode = false,
   draftPhotos,
   deletingId,
   settingAvatar,
@@ -107,11 +105,7 @@ export default function Grid({
             onTouchStart={(e) => handleTileTouchStart(e, photo.id)}
             onMouseDown={(e) => handleTileMouseDown(e, photo.id)}
             onClick={() => {
-              if (suppressClickRef.current) return;
-              if (reordering) {
-                if (deleteMode) onDeletePhoto(photo);
-                return;
-              }
+              if (suppressClickRef.current || reordering) return;
               onSelectPhoto(idx);
             }}
             onDownload={() => handleDownload(photo)}
