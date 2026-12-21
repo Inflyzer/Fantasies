@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { shareLink } from './Link';
-import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
 import Tile from './Tile';
+import Menu from './Menu';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
-  toolsActive: boolean;
   reordering: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
   settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
-  onStartReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDeletePhoto: (photo: UserPhoto) => void;
+  onToggleDraftAvatar?: (photo: UserPhoto) => void;
+  onMarkDelete?: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
@@ -27,19 +26,18 @@ export default function Grid({
   profileAuthor,
   photos,
   avatarUrl,
-  toolsActive,
   reordering,
   draftPhotos,
   deletingId,
   settingAvatar,
   onSelectPhoto,
-  onStartReorder,
   onSetAvatar,
   onDeletePhoto,
+  onToggleDraftAvatar,
+  onMarkDelete,
   onDraftChange,
 }: Props) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [menuPhoto, setMenuPhoto] = useState<UserPhoto | null>(null);
 
   const {
     draggingId,
@@ -48,41 +46,22 @@ export default function Grid({
     handleTileTouchStart,
     handleTileMouseDown,
   } = useGridDrag({
-    isOwner,
+    canDrag: isOwner && reordering,
+    canLongPress: !reordering,
     photos,
-    reordering,
     draftPhotos,
-    onStartReorder,
+    onLongPress: (photo) => setMenuPhoto(photo),
     onDraftChange,
   });
 
-  const handleDownload = async (photo: UserPhoto) => {
-    if (downloadingId) return;
-    setDownloadingId(photo.id);
-    await downloadPhotoFile(photo.url);
-    setDownloadingId(null);
-  };
-
-  const handleShare = (photo: UserPhoto, idx: number) => {
-    const base = window.location.origin + window.location.pathname;
-    const params = new URLSearchParams();
-    params.set('u', profileAuthor);
-    params.set('album', 'carousel');
-    if (idx > 0) params.set('idx', String(idx));
-    const url = `${base}#${params.toString()}`;
-
-    shareLink(url, `Фото пользователя ${profileAuthor}`, () => {
-      setCopiedId(photo.id);
-      setTimeout(() => setCopiedId((prev) => (prev === photo.id ? null : prev)), 2000);
-    });
-  };
-
-  const displayedPhotos =
-    reordering && draftPhotos.length > 0 ? draftPhotos : photos;
-
+  const displayedPhotos = reordering ? draftPhotos : photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const floatingIndex = floating
     ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
+    : -1;
+
+  const menuPhotoIndex = menuPhoto
+    ? displayedPhotos.findIndex((p) => p.id === menuPhoto.id)
     : -1;
 
   return (
@@ -95,23 +74,19 @@ export default function Grid({
             index={idx}
             isOwner={isOwner}
             isAvatar={avatarUrl === photo.url}
-            isCopied={copiedId === photo.id}
-            isDownloading={downloadingId === photo.id}
-            isDeleting={deletingId === photo.id}
-            settingAvatar={settingAvatar}
-            toolsActive={toolsActive}
             reordering={reordering}
             isDragging={draggingId === photo.id}
-            onTouchStart={(e) => handleTileTouchStart(e, photo.id)}
-            onMouseDown={(e) => handleTileMouseDown(e, photo.id)}
+            onTouchStart={(e) => handleTileTouchStart(e, photo)}
+            onMouseDown={(e) => handleTileMouseDown(e, photo)}
             onClick={() => {
-              if (suppressClickRef.current || reordering) return;
+              if (suppressClickRef.current) return;
+              if (reordering) {
+                onMarkDelete?.(photo);
+                return;
+              }
               onSelectPhoto(idx);
             }}
-            onDownload={() => handleDownload(photo)}
-            onShare={() => handleShare(photo, idx)}
-            onSetAvatar={() => onSetAvatar(photo)}
-            onDelete={() => onDeletePhoto(photo)}
+            onToggleAvatar={() => onToggleDraftAvatar?.(photo)}
           />
         ))}
       </div>
@@ -129,9 +104,26 @@ export default function Grid({
         >
           <img src={floating.photo.url} alt="" draggable={false} />
           {floatingIndex !== -1 && (
-            <span className="photo-tile-order-badge">{floatingIndex + 1}</span>
+            <span className={`photo-tile-order-badge ${isFloatingAvatar ? 'is-avatar' : ''}`}>
+              {floatingIndex + 1}
+            </span>
           )}
         </div>
+      )}
+
+      {menuPhoto && (
+        <Menu
+          photo={menuPhoto}
+          index={Math.max(0, menuPhotoIndex)}
+          isOwner={isOwner}
+          isAvatar={avatarUrl === menuPhoto.url}
+          profileAuthor={profileAuthor}
+          settingAvatar={settingAvatar}
+          deletingId={deletingId}
+          onClose={() => setMenuPhoto(null)}
+          onSetAvatar={onSetAvatar}
+          onDelete={onDeletePhoto}
+        />
       )}
     </div>
   );
