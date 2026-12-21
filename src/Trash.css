@@ -1,6 +1,7 @@
 /* Сетка и список прокручиваются на всю высоту под плавающими кнопками без барьеров */
 .album-inner.is-floating-bars {
   position: relative;
+  justify-content: space-between;
 }
 
 .album-inner.is-floating-bars .album-top-bar {
@@ -13,9 +14,10 @@
   pointer-events: auto;
 }
 
-.album-inner.is-floating-bars .album-bottom-bar {
+.album-inner.is-floating-bars > div:last-child {
   position: relative;
   z-index: 10;
+  margin-top: auto;
   pointer-events: none;
 }
 
@@ -69,8 +71,8 @@
   transform: scale(0.95);
 }
 
-/* ВСЕ сплошные кнопки в альбоме и плашки шапки в редактировании — выпуклые (кроме вогнутой) */
-.album-overlay .btn-pink:not(.is-pressed),
+/* Сплошные кнопки ВНУТРИ панелей альбома и плашки шапки в редактировании — выпуклые */
+.album-bottom-bar .btn-pink:not(.is-pressed),
 .album-top-bar.is-edit-solid .album-top-back,
 .album-top-bar.is-edit-solid .album-top-counter,
 .album-top-bar.is-edit-solid .album-top-trash {
@@ -83,7 +85,7 @@
     0 6px 18px rgba(236, 72, 153, 0.55) !important;
 }
 
-.ptheme-malachite .album-overlay .btn-pink:not(.is-pressed),
+.ptheme-malachite .album-bottom-bar .btn-pink:not(.is-pressed),
 .ptheme-malachite .album-top-bar.is-edit-solid .album-top-back,
 .ptheme-malachite .album-top-bar.is-edit-solid .album-top-counter,
 .ptheme-malachite .album-top-bar.is-edit-solid .album-top-trash {
@@ -94,7 +96,7 @@
     0 6px 18px rgba(16, 185, 129, 0.55) !important;
 }
 
-.ptheme-startups .album-overlay .btn-pink:not(.is-pressed),
+.ptheme-startups .album-bottom-bar .btn-pink:not(.is-pressed),
 .ptheme-startups .album-top-bar.is-edit-solid .album-top-back,
 .ptheme-startups .album-top-bar.is-edit-solid .album-top-counter,
 .ptheme-startups .album-top-bar.is-edit-solid .album-top-trash {
@@ -105,7 +107,7 @@
     0 6px 18px rgba(59, 130, 246, 0.55) !important;
 }
 
-.ptheme-travel .album-overlay .btn-pink:not(.is-pressed),
+.ptheme-travel .album-bottom-bar .btn-pink:not(.is-pressed),
 .ptheme-travel .album-top-bar.is-edit-solid .album-top-back,
 .ptheme-travel .album-top-bar.is-edit-solid .album-top-counter,
 .ptheme-travel .album-top-bar.is-edit-solid .album-top-trash {
@@ -116,7 +118,7 @@
     0 6px 18px rgba(249, 115, 22, 0.55) !important;
 }
 
-.ptheme-stories .album-overlay .btn-pink:not(.is-pressed),
+.ptheme-stories .album-bottom-bar .btn-pink:not(.is-pressed),
 .ptheme-stories .album-top-bar.is-edit-solid .album-top-back,
 .ptheme-stories .album-top-bar.is-edit-solid .album-top-counter,
 .ptheme-stories .album-top-bar.is-edit-solid .album-top-trash {
