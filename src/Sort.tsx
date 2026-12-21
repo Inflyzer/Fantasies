@@ -9,6 +9,12 @@ export interface AlbumDraftPayload {
   deletedPhotos: UserPhoto[];
 }
 
+interface DraftSnapshot {
+  photos: UserPhoto[];
+  avatarUrl: string | null;
+  deletedIds: string[];
+}
+
 export function useAlbumSort(
   profileAuthor: string,
   photos: UserPhoto[],
@@ -33,6 +39,7 @@ export function useAlbumSort(
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
   const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | null>(avatarUrl);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [historyStack, setHistoryStack] = useState<DraftSnapshot[]>([]);
 
   const reordering = sortMode !== null;
   const reorderingRef = useRef(reordering);
@@ -42,10 +49,11 @@ export function useAlbumSort(
     if (!reordering) {
       setDraftAvatarUrl(avatarUrl);
       setDeletedIds([]);
+      setHistoryStack([]);
     }
   }, [reordering, avatarUrl]);
 
-  // Синхронизируем черновик, если фото удалили напрямую кнопкой на плитке
+  // Синхронизируем черновик и историю, если фото удалили напрямую кнопкой на плитке
   useEffect(() => {
     if (!reordering || loading) return;
 
@@ -57,6 +65,7 @@ export function useAlbumSort(
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
+      setHistoryStack([]);
       return;
     }
 
@@ -71,6 +80,13 @@ export function useAlbumSort(
         const next = prev.filter((p) => validIds.has(p.id));
         return next.length === prev.length ? prev : next;
       });
+      setHistoryStack((prev) =>
+        prev.map((snap) => ({
+          ...snap,
+          photos: snap.photos.filter((p) => validIds.has(p.id)),
+          deletedIds: snap.deletedIds.filter((id) => validIds.has(id)),
+        }))
+      );
       return;
     }
 
@@ -101,7 +117,20 @@ export function useAlbumSort(
     setDraftAvatarUrl(avatarUrl);
   }, [reordering, loading, photos, avatarUrl, draftPhotos.length, deletedIds.length, sortActiveKey, draftStorageKey]);
 
+  const pushHistory = () => {
+    const curPhotos = draftPhotos.length > 0 ? [...draftPhotos] : [...photos];
+    setHistoryStack((prev) => [
+      ...prev,
+      {
+        photos: curPhotos,
+        avatarUrl: draftAvatarUrl,
+        deletedIds: [...deletedIds],
+      },
+    ]);
+  };
+
   const updateDraftPhotos = (next: UserPhoto[]) => {
+    pushHistory();
     setDraftPhotos(next);
     try {
       sessionStorage.setItem(draftStorageKey, JSON.stringify(next.map((p) => p.id)));
@@ -109,21 +138,39 @@ export function useAlbumSort(
   };
 
   const toggleDraftAvatar = (photo: UserPhoto) => {
+    pushHistory();
     setDraftAvatarUrl((prev) => (prev === photo.url ? null : photo.url));
   };
 
   const markDraftDeleted = (photo: UserPhoto) => {
+    pushHistory();
     const base = draftPhotos.length > 0 ? draftPhotos : photos;
     const next = base.filter((p) => p.id !== photo.id);
-    updateDraftPhotos(next);
+    setDraftPhotos(next);
+    try {
+      sessionStorage.setItem(draftStorageKey, JSON.stringify(next.map((p) => p.id)));
+    } catch {}
     setDeletedIds((prev) => (prev.includes(photo.id) ? prev : [...prev, photo.id]));
     setDraftAvatarUrl((prev) => (prev === photo.url ? null : prev));
   };
 
   const toggleSelectForDelete = (photo: UserPhoto) => {
+    pushHistory();
     setDeletedIds((prev) =>
       prev.includes(photo.id) ? prev.filter((id) => id !== photo.id) : [...prev, photo.id]
     );
+  };
+
+  const undoReordering = () => {
+    if (historyStack.length === 0) return;
+    const last = historyStack[historyStack.length - 1];
+    setHistoryStack((prev) => prev.slice(0, -1));
+    setDraftPhotos(last.photos);
+    setDraftAvatarUrl(last.avatarUrl);
+    setDeletedIds(last.deletedIds);
+    try {
+      sessionStorage.setItem(draftStorageKey, JSON.stringify(last.photos.map((p) => p.id)));
+    } catch {}
   };
 
   const hasOrderChanged =
@@ -133,6 +180,8 @@ export function useAlbumSort(
       (draftPhotos.length > 0 &&
         (draftPhotos.length !== photos.length ||
           draftPhotos.some((p, i) => p.id !== photos[i]?.id))));
+
+  const canUndo = reordering && historyStack.length > 0;
 
   const hasOrderChangedRef = useRef(hasOrderChanged);
   hasOrderChangedRef.current = hasOrderChanged;
@@ -182,6 +231,7 @@ export function useAlbumSort(
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
+      setHistoryStack([]);
       setDraftAvatarUrl(avatarUrl);
     };
 
@@ -199,6 +249,7 @@ export function useAlbumSort(
     setDraftPhotos([...photos]);
     setDraftAvatarUrl(avatarUrl);
     setDeletedIds([]);
+    setHistoryStack([]);
     setSortMode(mode);
   };
 
@@ -209,6 +260,7 @@ export function useAlbumSort(
     setDraftPhotos([...photos]);
     setDraftAvatarUrl(avatarUrl);
     setDeletedIds([]);
+    setHistoryStack([]);
   };
 
   const closeReordering = () => {
@@ -219,6 +271,7 @@ export function useAlbumSort(
     setSortMode(null);
     setDraftPhotos([]);
     setDeletedIds([]);
+    setHistoryStack([]);
     setDraftAvatarUrl(avatarUrl);
     if (window.history.state?.__albumSort) {
       window.history.back();
@@ -237,10 +290,12 @@ export function useAlbumSort(
     draftAvatarUrl,
     deletedIds,
     hasOrderChanged,
+    canUndo,
     updateDraftPhotos,
     toggleDraftAvatar,
     markDraftDeleted,
     toggleSelectForDelete,
+    undoReordering,
     startReordering,
     resetReordering,
     closeReordering,
