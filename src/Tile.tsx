@@ -3,14 +3,12 @@ import { type UserPhoto } from './ProfileHook';
 
 interface Props {
   photo: UserPhoto;
-  index: number;
   isOwner: boolean;
   isAvatar: boolean;
   isCopied: boolean;
   isDownloading: boolean;
   isDeleting: boolean;
   settingAvatar: boolean;
-  editMode: boolean;
   deleteMode?: boolean;
   quickDeleteMode?: boolean;
   isSelectedForDelete?: boolean;
@@ -27,14 +25,12 @@ interface Props {
 
 export default function Tile({
   photo,
-  index,
   isOwner,
   isAvatar,
   isCopied,
   isDownloading,
   isDeleting,
   settingAvatar,
-  editMode,
   deleteMode = false,
   quickDeleteMode = false,
   isSelectedForDelete = false,
@@ -48,13 +44,13 @@ export default function Tile({
   onDownload,
   onShare,
 }: Props) {
-  const canGrab = editMode || deleteMode || quickDeleteMode;
+  const isAnyDeleteMode = deleteMode || quickDeleteMode;
 
   return (
     <div
       data-photo-id={photo.id}
       className={`photo-grid-item ${isAvatar && !isSelectedForDelete ? 'is-avatar' : ''} ${
-        canGrab ? 'is-reordering' : ''
+        isAnyDeleteMode ? 'is-reordering' : ''
       } ${deleteMode ? 'is-delete-mode' : ''} ${
         quickDeleteMode ? 'is-quick-delete-mode' : ''
       } ${isSelectedForDelete ? 'is-selected-delete' : ''} ${
@@ -67,22 +63,27 @@ export default function Tile({
     >
       <img src={photo.url} alt="" loading="lazy" draggable={false} />
 
-      {editMode && showButtons && (
+      {showButtons && (
         <>
-          <button
-            type="button"
-            className={`photo-tile-btn pos-tl photo-tile-num ${isAvatar ? 'avatar-active' : ''}`}
-            disabled={!isOwner || settingAvatar}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSetAvatar();
-            }}
-            aria-label="Сделать аватаркой"
-          >
-            {index + 1}
-          </button>
+          {isOwner && (
+            <button
+              type="button"
+              className={`photo-tile-btn pos-tl ${isAvatar ? 'avatar-active' : ''}`}
+              disabled={settingAvatar}
+              onTouchStart={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSetAvatar();
+              }}
+              aria-label="Сделать аватаркой"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </button>
+          )}
 
           {isOwner && (
             <button
