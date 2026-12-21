@@ -53,7 +53,6 @@ export function useAlbumSort(
     }
   }, [reordering, avatarUrl]);
 
-  // Синхронизируем черновик и историю, если фото удалили напрямую кнопкой на плитке
   useEffect(() => {
     if (!reordering || loading) return;
 
@@ -242,10 +241,33 @@ export function useAlbumSort(
   const startReordering = (mode: 'list' | 'delete' | 'quick-delete') => {
     if (photos.length === 0) return;
     if (mode === 'list' && photos.length <= 1) return;
+
+    const isSwitchingGridModes =
+      (sortMode === 'delete' || sortMode === 'quick-delete') &&
+      (mode === 'delete' || mode === 'quick-delete');
+
     try {
       sessionStorage.setItem(sortActiveKey, mode);
-      sessionStorage.removeItem(draftStorageKey);
+      if (!isSwitchingGridModes) {
+        sessionStorage.removeItem(draftStorageKey);
+      }
     } catch {}
+
+    if (isSwitchingGridModes) {
+      // Переключаем красный <-> жёлтый: сохраняем черновик, но при переходе в жёлтый снимаем красное выделение
+      if (mode === 'quick-delete') {
+        const curDraft = draftPhotos.length > 0 ? draftPhotos : photos;
+        const draftIdSet = new Set(curDraft.map((p) => p.id));
+        const hasRedSelection = deletedIds.some((id) => draftIdSet.has(id));
+        if (hasRedSelection) {
+          pushHistory();
+          setDeletedIds((prev) => prev.filter((id) => !draftIdSet.has(id)));
+        }
+      }
+      setSortMode(mode);
+      return;
+    }
+
     setDraftPhotos([...photos]);
     setDraftAvatarUrl(avatarUrl);
     setDeletedIds([]);
