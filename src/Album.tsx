@@ -46,7 +46,6 @@ export default function Album({
   onSaveOrder,
   onStateChange,
 }: Props) {
-  const [toolsActive, setToolsActive] = useState(false);
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
 
@@ -84,7 +83,6 @@ export default function Album({
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
   const handleStartReorder = (mode: 'grid' | 'list') => {
-    setToolsActive(false);
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
@@ -137,7 +135,7 @@ export default function Album({
           </button>
 
           <div className="breadcrumbs album-top-counter">
-            {displayedCount === 0
+            {displayedCount === 0 && !sort.reordering
               ? isOwner
                 ? 'Мои фото'
                 : 'Фото'
@@ -179,16 +177,16 @@ export default function Album({
             isOwner={isOwner}
             profileAuthor={profileAuthor}
             photos={photos}
-            avatarUrl={avatarUrl}
-            toolsActive={toolsActive}
+            avatarUrl={sort.reordering ? sort.draftAvatarUrl : avatarUrl}
             reordering={sort.sortMode === 'grid'}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
-            onStartReorder={() => handleStartReorder('grid')}
             onSetAvatar={onSetAvatar}
             onDeletePhoto={onDelete}
+            onToggleDraftAvatar={sort.toggleDraftAvatar}
+            onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
           />
         )}
@@ -196,11 +194,11 @@ export default function Album({
         <AlbumBar
           isOwner={isOwner}
           profileAuthor={profileAuthor}
+          photos={photos}
           reordering={sort.reordering}
           hasOrderChanged={sort.hasOrderChanged}
           viewMode={viewMode}
           currentIndex={currentIndex}
-          toolsActive={toolsActive}
           photosCount={photos.length}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
@@ -212,7 +210,7 @@ export default function Album({
           onNext={goNext}
           onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
-          onToggleTools={() => setToolsActive((v) => !v)}
+          onStartGridEdit={() => handleStartReorder('grid')}
           onStartReorder={() => handleStartReorder('list')}
           onResetReorder={sort.resetReordering}
           onCancelReorder={sort.closeReordering}
