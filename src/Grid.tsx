@@ -65,6 +65,11 @@ export default function Grid({
     photos,
     draftPhotos,
     onDraftChange: (next) => {
+      const curList = draftPhotos.length > 0 ? draftPhotos : photos;
+      const isActuallyChanged =
+        next.length !== curList.length || next.some((p, i) => p.id !== curList[i]?.id);
+      if (!isActuallyChanged) return;
+
       if (!dragRecordedRef.current) {
         dragRecordedRef.current = true;
         onRecordStep();
