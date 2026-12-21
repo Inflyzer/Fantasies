@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
@@ -20,7 +20,8 @@ interface Props {
   onMarkDelete: (photo: UserPhoto) => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
-  onDraftChange: (next: UserPhoto[]) => void;
+  onRecordStep: () => void;
+  onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
 }
 
 export default function Grid({
@@ -38,11 +39,13 @@ export default function Grid({
   onMarkDelete,
   onSetAvatar,
   onDelete,
+  onRecordStep,
   onDraftChange,
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+  const dragRecordedRef = useRef(false);
 
   useEffect(() => {
     if (editMode) {
@@ -61,8 +64,20 @@ export default function Grid({
     canDrag: isOwner && editMode && dragEnabled,
     photos,
     draftPhotos,
-    onDraftChange,
+    onDraftChange: (next) => {
+      if (!dragRecordedRef.current) {
+        dragRecordedRef.current = true;
+        onRecordStep();
+      }
+      onDraftChange(next, true);
+    },
   });
+
+  useEffect(() => {
+    if (!draggingId) {
+      dragRecordedRef.current = false;
+    }
+  }, [draggingId]);
 
   const handleAnimatedQuickDelete = (photo: UserPhoto) => {
     if (removingIds.has(photo.id)) return;
