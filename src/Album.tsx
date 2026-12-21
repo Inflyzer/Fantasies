@@ -45,6 +45,7 @@ export default function Album({
   onStateChange,
 }: Props) {
   const [toolsActive, setToolsActive] = useState(false);
+  const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   const sort = useAlbumSort(profileAuthor, photos, loading, onSaveOrder);
@@ -60,6 +61,8 @@ export default function Album({
 
   const handleStartReorder = (mode: 'grid' | 'list') => {
     setToolsActive(false);
+    const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
+    setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
   };
 
@@ -102,10 +105,13 @@ export default function Album({
             onClick={() => window.history.back()}
             aria-label="Назад"
           >
-            ←
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
           </button>
 
-          <div className="breadcrumbs" style={{ flex: 1 }}>
+          <div className="breadcrumbs album-top-counter">
             {photos.length === 0
               ? isOwner
                 ? 'Мои фото'
@@ -129,6 +135,7 @@ export default function Album({
         ) : sort.sortMode === 'list' ? (
           <Sortlist
             draftPhotos={sort.draftPhotos.length > 0 ? sort.draftPhotos : photos}
+            focusPhotoId={focusPhotoId}
             onDraftChange={sort.updateDraftPhotos}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
