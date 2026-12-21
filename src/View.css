@@ -1,119 +1,174 @@
-.feed-container {
-    width: 100%;
-      max-width: 400px;
-        display: flex;
-          flex-direction: column;
-            align-items: stretch;
-              gap: 10px;
-              }
+import React, { useEffect, useRef, useState } from 'react';
+import { type UserPhoto } from './ProfileHook';
 
-              .nav-actions {
-                width: 100%;
-                  display: flex;
-                    gap: 8px;
-                    }
+export interface OriginRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
-                    .nav-btn {
-                      flex: 1;
-                        padding: 10px 12px;
-                          text-align: center;
-                          }
+interface Props {
+  photos: UserPhoto[];
+  currentIndex: number;
+  originRect: OriginRect | null;
+  navSignal: { dir: 'prev' | 'next'; seq: number } | null;
+  onPrev: () => void;
+  onNext: () => void;
+}
 
-                          .breadcrumbs {
-                            width: 100%;
-                              padding: 10px 14px;
-                                border-radius: 14px;
-                                  background: rgba(38, 10, 24, 0.45);
-                                    border: 1px solid rgba(244, 114, 182, 0.18);
-                                      color: #fbcfe8;
-                                        font-size: 13px;
-                                          font-weight: 500;
-                                            text-align: center;
-                                              box-sizing: border-box;
-                                              }
+export default function View({
+  photos,
+  currentIndex,
+  originRect,
+  navSignal,
+  onPrev,
+  onNext,
+}: Props) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [animOffset, setAnimOffset] = useState(0);
+  const [animating, setAnimating] = useState(false);
 
-                                              .breadcrumbs-pills {
-                                                padding: 8px 10px;
-                                                }
+  const startXRef = useRef<number | null>(null);
+  const lastSeqRef = useRef<number>(0);
 
-                                                .crumb-pills-list {
-                                                  display: flex;
-                                                    flex-wrap: wrap;
-                                                      justify-content: center;
-                                                        align-items: center;
-                                                          gap: 6px;
-                                                            width: 100%;
-                                                            }
+  const count = photos.length;
+  const activePhoto = photos[currentIndex] || null;
+  const prevPhoto = count > 1 ? photos[(currentIndex - 1 + count) % count] : null;
+  const nextPhoto = count > 1 ? photos[(currentIndex + 1) % count] : null;
 
-                                                            .crumb-subpill {
-                                                              padding: 4px 10px;
-                                                                border-radius: 8px;
-                                                                  background: rgba(244, 114, 182, 0.18);
-                                                                    border: 1px solid rgba(244, 114, 182, 0.35);
-                                                                      color: #fbcfe8;
-                                                                        font-size: 13px;
-                                                                          font-weight: 600;
-                                                                            line-height: 1.35;
-                                                                              word-break: break-word;
-                                                                              }
+  // Анимация открытия из точных координат плитки в сетке
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !originRect) return;
 
-                                                                              .final-subpill {
-                                                                                background: rgba(251, 113, 133, 0.25);
-                                                                                  border-color: rgba(251, 113, 133, 0.55);
-                                                                                    color: #fff;
-                                                                                      font-size: 13px;
-                                                                                      }
+    const target = el.getBoundingClientRect();
+    if (!target.width || !target.height) return;
 
-                                                                                      .final-chain-card {
-                                                                                        width: 100%;
-                                                                                          padding: 8px 10px;
-                                                                                            border-radius: 14px;
-                                                                                              background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
-                                                                                                border: 1px solid rgba(251, 113, 133, 0.65);
-                                                                                                  box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.45);
-                                                                                                    display: flex;
-                                                                                                      flex-direction: column;
-                                                                                                        align-items: center;
-                                                                                                          text-align: center;
-                                                                                                            box-sizing: border-box;
-                                                                                                            }
+    const originCx = originRect.left + originRect.width / 2;
+    const originCy = originRect.top + originRect.height / 2;
+    const targetCx = target.left + target.width / 2;
+    const targetCy = target.top + target.height / 2;
 
-                                                                                                            .fantasy-item.final-bookmark {
-                                                                                                              background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
-                                                                                                                border-color: rgba(251, 113, 133, 0.65);
-                                                                                                                  box-shadow: 0 10px 25px -8px rgba(225, 29, 72, 0.35);
-                                                                                                                  }
+    const dx = originCx - targetCx;
+    const dy = originCy - targetCy;
+    const scale = Math.max(0.15, Math.min(originRect.width / target.width, 0.9));
 
-                                                                                                                  .void-empty-state {
-                                                                                                                    margin: 48px auto 24px;
-                                                                                                                      padding: 12px 20px;
-                                                                                                                        text-align: center;
-                                                                                                                          font-size: 19px;
-                                                                                                                            font-weight: 700;
-                                                                                                                              letter-spacing: 0.3px;
-                                                                                                                                color: rgba(251, 207, 232, 0.28);
-                                                                                                                                  user-select: none;
-                                                                                                                                  }
+    el.style.transition = 'none';
+    el.style.opacity = '0.35';
+    el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
 
-                                                                                                                                  .branch-top-actions {
-                                                                                                                                    display: flex;
-                                                                                                                                      align-items: stretch;
-                                                                                                                                        gap: 6px;
-                                                                                                                                          width: 100%;
-                                                                                                                                          }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!stageRef.current) return;
+        stageRef.current.style.transition =
+          'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease';
+        stageRef.current.style.opacity = '1';
+        stageRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      });
+    });
+  }, [originRect]);
 
-                                                                                                                                          .grab-branch-btn {
-                                                                                                                                            padding: 10px 10px;
-                                                                                                                                              border-style: dashed;
-                                                                                                                                                border-color: rgba(244, 114, 182, 0.5);
-                                                                                                                                                  color: #f472b6;
-                                                                                                                                                    font-weight: 700;
-                                                                                                                                                      font-size: 13px;
-                                                                                                                                                        flex-shrink: 0;
-                                                                                                                                                        }
+  // Анимация перелистывания при нажатии нижних кнопок стрелок или "В начало"
+  useEffect(() => {
+    if (!navSignal || navSignal.seq === lastSeqRef.current) return;
+    lastSeqRef.current = navSignal.seq;
 
-                                                                                                                                                        .branch-top-actions .open-chat-btn {
-                                                                                                                                                          flex: 1;
+    const width = stageRef.current?.clientWidth || 360;
+    setAnimating(false);
+    setDragX(0);
+    setAnimOffset(navSignal.dir === 'next' ? width : -width);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setAnimating(true);
+        setAnimOffset(0);
+      });
+    });
+  }, [navSignal]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (count <= 1 || animating) return;
+    startXRef.current = e.touches[0].clientX;
+    setIsDragging(true);
+    setAnimating(false);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (startXRef.current === null || !isDragging) return;
+    const dx = e.touches[0].clientX - startXRef.current;
+    setDragX(dx);
+  };
+
+  const handleTouchEnd = () => {
+    if (startXRef.current === null) return;
+    startXRef.current = null;
+    setIsDragging(false);
+
+    const width = stageRef.current?.clientWidth || 360;
+    const threshold = Math.min(75, width * 0.2);
+
+    if (dragX <= -threshold && count > 1) {
+      setAnimating(true);
+      setDragX(-width);
+      window.setTimeout(() => {
+        setAnimating(false);
+        setDragX(0);
+        onNext();
+      }, 210);
+    } else if (dragX >= threshold && count > 1) {
+      setAnimating(true);
+      setDragX(width);
+      window.setTimeout(() => {
+        setAnimating(false);
+        setDragX(0);
+        onPrev();
+      }, 210);
+    } else {
+      setAnimating(true);
+      setDragX(0);
+      window.setTimeout(() => setAnimating(false), 210);
+    }
+  };
+
+  if (!activePhoto) return null;
+
+  const trackShift = isDragging ? dragX : animOffset !== 0 ? animOffset : dragX;
+
+  return (
+    <div
+      ref={stageRef}
+      className="album-carousel-stage"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
+      <div
+        className={`album-carousel-track ${animating ? 'is-animating' : ''}`}
+        style={{ transform: `translate3d(${trackShift}px, 0, 0)` }}
+      >
+        {count > 1 && prevPhoto && (
+          <div className="album-carousel-slide is-prev">
+            <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+          </div>
+        )}
+
+        <div className="album-carousel-slide is-current">
+          <img src={activePhoto.url} alt="" className="album-carousel-img" draggable={false} />
+        </div>
+
+        {count > 1 && nextPhoto && (
+          <div className="album-carousel-slide is-next">
+            <img src={nextPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}                                                                                                                                             flex: 1;
                                                                                                                                                             min-width: 0;
                                                                                                                                                               padding: 10px 8px;
                                                                                                                                                                 font-size: 13px;
