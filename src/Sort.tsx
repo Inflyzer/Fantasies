@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
-export type SortMode = 'grid' | 'list' | null;
+export type SortMode = 'grid' | 'list' | 'delete' | 'quick-delete' | null;
 
 export interface AlbumDraftPayload {
   ordered: UserPhoto[];
@@ -22,7 +22,9 @@ export function useAlbumSort(
   const [sortMode, setSortMode] = useState<SortMode>(() => {
     try {
       const raw = sessionStorage.getItem(sortActiveKey);
-      if (raw === 'list' || raw === 'grid') return raw;
+      if (raw === 'list' || raw === 'grid' || raw === 'delete' || raw === 'quick-delete') {
+        return raw;
+      }
       return null;
     } catch {
       return null;
@@ -105,6 +107,12 @@ export function useAlbumSort(
     setDraftAvatarUrl((prev) => (prev === photo.url ? null : prev));
   };
 
+  const toggleSelectForDelete = (photo: UserPhoto) => {
+    setDeletedIds((prev) =>
+      prev.includes(photo.id) ? prev.filter((id) => id !== photo.id) : [...prev, photo.id]
+    );
+  };
+
   const hasOrderChanged =
     reordering &&
     (deletedIds.length > 0 ||
@@ -117,10 +125,15 @@ export function useAlbumSort(
   hasOrderChangedRef.current = hasOrderChanged;
 
   const getPayload = (): AlbumDraftPayload => {
-    const ordered = draftPhotos.length > 0 || deletedIds.length > 0 ? draftPhotos : photos;
     const delSet = new Set(deletedIds);
     const deletedPhotos = photos.filter((p) => delSet.has(p.id));
-    return { ordered, nextAvatarUrl: draftAvatarUrl, deletedPhotos };
+    const base = draftPhotos.length > 0 || deletedIds.length > 0 ? draftPhotos : photos;
+    const ordered = base.filter((p) => !delSet.has(p.id));
+    const nextAvatarUrl =
+      draftAvatarUrl && deletedPhotos.some((p) => p.url === draftAvatarUrl)
+        ? null
+        : draftAvatarUrl;
+    return { ordered, nextAvatarUrl, deletedPhotos };
   };
 
   const getPayloadRef = useRef(getPayload);
@@ -162,7 +175,7 @@ export function useAlbumSort(
     return () => window.removeEventListener('popstate', handlePop, true);
   }, [reordering, avatarUrl, sortActiveKey, draftStorageKey]);
 
-  const startReordering = (mode: 'grid' | 'list') => {
+  const startReordering = (mode: 'grid' | 'list' | 'delete' | 'quick-delete') => {
     if (photos.length === 0) return;
     if (mode === 'list' && photos.length <= 1) return;
     try {
@@ -208,10 +221,12 @@ export function useAlbumSort(
     reordering,
     draftPhotos,
     draftAvatarUrl,
+    deletedIds,
     hasOrderChanged,
     updateDraftPhotos,
     toggleDraftAvatar,
     markDraftDeleted,
+    toggleSelectForDelete,
     startReordering,
     resetReordering,
     closeReordering,
