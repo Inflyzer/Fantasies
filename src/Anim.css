@@ -1,19 +1,47 @@
-/* Синхронное плавное открытие карусели целиком */
-@keyframes albumStageReveal {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+/* Трёхслайдовая лента карусели (предыдущее / текущее / следующее фото едут за пальцем) */
+.album-carousel-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.album-carousel-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.album-carousel-track.is-animating {
+  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.album-carousel-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.album-carousel-slide.is-prev {
+  transform: translate3d(calc(-100% - 14px), 0, 0);
+}
+
+.album-carousel-slide.is-current {
+  transform: translate3d(0, 0, 0);
+}
+
+.album-carousel-slide.is-next {
+  transform: translate3d(calc(100% + 14px), 0, 0);
 }
 
 @keyframes albumDockReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -21,41 +49,6 @@
   }
 }
 
-.album-carousel-stage.is-opening {
-  animation: albumStageReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 .album-dock-opening {
-  animation: albumDockReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Плавный слайд при перелистывании фото влево/вправо */
-@keyframes albumSlideNext {
-  from {
-    opacity: 0.35;
-    transform: translateX(36px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes albumSlidePrev {
-  from {
-    opacity: 0.35;
-    transform: translateX(-36px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.album-carousel-img.anim-next {
-  animation: albumSlideNext 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.album-carousel-img.anim-prev {
-  animation: albumSlidePrev 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: albumDockReveal 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
