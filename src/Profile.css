@@ -30,17 +30,21 @@
 }
 
 .album-top-back {
-  width: 44px;
+  width: 64px;
   padding: 0;
   border-radius: 14px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-sizing: border-box;
+}
+
+.album-top-counter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .album-empty-box {
