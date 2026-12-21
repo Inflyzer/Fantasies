@@ -1,6 +1,16 @@
+/* Фиксированная высота шапки во всех режимах */
+.album-top-bar {
+  height: 44px;
+}
+
+.album-top-back {
+  height: 44px;
+}
+
 /* Правая кнопка в шапке (Карандаш / Крестик — симметрично левой кнопке) */
 .album-top-trash {
   width: 64px;
+  height: 44px;
   padding: 0;
   border-radius: 14px;
   display: inline-flex;
