@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
-export type SortMode = 'grid' | 'list' | 'delete' | 'quick-delete' | null;
+export type SortMode = 'list' | 'delete' | 'quick-delete' | null;
 
 export interface AlbumDraftPayload {
   ordered: UserPhoto[];
@@ -22,7 +22,7 @@ export function useAlbumSort(
   const [sortMode, setSortMode] = useState<SortMode>(() => {
     try {
       const raw = sessionStorage.getItem(sortActiveKey);
-      if (raw === 'list' || raw === 'grid' || raw === 'delete' || raw === 'quick-delete') {
+      if (raw === 'list' || raw === 'delete' || raw === 'quick-delete') {
         return raw;
       }
       return null;
@@ -45,6 +45,7 @@ export function useAlbumSort(
     }
   }, [reordering, avatarUrl]);
 
+  // Синхронизируем черновик, если фото удалили напрямую кнопкой на плитке
   useEffect(() => {
     if (!reordering || loading) return;
 
@@ -59,7 +60,19 @@ export function useAlbumSort(
       return;
     }
 
-    if (draftPhotos.length > 0 || deletedIds.length > 0) return;
+    const validIds = new Set(photos.map((p) => p.id));
+
+    if (draftPhotos.length > 0 || deletedIds.length > 0) {
+      setDeletedIds((prev) => {
+        const next = prev.filter((id) => validIds.has(id));
+        return next.length === prev.length ? prev : next;
+      });
+      setDraftPhotos((prev) => {
+        const next = prev.filter((p) => validIds.has(p.id));
+        return next.length === prev.length ? prev : next;
+      });
+      return;
+    }
 
     const photoMap = new Map(photos.map((p) => [p.id, p]));
 
@@ -116,7 +129,7 @@ export function useAlbumSort(
   const hasOrderChanged =
     reordering &&
     (deletedIds.length > 0 ||
-      draftAvatarUrl !== avatarUrl ||
+      (sortMode === 'list' && draftAvatarUrl !== avatarUrl) ||
       (draftPhotos.length > 0 &&
         (draftPhotos.length !== photos.length ||
           draftPhotos.some((p, i) => p.id !== photos[i]?.id))));
@@ -129,10 +142,11 @@ export function useAlbumSort(
     const deletedPhotos = photos.filter((p) => delSet.has(p.id));
     const base = draftPhotos.length > 0 || deletedIds.length > 0 ? draftPhotos : photos;
     const ordered = base.filter((p) => !delSet.has(p.id));
+    const effectiveAvatar = sortMode === 'list' ? draftAvatarUrl : avatarUrl;
     const nextAvatarUrl =
-      draftAvatarUrl && deletedPhotos.some((p) => p.url === draftAvatarUrl)
+      effectiveAvatar && deletedPhotos.some((p) => p.url === effectiveAvatar)
         ? null
-        : draftAvatarUrl;
+        : effectiveAvatar;
     return { ordered, nextAvatarUrl, deletedPhotos };
   };
 
@@ -175,7 +189,7 @@ export function useAlbumSort(
     return () => window.removeEventListener('popstate', handlePop, true);
   }, [reordering, avatarUrl, sortActiveKey, draftStorageKey]);
 
-  const startReordering = (mode: 'grid' | 'list' | 'delete' | 'quick-delete') => {
+  const startReordering = (mode: 'list' | 'delete' | 'quick-delete') => {
     if (photos.length === 0) return;
     if (mode === 'list' && photos.length <= 1) return;
     try {
