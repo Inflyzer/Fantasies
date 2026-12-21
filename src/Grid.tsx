@@ -120,6 +120,7 @@ export default function Grid({
             isDownloading={downloadingId === photo.id}
             isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
             settingAvatar={settingAvatar}
+            editMode={editMode}
             quickDeleteMode={editMode && dragEnabled}
             showButtons={buttonsVisible}
             isDragging={draggingId === photo.id}
@@ -133,10 +134,22 @@ export default function Grid({
               }
               onSelectPhoto(idx);
             }}
-            onSetAvatar={() => onSetAvatar(photo)}
-            onDelete={() => onDelete(photo)}
-            onDownload={() => handleDownload(photo)}
-            onShare={() => handleShare(photo, idx)}
+            onSetAvatar={() => {
+              if (suppressClickRef.current) return;
+              onSetAvatar(photo);
+            }}
+            onDelete={() => {
+              if (suppressClickRef.current) return;
+              onDelete(photo);
+            }}
+            onDownload={() => {
+              if (suppressClickRef.current) return;
+              handleDownload(photo);
+            }}
+            onShare={() => {
+              if (suppressClickRef.current) return;
+              handleShare(photo, idx);
+            }}
           />
         ))}
       </div>
