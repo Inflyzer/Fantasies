@@ -1,0 +1,61 @@
+/* Синхронное плавное открытие карусели целиком */
+@keyframes albumStageReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes albumDockReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.album-carousel-stage.is-opening {
+  animation: albumStageReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.album-dock-opening {
+  animation: albumDockReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Плавный слайд при перелистывании фото влево/вправо */
+@keyframes albumSlideNext {
+  from {
+    opacity: 0.35;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes albumSlidePrev {
+  from {
+    opacity: 0.35;
+    transform: translateX(-36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.album-carousel-img.anim-next {
+  animation: albumSlideNext 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.album-carousel-img.anim-prev {
+  animation: albumSlidePrev 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
