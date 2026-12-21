@@ -175,16 +175,11 @@ export default function Album({
         ) : (
           <Grid
             isOwner={isOwner}
-            profileAuthor={profileAuthor}
             photos={photos}
             avatarUrl={sort.reordering ? sort.draftAvatarUrl : avatarUrl}
             reordering={sort.sortMode === 'grid'}
             draftPhotos={sort.draftPhotos}
-            deletingId={deletingId}
-            settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
-            onSetAvatar={onSetAvatar}
-            onDeletePhoto={onDelete}
             onToggleDraftAvatar={sort.toggleDraftAvatar}
             onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
