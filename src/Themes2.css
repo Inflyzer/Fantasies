@@ -74,13 +74,20 @@
   color: #fff;
 }
 
-/* Кружки номеров в сортировке и превью */
-[class*="ptheme-"] .photo-tile-order-badge,
+/* Все 4 угловые кнопки на плитках фото (включая корзину) и кружки номеров в сортировке */
+[class*="ptheme-"] .photo-tile-btn,
+[class*="ptheme-"] .photo-tile-btn.del,
 [class*="ptheme-"] .photo-sort-badge,
 [class*="ptheme-"] .photo-sort-thumb-wrap {
   background: var(--t-deep);
   border-color: var(--t-border-hi);
   color: var(--t-text);
+}
+
+[class*="ptheme-"] .photo-tile-btn:hover,
+[class*="ptheme-"] .photo-tile-btn.del:hover {
+  background: var(--t-grad);
+  color: #fff;
 }
 
 [class*="ptheme-"] .photo-sort-row {
@@ -100,11 +107,10 @@
   color: var(--t-danger-text);
 }
 
-/* Поля ввода, чаты, меню, корзина и конструктор */
+/* Поля ввода, чаты, корзина и конструктор */
 [class*="ptheme-"] .input,
 [class*="ptheme-"] .chat-input,
-[class*="ptheme-"] .pending-thumb,
-[class*="ptheme-"] .tile-menu-box {
+[class*="ptheme-"] .pending-thumb {
   background: var(--t-deep);
   border-color: var(--t-border);
   color: #fff;
