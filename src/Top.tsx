@@ -1,20 +1,22 @@
 import React from 'react';
 import { type SortMode } from './Sort';
-import { IconGear } from './Icons';
+import { IconEdit, IconSort, IconTrash } from './Icons';
 
 interface Props {
   isOwner: boolean;
   loading: boolean;
   photosCount: number;
   displayedCount: number;
-  selectedDeleteCount: number;
+  selectedCount: number;
   viewMode: 'grid' | 'carousel';
   currentIndex: number;
   sortMode: SortMode;
   reordering: boolean;
+  dragEnabled: boolean;
   savingOrder: boolean;
-  onStartMode: (mode: 'delete' | 'quick-delete') => void;
-  onCloseMode: () => void;
+  onToggleDrag: () => void;
+  onStartEdit: () => void;
+  onDeleteSelected: () => void;
 }
 
 export default function Top({
@@ -22,58 +24,55 @@ export default function Top({
   loading,
   photosCount,
   displayedCount,
-  selectedDeleteCount,
+  selectedCount,
   viewMode,
   currentIndex,
   sortMode,
   reordering,
+  dragEnabled,
   savingOrder,
-  onStartMode,
+  onToggleDrag,
+  onStartEdit,
+  onDeleteSelected,
 }: Props) {
-  const isDeleteSelectMode = sortMode === 'delete';
-  const isQuickDeleteMode = sortMode === 'quick-delete';
-  const isAnyDeleteMode = isDeleteSelectMode || isQuickDeleteMode;
-
-  const showGear =
+  const isEditGrid = sortMode === 'edit';
+  const showRightAction =
     isOwner &&
     !loading &&
     photosCount > 0 &&
     viewMode === 'grid' &&
-    (!reordering || isAnyDeleteMode);
-
-  const handleToggleColorMode = () => {
-    if (savingOrder) return;
-    if (isDeleteSelectMode) {
-      onStartMode('quick-delete');
-    } else {
-      onStartMode('delete');
-    }
-  };
-
-  const toneClass = isDeleteSelectMode
-    ? 'is-delete-red'
-    : isQuickDeleteMode
-    ? 'is-delete-yellow'
-    : '';
+    (!reordering || isEditGrid);
 
   return (
-    <div className={`album-top-bar ${toneClass}`}>
-      <button
-        type="button"
-        className="btn-ghost album-top-back"
-        onClick={() => window.history.back()}
-        aria-label="Назад"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12" />
-          <polyline points="12 19 5 12 12 5" />
-        </svg>
-      </button>
+    <div className="album-top-bar">
+      {isEditGrid ? (
+        <button
+          type="button"
+          className={`btn-ghost album-top-back ${dragEnabled ? 'is-drag-active' : ''}`}
+          disabled={savingOrder || displayedCount <= 1}
+          onClick={onToggleDrag}
+          aria-label="Перетаскивание фото"
+        >
+          <IconSort />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="btn-ghost album-top-back"
+          onClick={() => window.history.back()}
+          aria-label="Назад"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+      )}
 
       <div className="breadcrumbs album-top-counter">
-        {isDeleteSelectMode ? (
+        {isEditGrid && selectedCount > 0 ? (
           <span>
-            <span className="album-del-selected-count">{selectedDeleteCount}</span>
+            <span className="album-del-selected-count">{selectedCount}</span>
             {' / '}
             {displayedCount}
           </span>
@@ -90,19 +89,28 @@ export default function Top({
         )}
       </div>
 
-      {showGear && (
-        <button
-          type="button"
-          className={`btn-ghost album-top-trash ${isDeleteSelectMode ? 'active-red' : ''} ${
-            isQuickDeleteMode ? 'active-yellow' : ''
-          }`}
-          disabled={savingOrder}
-          onClick={handleToggleColorMode}
-          aria-label="Переключить режим удаления"
-        >
-          <IconGear />
-        </button>
-      )}
+      {showRightAction &&
+        (isEditGrid ? (
+          <button
+            type="button"
+            className={`btn-ghost album-top-trash ${selectedCount > 0 ? 'active-red' : ''}`}
+            disabled={savingOrder || selectedCount === 0}
+            onClick={onDeleteSelected}
+            aria-label="Удалить выбранные фото"
+          >
+            <IconTrash />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-ghost album-top-trash"
+            disabled={savingOrder}
+            onClick={onStartEdit}
+            aria-label="Редактировать альбом"
+          >
+            <IconEdit />
+          </button>
+        ))}
     </div>
   );
 }
