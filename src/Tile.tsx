@@ -10,9 +10,8 @@ interface Props {
   isDownloading: boolean;
   isDeleting: boolean;
   settingAvatar: boolean;
-  deleteMode?: boolean;
+  editMode?: boolean;
   quickDeleteMode?: boolean;
-  isSelectedForDelete?: boolean;
   showButtons: boolean;
   isDragging: boolean;
   onTouchStart: (e: React.TouchEvent) => void;
@@ -33,9 +32,8 @@ export default function Tile({
   isDownloading,
   isDeleting,
   settingAvatar,
-  deleteMode = false,
+  editMode = false,
   quickDeleteMode = false,
-  isSelectedForDelete = false,
   showButtons,
   isDragging,
   onTouchStart,
@@ -46,18 +44,12 @@ export default function Tile({
   onDownload,
   onShare,
 }: Props) {
-  const isAnyDeleteMode = deleteMode || quickDeleteMode;
-
   return (
     <div
       data-photo-id={photo.id}
-      className={`photo-grid-item ${isAvatar && !isSelectedForDelete ? 'is-avatar' : ''} ${
-        isAnyDeleteMode ? 'is-reordering' : ''
-      } ${deleteMode ? 'is-delete-mode' : ''} ${
-        quickDeleteMode ? 'is-quick-delete-mode' : ''
-      } ${isSelectedForDelete ? 'is-selected-delete' : ''} ${
-        isDragging ? 'is-dragging-tile' : ''
-      } ${isDeleting ? 'is-removing-tile' : ''}`}
+      className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
+        quickDeleteMode ? 'is-reordering is-quick-delete-mode' : ''
+      } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}
       onTouchStart={onTouchStart}
       onMouseDown={onMouseDown}
       onContextMenu={(e) => e.preventDefault()}
@@ -71,8 +63,6 @@ export default function Tile({
             type="button"
             className={`photo-tile-btn pos-tl photo-tile-num ${isAvatar ? 'avatar-active' : ''}`}
             disabled={!isOwner || settingAvatar}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onSetAvatar();
@@ -82,13 +72,11 @@ export default function Tile({
             {index + 1}
           </button>
 
-          {isOwner && (
+          {isOwner && !editMode && (
             <button
               type="button"
               className="photo-tile-btn pos-tr del"
               disabled={isDeleting}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
@@ -107,8 +95,6 @@ export default function Tile({
             type="button"
             className="photo-tile-btn pos-bl"
             disabled={isDownloading}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onDownload();
@@ -125,8 +111,6 @@ export default function Tile({
           <button
             type="button"
             className={`photo-tile-btn pos-br ${isCopied ? 'copied' : ''}`}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onShare();
