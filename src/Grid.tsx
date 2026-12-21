@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
@@ -16,7 +16,7 @@ interface Props {
   settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
   onSetAvatar: (photo: UserPhoto, silent?: boolean) => void;
-  onDeletePhoto: (photo: UserPhoto, silent?: boolean) => void;
+  onMarkDelete: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
@@ -31,11 +31,16 @@ export default function Grid({
   settingAvatar,
   onSelectPhoto,
   onSetAvatar,
-  onDeletePhoto,
+  onMarkDelete,
   onDraftChange,
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [buttonsVisible, setButtonsVisible] = useState(true);
+
+  useEffect(() => {
+    if (editMode) setButtonsVisible(true);
+  }, [editMode]);
 
   const {
     draggingId,
@@ -71,8 +76,7 @@ export default function Grid({
     });
   };
 
-  const displayedPhotos =
-    editMode && draftPhotos.length > 0 ? draftPhotos : photos;
+  const displayedPhotos = editMode ? draftPhotos : photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const floatingIndex = floating
     ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
@@ -93,15 +97,20 @@ export default function Grid({
             isDeleting={deletingId === photo.id}
             settingAvatar={settingAvatar}
             editMode={editMode}
+            showButtons={buttonsVisible}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
             onClick={() => {
-              if (suppressClickRef.current || editMode) return;
+              if (suppressClickRef.current) return;
+              if (editMode) {
+                setButtonsVisible((v) => !v);
+                return;
+              }
               onSelectPhoto(idx);
             }}
             onSetAvatar={() => onSetAvatar(photo, true)}
-            onDelete={() => onDeletePhoto(photo, true)}
+            onDelete={() => onMarkDelete(photo)}
             onDownload={() => handleDownload(photo)}
             onShare={() => handleShare(photo, idx)}
           />
@@ -120,7 +129,7 @@ export default function Grid({
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
-          {floatingIndex !== -1 && (
+          {buttonsVisible && floatingIndex !== -1 && (
             <span
               className={`photo-tile-btn pos-tl photo-tile-num ${
                 isFloatingAvatar ? 'avatar-active' : ''
