@@ -12,20 +12,20 @@ export interface FloatingTileState {
 }
 
 interface UseGridDragParams {
-  isOwner: boolean;
+  canDrag: boolean;
+  canLongPress: boolean;
   photos: UserPhoto[];
-  reordering: boolean;
   draftPhotos: UserPhoto[];
-  onStartReorder: () => void;
+  onLongPress: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
 export function useGridDrag({
-  isOwner,
+  canDrag,
+  canLongPress,
   photos,
-  reordering,
   draftPhotos,
-  onStartReorder,
+  onLongPress,
   onDraftChange,
 }: UseGridDragParams) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -43,11 +43,11 @@ export function useGridDrag({
   photosRef.current = photos;
   const draftPhotosRef = useRef(draftPhotos);
   draftPhotosRef.current = draftPhotos;
-  const reorderingRef = useRef(reordering);
-  reorderingRef.current = reordering;
+  const canDragRef = useRef(canDrag);
+  canDragRef.current = canDrag;
 
-  const onStartReorderRef = useRef(onStartReorder);
-  onStartReorderRef.current = onStartReorder;
+  const onLongPressRef = useRef(onLongPress);
+  onLongPressRef.current = onLongPress;
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
 
@@ -67,7 +67,7 @@ export function useGridDrag({
     prevRectsRef.current = map;
   };
 
-  const orderKey = (reordering && draftPhotos.length > 0 ? draftPhotos : photos)
+  const orderKey = (canDrag && draftPhotos.length > 0 ? draftPhotos : photos)
     .map((p) => p.id)
     .join('|');
 
@@ -165,7 +165,7 @@ export function useGridDrag({
       if (pressTimerRef.current !== null && startPosRef.current) {
         const dx = clientX - startPosRef.current.x;
         const dy = clientY - startPosRef.current.y;
-        if (Math.hypot(dx, dy) > 14) {
+        if (Math.hypot(dx, dy) > 12) {
           clearPressTimer();
         }
       }
@@ -227,12 +227,9 @@ export function useGridDrag({
     };
   }, []);
 
-  const startFloating = (photoId: string) => {
-    const list =
-      draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
-    const photo = list.find((p) => p.id === photoId);
+  const startFloating = (photo: UserPhoto) => {
     const el = activeTileElRef.current;
-    if (!photo || !el) return;
+    if (!el) return;
 
     const rect = el.getBoundingClientRect();
     setFloating({
@@ -249,51 +246,61 @@ export function useGridDrag({
   const beginHold = (
     clientX: number,
     clientY: number,
-    photoId: string,
+    photo: UserPhoto,
     tileEl: HTMLElement | null
   ) => {
-    if (!isOwner || photos.length <= 1) return;
-
     startPosRef.current = { x: clientX, y: clientY };
     pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
     clearPressTimer();
 
-    if (reorderingRef.current) {
-      draggingIdRef.current = photoId;
-      setDraggingId(photoId);
-      startFloating(photoId);
+    if (canDragRef.current) {
+      const list =
+        draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
+      if (list.length <= 1) return;
+
+      pressTimerRef.current = window.setTimeout(() => {
+        pressTimerRef.current = null;
+        suppressClickRef.current = true;
+        draggingIdRef.current = photo.id;
+        setDraggingId(photo.id);
+        startFloating(photo);
+
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate(20);
+          } catch {}
+        }
+      }, 150);
       return;
     }
+
+    if (!canLongPress) return;
 
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = null;
       suppressClickRef.current = true;
-
-      onStartReorderRef.current();
-      draggingIdRef.current = photoId;
-      setDraggingId(photoId);
-      startFloating(photoId);
+      onLongPressRef.current(photo);
 
       if (navigator.vibrate) {
         try {
           navigator.vibrate(25);
         } catch {}
       }
-    }, 320);
+    }, 340);
   };
 
-  const handleTileTouchStart = (e: React.TouchEvent, photoId: string) => {
+  const handleTileTouchStart = (e: React.TouchEvent, photo: UserPhoto) => {
     if ((e.target as HTMLElement).closest('button')) return;
     const t = e.touches[0];
     if (!t) return;
-    beginHold(t.clientX, t.clientY, photoId, e.currentTarget as HTMLElement);
+    beginHold(t.clientX, t.clientY, photo, e.currentTarget as HTMLElement);
   };
 
-  const handleTileMouseDown = (e: React.MouseEvent, photoId: string) => {
+  const handleTileMouseDown = (e: React.MouseEvent, photo: UserPhoto) => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button')) return;
-    beginHold(e.clientX, e.clientY, photoId, e.currentTarget as HTMLElement);
+    beginHold(e.clientX, e.clientY, photo, e.currentTarget as HTMLElement);
   };
 
   return {
