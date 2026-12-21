@@ -11,6 +11,9 @@ interface Props {
   isDeleting: boolean;
   settingAvatar: boolean;
   editMode: boolean;
+  deleteMode?: boolean;
+  quickDeleteMode?: boolean;
+  isSelectedForDelete?: boolean;
   showButtons: boolean;
   isDragging: boolean;
   onTouchStart: (e: React.TouchEvent) => void;
@@ -32,6 +35,9 @@ export default function Tile({
   isDeleting,
   settingAvatar,
   editMode,
+  deleteMode = false,
+  quickDeleteMode = false,
+  isSelectedForDelete = false,
   showButtons,
   isDragging,
   onTouchStart,
@@ -42,12 +48,18 @@ export default function Tile({
   onDownload,
   onShare,
 }: Props) {
+  const canGrab = editMode || deleteMode || quickDeleteMode;
+
   return (
     <div
       data-photo-id={photo.id}
-      className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
-        editMode ? 'is-reordering' : ''
-      } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}
+      className={`photo-grid-item ${isAvatar && !isSelectedForDelete ? 'is-avatar' : ''} ${
+        canGrab ? 'is-reordering' : ''
+      } ${deleteMode ? 'is-delete-mode' : ''} ${
+        quickDeleteMode ? 'is-quick-delete-mode' : ''
+      } ${isSelectedForDelete ? 'is-selected-delete' : ''} ${
+        isDragging ? 'is-dragging-tile' : ''
+      } ${isDeleting ? 'is-removing-tile' : ''}`}
       onTouchStart={onTouchStart}
       onMouseDown={onMouseDown}
       onContextMenu={(e) => e.preventDefault()}
