@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import Top from './Top';
-import View from './View';
+import View, { type OriginRect } from './View';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
@@ -50,8 +50,9 @@ export default function Album({
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
   const [deletingAll, setDeletingAll] = useState(false);
-  const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
-  const [carouselOpening, setCarouselOpening] = useState(false);
+  const [originRect, setOriginRect] = useState<OriginRect | null>(null);
+  const [navSignal, setNavSignal] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
+  const seqRef = useRef(0);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
     for (const delPhoto of payload.deletedPhotos) {
@@ -68,8 +69,8 @@ export default function Album({
 
   useEffect(() => {
     if (viewMode !== 'carousel') {
-      setCarouselOpening(false);
-      setSlideAnim('none');
+      setOriginRect(null);
+      setNavSignal(null);
     }
   }, [viewMode]);
 
@@ -104,6 +105,12 @@ export default function Album({
     }
   };
 
+  const triggerNav = (dir: 'prev' | 'next') => {
+    seqRef.current += 1;
+    setOriginRect(null);
+    setNavSignal({ dir, seq: seqRef.current });
+  };
+
   const handleMakeFirst = async () => {
     if (!isOwner || savingOrder || photos.length <= 1 || currentIndex === 0) return;
     if (!confirm('Сделать это фото первым?')) return;
@@ -113,8 +120,7 @@ export default function Album({
     next.unshift(picked);
     const ok = await onSaveOrder(next);
     if (ok) {
-      setCarouselOpening(false);
-      setSlideAnim('prev');
+      triggerNav('prev');
       onStateChange('carousel', 0, cameFromGrid);
     }
   };
@@ -138,15 +144,11 @@ export default function Album({
 
   const goPrev = () => {
     if (photos.length <= 1) return;
-    setCarouselOpening(false);
-    setSlideAnim('prev');
     onStateChange('carousel', currentIndex === 0 ? photos.length - 1 : currentIndex - 1, cameFromGrid);
   };
 
   const goNext = () => {
     if (photos.length <= 1) return;
-    setCarouselOpening(false);
-    setSlideAnim('next');
     onStateChange('carousel', currentIndex === photos.length - 1 ? 0 : currentIndex + 1, cameFromGrid);
   };
 
@@ -157,7 +159,7 @@ export default function Album({
 
   return (
     <div className="album-overlay" onClick={handleBackgroundClick}>
-      <div className="album-inner">
+      <div className={`album-inner ${!isCarouselActive ? 'is-floating-bars' : ''}`}>
         <Top
           isOwner={isOwner}
           loading={loading}
@@ -194,10 +196,10 @@ export default function Album({
           />
         ) : isCarouselActive && activePhoto ? (
           <View
-            photo={activePhoto}
+            photos={photos}
             currentIndex={currentIndex}
-            opening={carouselOpening}
-            slideAnim={slideAnim}
+            originRect={originRect}
+            navSignal={navSignal}
             onPrev={goPrev}
             onNext={goNext}
           />
@@ -213,9 +215,9 @@ export default function Album({
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
-            onSelectPhoto={(idx) => {
-              setSlideAnim('none');
-              setCarouselOpening(true);
+            onSelectPhoto={(idx, rect) => {
+              setNavSignal(null);
+              setOriginRect(rect);
               onStateChange('carousel', idx, true);
             }}
             onMarkDelete={sort.markDraftDeleted}
@@ -226,7 +228,7 @@ export default function Album({
           />
         )}
 
-        <div className={isCarouselActive && carouselOpening ? 'album-dock-opening' : ''}>
+        <div className={isCarouselActive && originRect ? 'album-dock-opening' : ''}>
           <AlbumBar
             isOwner={isOwner}
             profileAuthor={profileAuthor}
@@ -246,11 +248,16 @@ export default function Album({
             deletingAll={deletingAll}
             savingOrder={savingOrder}
             settingAvatar={settingAvatar}
-            onPrev={goPrev}
-            onNext={goNext}
+            onPrev={() => {
+              triggerNav('prev');
+              goPrev();
+            }}
+            onNext={() => {
+              triggerNav('next');
+              goNext();
+            }}
             onGoFirst={() => {
-              setCarouselOpening(false);
-              setSlideAnim('prev');
+              triggerNav('prev');
               onStateChange('carousel', 0, cameFromGrid);
             }}
             onMakeFirst={handleMakeFirst}
