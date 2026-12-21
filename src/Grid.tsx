@@ -81,6 +81,9 @@ export default function Grid({
     reordering && draftPhotos.length > 0 ? draftPhotos : photos;
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
+  const floatingIndex = floating
+    ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
+    : -1;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -125,6 +128,9 @@ export default function Grid({
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
+          {floatingIndex !== -1 && (
+            <span className="photo-tile-order-badge">{floatingIndex + 1}</span>
+          )}
         </div>
       )}
     </div>
