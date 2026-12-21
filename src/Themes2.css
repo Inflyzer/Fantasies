@@ -77,6 +77,7 @@
 /* Все 4 угловые кнопки на плитках фото (включая корзину) и кружки номеров в сортировке */
 [class*="ptheme-"] .photo-tile-btn,
 [class*="ptheme-"] .photo-tile-btn.del,
+[class*="ptheme-"] .photo-tile-order-badge,
 [class*="ptheme-"] .photo-sort-badge,
 [class*="ptheme-"] .photo-sort-thumb-wrap {
   background: var(--t-deep);
