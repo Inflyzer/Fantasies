@@ -41,22 +41,32 @@ export function useAlbumSort(
       return;
     }
 
-    if (draftPhotos.length > 0) return;
+    const photoMap = new Map(photos.map((p) => [p.id, p]));
+
+    if (draftPhotos.length > 0) {
+      const stillValid = draftPhotos.filter((p) => photoMap.has(p.id));
+      if (stillValid.length !== draftPhotos.length) {
+        setDraftPhotos(stillValid);
+        try {
+          sessionStorage.setItem(draftStorageKey, JSON.stringify(stillValid.map((p) => p.id)));
+        } catch {}
+      }
+      return;
+    }
 
     try {
       const raw = sessionStorage.getItem(draftStorageKey);
       if (raw) {
         const savedIds: string[] = JSON.parse(raw);
-        const map = new Map(photos.map((p) => [p.id, p]));
         const restored: UserPhoto[] = [];
         for (const id of savedIds) {
-          const item = map.get(id);
+          const item = photoMap.get(id);
           if (item) {
             restored.push(item);
-            map.delete(id);
+            photoMap.delete(id);
           }
         }
-        map.forEach((item) => restored.push(item));
+        photoMap.forEach((item) => restored.push(item));
         if (restored.length > 0) {
           setDraftPhotos(restored);
           return;
@@ -65,7 +75,7 @@ export function useAlbumSort(
     } catch {}
 
     setDraftPhotos([...photos]);
-  }, [reordering, loading, photos, draftPhotos.length, sortActiveKey, draftStorageKey]);
+  }, [reordering, loading, photos, draftPhotos, sortActiveKey, draftStorageKey]);
 
   const updateDraftPhotos = (next: UserPhoto[]) => {
     setDraftPhotos(next);
