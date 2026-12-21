@@ -46,6 +46,7 @@ export default function Album({
   onStateChange,
 }: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
+  const [tileButtonsVisible, setTileButtonsVisible] = useState(true);
   const touchStartX = useRef<number | null>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
@@ -79,10 +80,18 @@ export default function Album({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const handleStartReorder = (mode: 'grid' | 'list' | 'delete' | 'quick-delete') => {
+  const handleStartReorder = (mode: 'list' | 'delete' | 'quick-delete') => {
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
+  };
+
+  const handleOverlayBackgroundClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, [data-photo-id], .album-carousel-stage')) {
+      return;
+    }
+    setTileButtonsVisible((v) => !v);
   };
 
   const goPrev = () => {
@@ -116,7 +125,7 @@ export default function Album({
   const displayedCount = sort.reordering ? sort.draftPhotos.length : photos.length;
 
   return (
-    <div className="album-overlay">
+    <div className="album-overlay" onClick={handleOverlayBackgroundClick}>
       <div className="album-inner">
         <Top
           isOwner={isOwner}
@@ -165,17 +174,18 @@ export default function Album({
             isOwner={isOwner}
             profileAuthor={profileAuthor}
             photos={photos}
-            avatarUrl={sort.reordering ? sort.draftAvatarUrl : avatarUrl}
-            editMode={sort.sortMode === 'grid'}
+            avatarUrl={avatarUrl}
             deleteMode={sort.sortMode === 'delete'}
             quickDeleteMode={sort.sortMode === 'quick-delete'}
             selectedDeleteIds={sort.deletedIds}
+            buttonsVisible={tileButtonsVisible}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
             onToggleDeleteSelect={sort.toggleSelectForDelete}
-            onToggleAvatar={sort.toggleDraftAvatar}
+            onSetAvatar={(photo) => onSetAvatar(photo, false)}
+            onDelete={(photo) => onDelete(photo, false)}
             onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
           />
@@ -200,7 +210,6 @@ export default function Album({
           onNext={goNext}
           onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
-          onStartGridEdit={() => handleStartReorder('grid')}
           onStartReorder={() => handleStartReorder('list')}
           onResetReorder={sort.resetReordering}
           onCancelReorder={sort.closeReordering}
