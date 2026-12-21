@@ -1,4 +1,5 @@
 @import './Hero.css';
+@import './Trash.css';
 
 /* Полноэкранный фотоальбом (Карусель + Плитка) */
 .album-overlay {
