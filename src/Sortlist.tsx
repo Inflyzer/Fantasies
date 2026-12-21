@@ -1,12 +1,27 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
 interface Props {
   draftPhotos: UserPhoto[];
+  focusPhotoId?: string | null;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
-export default function Sortlist({ draftPhotos, onDraftChange }: Props) {
+export default function Sortlist({ draftPhotos, focusPhotoId, onDraftChange }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrolledOnceRef = useRef(false);
+
+  useEffect(() => {
+    if (scrolledOnceRef.current || !focusPhotoId || !scrollRef.current) return;
+    const target = scrollRef.current.querySelector(
+      `[data-sort-photo-id="${focusPhotoId}"]`
+    ) as HTMLElement | null;
+    if (target) {
+      scrolledOnceRef.current = true;
+      target.scrollIntoView({ block: 'center' });
+    }
+  }, [focusPhotoId, draftPhotos.length]);
+
   const moveDraft = (fromIdx: number, toIdx: number) => {
     if (toIdx < 0 || toIdx >= draftPhotos.length || fromIdx === toIdx) return;
     const next = [...draftPhotos];
@@ -16,10 +31,14 @@ export default function Sortlist({ draftPhotos, onDraftChange }: Props) {
   };
 
   return (
-    <div className="album-grid-scroll">
+    <div ref={scrollRef} className="album-grid-scroll">
       <div className="photo-sort-list">
         {draftPhotos.map((photo, idx) => (
-          <div key={photo.id} className="photo-sort-row">
+          <div
+            key={photo.id}
+            data-sort-photo-id={photo.id}
+            className="photo-sort-row"
+          >
             <span className="photo-sort-badge">{idx + 1}</span>
 
             <div className="photo-sort-thumb-wrap">
