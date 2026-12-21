@@ -5,7 +5,6 @@ import { downloadPhotosZip } from './Zip';
 import Slide from './Slide';
 import {
   IconCheck,
-  IconClose,
   IconDownload,
   IconGrid,
   IconList,
@@ -41,7 +40,6 @@ interface Props {
   onToggleSortView: () => void;
   onUndoReorder: () => void;
   onResetReorder: () => void;
-  onCancelReorder: () => void;
   onConfirmReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onUploadFiles: (files: File[]) => void;
@@ -108,7 +106,7 @@ export default function AlbumBar(props: Props) {
     <button
       type="button"
       className="btn-pink album-bar-btn"
-      disabled={props.uploadingPct !== null || props.deletingAll}
+      disabled={props.uploadingPct !== null || props.deletingAll || props.savingOrder}
       onClick={() => fileInputRef.current?.click()}
       aria-label="Добавить"
     >
@@ -145,62 +143,37 @@ export default function AlbumBar(props: Props) {
 
       <div className="album-bottom-bar">
         {props.reordering ? (
-          props.hasOrderChanged ? (
-            <div className="album-bar-row">
-              {listToggleBtn}
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onCancelReorder}
-                aria-label="Отменить"
-              >
-                <IconClose />
-              </button>
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={props.savingOrder || !props.canUndo}
-                onClick={props.onUndoReorder}
-                aria-label="Шаг назад"
-              >
-                <IconUndo />
-              </button>
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onResetReorder}
-                aria-label="Вернуть как было"
-              >
-                <IconReset />
-              </button>
-              <button
-                type="button"
-                className="btn-pink album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onConfirmReorder}
-                aria-label="Сохранить"
-              >
-                <IconCheck />
-              </button>
-            </div>
-          ) : (
-            <div className="album-bar-row">
-              {listToggleBtn}
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                onClick={props.onCancelReorder}
-                aria-label="Отменить"
-              >
-                <IconClose />
-              </button>
-              <div className="album-no-changes" style={{ flex: 2 }}>
-                Нет изменений
-              </div>
-            </div>
-          )
+          <div className="album-bar-row">
+            {listToggleBtn}
+            {addBtn}
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.canUndo}
+              onClick={props.onUndoReorder}
+              aria-label="Шаг назад"
+            >
+              <IconUndo />
+            </button>
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onResetReorder}
+              aria-label="Сброс"
+            >
+              <IconReset />
+            </button>
+            <button
+              type="button"
+              className="btn-pink album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onConfirmReorder}
+              aria-label="Сохранить"
+            >
+              <IconCheck />
+            </button>
+          </div>
         ) : props.viewMode === 'carousel' ? (
           <Slide {...props} sortBtn={null} addBtn={addBtn} />
         ) : (
