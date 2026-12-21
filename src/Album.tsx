@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { useAlbumSort } from './Sort';
+import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
@@ -20,7 +20,7 @@ interface Props {
   settingAvatar: boolean;
   onSetAvatar: (photo: UserPhoto, silent?: boolean) => void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
-  onDelete: (photo: UserPhoto, silent?: boolean) => void;
+  onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
@@ -47,7 +47,14 @@ export default function Album({
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
 
-  const sort = useAlbumSort(profileAuthor, photos, loading, onSaveOrder);
+  const handleApplyDraft = async (payload: AlbumDraftPayload) => {
+    for (const delPhoto of payload.deletedPhotos) {
+      await onDelete(delPhoto, true);
+    }
+    return onSaveOrder(payload.ordered);
+  };
+
+  const sort = useAlbumSort(profileAuthor, photos, loading, handleApplyDraft);
 
   useEffect(() => {
     if (loading) return;
@@ -92,6 +99,7 @@ export default function Album({
 
   const activePhoto = photos[currentIndex] || null;
   const isActiveAvatar = activePhoto ? avatarUrl === activePhoto.url : false;
+  const displayedCount = sort.reordering ? sort.draftPhotos.length : photos.length;
 
   return (
     <div className="album-overlay">
@@ -110,13 +118,13 @@ export default function Album({
           </button>
 
           <div className="breadcrumbs album-top-counter">
-            {photos.length === 0
+            {displayedCount === 0 && !sort.reordering
               ? isOwner
                 ? 'Мои фото'
                 : 'Фото'
               : !sort.reordering && viewMode === 'carousel'
               ? `${currentIndex + 1} / ${photos.length}`
-              : `${photos.length}`}
+              : `${displayedCount}`}
           </div>
         </div>
 
@@ -132,12 +140,12 @@ export default function Album({
           </div>
         ) : sort.sortMode === 'list' ? (
           <Sortlist
-            draftPhotos={sort.draftPhotos.length > 0 ? sort.draftPhotos : photos}
+            draftPhotos={sort.draftPhotos}
             avatarUrl={avatarUrl}
             focusPhotoId={focusPhotoId}
             onDraftChange={sort.updateDraftPhotos}
             onToggleAvatar={(photo) => onSetAvatar(photo, true)}
-            onMarkDelete={(photo) => onDelete(photo, true)}
+            onMarkDelete={sort.markDraftDeleted}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
           <div
@@ -159,7 +167,7 @@ export default function Album({
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
             onSetAvatar={onSetAvatar}
-            onDeletePhoto={onDelete}
+            onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
           />
         )}
