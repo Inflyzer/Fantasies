@@ -37,6 +37,7 @@ export function useGridDrag({
   const draggingIdRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
+  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -99,8 +100,68 @@ export function useGridDrag({
     prevRectsRef.current = new Map();
   }, [orderKey]);
 
+  const swapAtPoint = (clientX: number, clientY: number) => {
+    const activeId = draggingIdRef.current;
+    if (!activeId) return;
+
+    const el = document.elementFromPoint(clientX, clientY);
+    const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
+    const targetId = tile?.getAttribute('data-photo-id');
+
+    if (!targetId || targetId === activeId) return;
+
+    const list =
+      draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
+    const fromIdx = list.findIndex((p) => p.id === activeId);
+    const toIdx = list.findIndex((p) => p.id === targetId);
+
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+    captureRects();
+    const next = [...list];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onDraftChangeRef.current(next);
+  };
+
   useEffect(() => {
+    let rafId = 0;
+
+    const autoScrollLoop = () => {
+      const activeId = draggingIdRef.current;
+      const pos = pointerPosRef.current;
+      if (activeId && pos) {
+        const scroller = document.querySelector('.album-grid-scroll') as HTMLElement | null;
+        if (scroller) {
+          const rect = scroller.getBoundingClientRect();
+          const edge = 72;
+          let delta = 0;
+
+          if (pos.y < rect.top + edge) {
+            const ratio = Math.min(1, (rect.top + edge - pos.y) / edge);
+            delta = -Math.ceil(ratio * 14);
+          } else if (pos.y > rect.bottom - edge) {
+            const ratio = Math.min(1, (pos.y - (rect.bottom - edge)) / edge);
+            delta = Math.ceil(ratio * 14);
+          }
+
+          if (delta !== 0) {
+            const prevTop = scroller.scrollTop;
+            scroller.scrollTop += delta;
+            if (scroller.scrollTop !== prevTop) {
+              swapAtPoint(pos.x, pos.y);
+            }
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(autoScrollLoop);
+    };
+
+    rafId = window.requestAnimationFrame(autoScrollLoop);
+
     const moveTileAt = (clientX: number, clientY: number) => {
+      pointerPosRef.current = { x: clientX, y: clientY };
+
       if (pressTimerRef.current !== null && startPosRef.current) {
         const dx = clientX - startPosRef.current.x;
         const dy = clientY - startPosRef.current.y;
@@ -116,24 +177,7 @@ export function useGridDrag({
       const dy = clientY - startPosRef.current.y;
       setFloating((prev) => (prev ? { ...prev, dx, dy } : null));
 
-      const el = document.elementFromPoint(clientX, clientY);
-      const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
-      const targetId = tile?.getAttribute('data-photo-id');
-
-      if (!targetId || targetId === activeId) return;
-
-      const list =
-        draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
-      const fromIdx = list.findIndex((p) => p.id === activeId);
-      const toIdx = list.findIndex((p) => p.id === targetId);
-
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
-
-      captureRects();
-      const next = [...list];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      onDraftChangeRef.current(next);
+      swapAtPoint(clientX, clientY);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -153,6 +197,7 @@ export function useGridDrag({
       clearPressTimer();
       startPosRef.current = null;
       activeTileElRef.current = null;
+      pointerPosRef.current = null;
 
       if (draggingIdRef.current) {
         draggingIdRef.current = null;
@@ -172,6 +217,7 @@ export function useGridDrag({
     document.addEventListener('mouseup', handleEnd);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       clearPressTimer();
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleEnd);
@@ -209,6 +255,7 @@ export function useGridDrag({
     if (!isOwner || photos.length <= 1) return;
 
     startPosRef.current = { x: clientX, y: clientY };
+    pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
     clearPressTimer();
 
