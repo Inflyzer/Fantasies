@@ -49,6 +49,7 @@ export default function Album({
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
   const [deletingAll, setDeletingAll] = useState(false);
+  const [slideAnim, setSlideAnim] = useState<'open' | 'next' | 'prev'>('open');
   const touchStartX = useRef<number | null>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
@@ -97,6 +98,20 @@ export default function Album({
     }
   };
 
+  const handleMakeFirst = async () => {
+    if (!isOwner || savingOrder || photos.length <= 1 || currentIndex === 0) return;
+    if (!confirm('Сделать это фото первым?')) return;
+
+    const next = [...photos];
+    const [picked] = next.splice(currentIndex, 1);
+    next.unshift(picked);
+    const ok = await onSaveOrder(next);
+    if (ok) {
+      setSlideAnim('prev');
+      onStateChange('carousel', 0, cameFromGrid);
+    }
+  };
+
   const handleDeleteAll = async () => {
     if (deletingAll || photos.length === 0) return;
     if (!confirm('Удалить все фото?')) return;
@@ -119,12 +134,14 @@ export default function Album({
 
   const goPrev = () => {
     if (photos.length <= 1) return;
+    setSlideAnim('prev');
     const nextIdx = currentIndex === 0 ? photos.length - 1 : currentIndex - 1;
     onStateChange('carousel', nextIdx, cameFromGrid);
   };
 
   const goNext = () => {
     if (photos.length <= 1) return;
+    setSlideAnim('next');
     const nextIdx = currentIndex === photos.length - 1 ? 0 : currentIndex + 1;
     onStateChange('carousel', nextIdx, cameFromGrid);
   };
@@ -159,11 +176,10 @@ export default function Album({
           currentIndex={currentIndex}
           sortMode={sort.sortMode}
           reordering={sort.reordering}
-          dragEnabled={dragEnabled}
           savingOrder={savingOrder || deletingAll}
-          onToggleDrag={() => setDragEnabled((v) => !v)}
           onStartEdit={handleStartEdit}
           onCancelEdit={sort.closeReordering}
+          onToggleSortView={handleToggleSortView}
         />
 
         {loading ? (
@@ -191,7 +207,12 @@ export default function Album({
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            <img src={activePhoto.url} alt="" className="album-carousel-img" />
+            <img
+              key={`${activePhoto.id}-${currentIndex}`}
+              src={activePhoto.url}
+              alt=""
+              className={`album-carousel-img anim-${slideAnim}`}
+            />
           </div>
         ) : (
           <Grid
@@ -205,7 +226,10 @@ export default function Album({
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
-            onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
+            onSelectPhoto={(idx) => {
+              setSlideAnim('open');
+              onStateChange('carousel', idx, true);
+            }}
             onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => onSetAvatar(photo, false)}
             onDelete={(photo) => onDelete(photo, false)}
@@ -220,6 +244,7 @@ export default function Album({
           photos={photos}
           reordering={sort.reordering}
           isListView={sort.sortMode === 'list'}
+          dragEnabled={dragEnabled}
           hasOrderChanged={sort.hasOrderChanged}
           canUndo={sort.canUndo}
           viewMode={viewMode}
@@ -234,9 +259,13 @@ export default function Album({
           settingAvatar={settingAvatar}
           onPrev={goPrev}
           onNext={goNext}
-          onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
+          onGoFirst={() => {
+            setSlideAnim('prev');
+            onStateChange('carousel', 0, cameFromGrid);
+          }}
+          onMakeFirst={handleMakeFirst}
           onShowGrid={() => onStateChange('grid', 0, false)}
-          onToggleSortView={handleToggleSortView}
+          onToggleDrag={() => setDragEnabled((v) => !v)}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
           onConfirmReorder={sort.confirmReordering}
