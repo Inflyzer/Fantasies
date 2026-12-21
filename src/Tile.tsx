@@ -11,6 +11,7 @@ interface Props {
   isDeleting: boolean;
   settingAvatar: boolean;
   editMode: boolean;
+  showButtons: boolean;
   isDragging: boolean;
   onTouchStart: (e: React.TouchEvent) => void;
   onMouseDown: (e: React.MouseEvent) => void;
@@ -31,6 +32,7 @@ export default function Tile({
   isDeleting,
   settingAvatar,
   editMode,
+  showButtons,
   isDragging,
   onTouchStart,
   onMouseDown,
@@ -53,7 +55,7 @@ export default function Tile({
     >
       <img src={photo.url} alt="" loading="lazy" draggable={false} />
 
-      {editMode && (
+      {editMode && showButtons && (
         <>
           <button
             type="button"
