@@ -74,7 +74,7 @@
   color: #fff;
 }
 
-/* Все 4 угловые кнопки на плитках фото (включая корзину) и кружки номеров в сортировке */
+/* Все 4 угловые кнопки на плитках фото и кружки номеров в сортировке */
 [class*="ptheme-"] .photo-tile-btn,
 [class*="ptheme-"] .photo-tile-btn.del,
 [class*="ptheme-"] .photo-sort-badge,
@@ -84,8 +84,8 @@
   color: var(--t-text);
 }
 
-[class*="ptheme-"] .photo-tile-btn:hover,
-[class*="ptheme-"] .photo-tile-btn.del:hover {
+[class*="ptheme-"] .photo-tile-btn:active,
+[class*="ptheme-"] .photo-tile-btn.del:active {
   background: var(--t-grad);
   color: #fff;
 }
