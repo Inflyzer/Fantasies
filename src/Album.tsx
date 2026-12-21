@@ -148,7 +148,6 @@ export default function Album({
           loading={loading}
           photosCount={photos.length}
           displayedCount={displayedCount}
-          selectedCount={sort.selectedIds.length}
           viewMode={viewMode}
           currentIndex={currentIndex}
           sortMode={sort.sortMode}
@@ -157,7 +156,7 @@ export default function Album({
           savingOrder={savingOrder || deletingAll}
           onToggleDrag={() => setDragEnabled((v) => !v)}
           onStartEdit={handleStartEdit}
-          onDeleteSelected={sort.deleteSelectedInDraft}
+          onCancelEdit={sort.closeReordering}
         />
 
         {loading ? (
@@ -195,13 +194,12 @@ export default function Album({
             avatarUrl={avatarUrl}
             editMode={sort.sortMode === 'edit'}
             dragEnabled={dragEnabled}
-            selectedIds={sort.selectedIds}
             buttonsVisible={tileButtonsVisible}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
-            onToggleSelect={sort.toggleSelectPhoto}
+            onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => onSetAvatar(photo, false)}
             onDelete={(photo) => onDelete(photo, false)}
             onDraftChange={sort.updateDraftPhotos}
@@ -233,10 +231,13 @@ export default function Album({
           onToggleSortView={handleToggleSortView}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
-          onCancelReorder={sort.closeReordering}
           onConfirmReorder={sort.confirmReordering}
           onSetAvatar={onSetAvatar}
-          onUploadFiles={(files) => onUpload(files, () => onStateChange(viewMode, 0, cameFromGrid))}
+          onUploadFiles={(files) =>
+            onUpload(files, () => {
+              if (!sort.reordering) onStateChange(viewMode, 0, cameFromGrid);
+            })
+          }
           onDelete={onDelete}
           onDeleteAll={handleDeleteAll}
         />
