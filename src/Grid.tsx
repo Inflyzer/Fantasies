@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
@@ -10,18 +10,17 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
-  deleteMode?: boolean;
-  quickDeleteMode?: boolean;
-  selectedDeleteIds?: string[];
+  editMode: boolean;
+  dragEnabled: boolean;
+  selectedIds: string[];
   buttonsVisible: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
   settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
-  onToggleDeleteSelect?: (photo: UserPhoto) => void;
+  onToggleSelect: (photo: UserPhoto) => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
-  onMarkDelete: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
 
@@ -30,60 +29,34 @@ export default function Grid({
   profileAuthor,
   photos,
   avatarUrl,
-  deleteMode = false,
-  quickDeleteMode = false,
-  selectedDeleteIds = [],
+  editMode,
+  dragEnabled,
+  selectedIds,
   buttonsVisible,
   draftPhotos,
   deletingId,
   settingAvatar,
   onSelectPhoto,
-  onToggleDeleteSelect,
+  onToggleSelect,
   onSetAvatar,
   onDelete,
-  onMarkDelete,
   onDraftChange,
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
-
-  const isAnyDeleteMode = deleteMode || quickDeleteMode;
-
-  useEffect(() => {
-    if (isAnyDeleteMode) {
-      setRemovingIds(new Set());
-    }
-  }, [isAnyDeleteMode]);
 
   const {
     draggingId,
     floating,
     suppressClickRef,
-    captureRects,
     handleTileTouchStart,
     handleTileMouseDown,
   } = useGridDrag({
-    canDrag: isOwner && isAnyDeleteMode,
+    canDrag: isOwner && editMode && dragEnabled,
     photos,
     draftPhotos,
     onDraftChange,
   });
-
-  const handleAnimatedQuickDelete = (photo: UserPhoto) => {
-    if (removingIds.has(photo.id)) return;
-    setRemovingIds((prev) => new Set(prev).add(photo.id));
-
-    window.setTimeout(() => {
-      captureRects();
-      onMarkDelete(photo);
-      setRemovingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(photo.id);
-        return next;
-      });
-    }, 180);
-  };
 
   const handleDownload = async (photo: UserPhoto) => {
     if (downloadingId) return;
@@ -106,11 +79,11 @@ export default function Grid({
     });
   };
 
-  const displayedPhotos = isAnyDeleteMode ? draftPhotos : photos;
-  const selectedDeleteSet = new Set(selectedDeleteIds);
+  const displayedPhotos = editMode ? draftPhotos : photos;
+  const selectedSet = new Set(selectedIds);
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
-  const isFloatingSelectedDelete =
-    floating && deleteMode ? selectedDeleteSet.has(floating.photo.id) : false;
+  const isFloatingSelected =
+    floating && editMode ? selectedSet.has(floating.photo.id) : false;
   const floatingIndex = floating
     ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
     : -1;
@@ -127,23 +100,18 @@ export default function Grid({
             isAvatar={avatarUrl === photo.url}
             isCopied={copiedId === photo.id}
             isDownloading={downloadingId === photo.id}
-            isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
+            isDeleting={deletingId === photo.id}
             settingAvatar={settingAvatar}
-            deleteMode={deleteMode}
-            quickDeleteMode={quickDeleteMode}
-            isSelectedForDelete={deleteMode && selectedDeleteSet.has(photo.id)}
+            deleteMode={editMode && dragEnabled}
+            isSelectedForDelete={editMode && selectedSet.has(photo.id)}
             showButtons={buttonsVisible}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
             onClick={() => {
               if (suppressClickRef.current) return;
-              if (deleteMode) {
-                onToggleDeleteSelect?.(photo);
-                return;
-              }
-              if (quickDeleteMode) {
-                handleAnimatedQuickDelete(photo);
+              if (editMode) {
+                onToggleSelect(photo);
                 return;
               }
               onSelectPhoto(idx);
@@ -159,8 +127,8 @@ export default function Grid({
       {floating && (
         <div
           className={`photo-floating-tile ${
-            isFloatingAvatar && !isFloatingSelectedDelete ? 'is-avatar' : ''
-          } ${isFloatingSelectedDelete ? 'is-selected-delete' : ''}`}
+            isFloatingAvatar && !isFloatingSelected ? 'is-avatar' : ''
+          } ${isFloatingSelected ? 'is-selected-delete' : ''}`}
           style={{
             width: floating.width,
             height: floating.height,
