@@ -3,6 +3,7 @@ import { type UserPhoto } from './ProfileHook';
 
 interface Props {
   photo: UserPhoto;
+  index: number;
   isOwner: boolean;
   isAvatar: boolean;
   isCopied: boolean;
@@ -25,6 +26,7 @@ interface Props {
 
 export default function Tile({
   photo,
+  index,
   isOwner,
   isAvatar,
   isCopied,
@@ -65,25 +67,20 @@ export default function Tile({
 
       {showButtons && (
         <>
-          {isOwner && (
-            <button
-              type="button"
-              className={`photo-tile-btn pos-tl ${isAvatar ? 'avatar-active' : ''}`}
-              disabled={settingAvatar}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSetAvatar();
-              }}
-              aria-label="Сделать аватаркой"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-            </button>
-          )}
+          <button
+            type="button"
+            className={`photo-tile-btn pos-tl photo-tile-num ${isAvatar ? 'avatar-active' : ''}`}
+            disabled={!isOwner || settingAvatar}
+            onTouchStart={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSetAvatar();
+            }}
+            aria-label="Сделать аватаркой"
+          >
+            {index + 1}
+          </button>
 
           {isOwner && (
             <button
