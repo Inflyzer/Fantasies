@@ -4,6 +4,7 @@ import { useAlbumSort } from './Sort';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
+import { IconTrash } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -45,10 +46,15 @@ export default function Album({
   onStateChange,
 }: Props) {
   const [toolsActive, setToolsActive] = useState(false);
+  const [gridDeleteMode, setGridDeleteMode] = useState(false);
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   const sort = useAlbumSort(profileAuthor, photos, loading, onSaveOrder);
+
+  useEffect(() => {
+    if (sort.sortMode !== 'grid') setGridDeleteMode(false);
+  }, [sort.sortMode]);
 
   useEffect(() => {
     if (loading) return;
@@ -61,6 +67,7 @@ export default function Album({
 
   const handleStartReorder = (mode: 'grid' | 'list') => {
     setToolsActive(false);
+    setGridDeleteMode(false);
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
@@ -120,6 +127,20 @@ export default function Album({
               ? `${currentIndex + 1} / ${photos.length}`
               : `${photos.length}`}
           </div>
+
+          {sort.sortMode === 'grid' && isOwner && (
+            <button
+              type="button"
+              className={`btn-ghost album-top-back album-del-btn ${
+                gridDeleteMode ? 'album-top-del-active' : ''
+              }`}
+              onClick={() => setGridDeleteMode((v) => !v)}
+              aria-label="Удалить фото"
+              title="Нажми и тапни по фото для удаления"
+            >
+              <IconTrash />
+            </button>
+          )}
         </div>
 
         {loading ? (
@@ -135,8 +156,13 @@ export default function Album({
         ) : sort.sortMode === 'list' ? (
           <Sortlist
             draftPhotos={sort.draftPhotos.length > 0 ? sort.draftPhotos : photos}
+            avatarUrl={avatarUrl}
             focusPhotoId={focusPhotoId}
+            deletingId={deletingId}
+            settingAvatar={settingAvatar}
             onDraftChange={sort.updateDraftPhotos}
+            onSetAvatar={onSetAvatar}
+            onDeletePhoto={onDelete}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
           <div
@@ -154,6 +180,7 @@ export default function Album({
             avatarUrl={avatarUrl}
             toolsActive={toolsActive}
             reordering={sort.sortMode === 'grid'}
+            deleteMode={gridDeleteMode}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
