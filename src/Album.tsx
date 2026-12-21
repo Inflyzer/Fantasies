@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { useAlbumSort } from './Sort';
+import { useAlbumSort, type AlbumChangesPayload } from './Sort';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
-import { IconTrash } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -19,9 +18,10 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
-  onSetAvatar: (photo: UserPhoto) => void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean) => void;
+  onClearAvatar?: () => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
-  onDelete: (photo: UserPhoto) => void;
+  onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
@@ -40,21 +40,39 @@ export default function Album({
   savingOrder,
   settingAvatar,
   onSetAvatar,
+  onClearAvatar,
   onUpload,
   onDelete,
   onSaveOrder,
   onStateChange,
 }: Props) {
   const [toolsActive, setToolsActive] = useState(false);
-  const [gridDeleteMode, setGridDeleteMode] = useState(false);
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
 
-  const sort = useAlbumSort(profileAuthor, photos, loading, onSaveOrder);
+  const handleApplySortChanges = async (payload: AlbumChangesPayload) => {
+    for (const delPhoto of payload.deletedPhotos) {
+      await onDelete(delPhoto, true);
+    }
 
-  useEffect(() => {
-    if (sort.sortMode !== 'grid') setGridDeleteMode(false);
-  }, [sort.sortMode]);
+    if (payload.nextAvatarUrl !== avatarUrl) {
+      if (payload.nextAvatarUrl === null) {
+        if (onClearAvatar) {
+          await onClearAvatar();
+        } else {
+          const curAvatar = photos.find((p) => p.url === avatarUrl);
+          if (curAvatar) onSetAvatar(curAvatar, true);
+        }
+      } else {
+        const nextPhoto = payload.ordered.find((p) => p.url === payload.nextAvatarUrl);
+        if (nextPhoto) onSetAvatar(nextPhoto, true);
+      }
+    }
+
+    return onSaveOrder(payload.ordered);
+  };
+
+  const sort = useAlbumSort(profileAuthor, photos, avatarUrl, loading, handleApplySortChanges);
 
   useEffect(() => {
     if (loading) return;
@@ -67,7 +85,6 @@ export default function Album({
 
   const handleStartReorder = (mode: 'grid' | 'list') => {
     setToolsActive(false);
-    setGridDeleteMode(false);
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
@@ -101,6 +118,7 @@ export default function Album({
 
   const activePhoto = photos[currentIndex] || null;
   const isActiveAvatar = activePhoto ? avatarUrl === activePhoto.url : false;
+  const displayedCount = sort.reordering ? sort.draftPhotos.length : photos.length;
 
   return (
     <div className="album-overlay">
@@ -119,28 +137,14 @@ export default function Album({
           </button>
 
           <div className="breadcrumbs album-top-counter">
-            {photos.length === 0
+            {displayedCount === 0
               ? isOwner
                 ? 'Мои фото'
                 : 'Фото'
               : !sort.reordering && viewMode === 'carousel'
               ? `${currentIndex + 1} / ${photos.length}`
-              : `${photos.length}`}
+              : `${displayedCount}`}
           </div>
-
-          {sort.sortMode === 'grid' && isOwner && (
-            <button
-              type="button"
-              className={`btn-ghost album-top-back album-del-btn ${
-                gridDeleteMode ? 'album-top-del-active' : ''
-              }`}
-              onClick={() => setGridDeleteMode((v) => !v)}
-              aria-label="Удалить фото"
-              title="Нажми и тапни по фото для удаления"
-            >
-              <IconTrash />
-            </button>
-          )}
         </div>
 
         {loading ? (
@@ -155,14 +159,12 @@ export default function Album({
           </div>
         ) : sort.sortMode === 'list' ? (
           <Sortlist
-            draftPhotos={sort.draftPhotos.length > 0 ? sort.draftPhotos : photos}
-            avatarUrl={avatarUrl}
+            draftPhotos={sort.draftPhotos}
+            avatarUrl={sort.draftAvatarUrl}
             focusPhotoId={focusPhotoId}
-            deletingId={deletingId}
-            settingAvatar={settingAvatar}
             onDraftChange={sort.updateDraftPhotos}
-            onSetAvatar={onSetAvatar}
-            onDeletePhoto={onDelete}
+            onToggleAvatar={sort.toggleDraftAvatar}
+            onMarkDelete={sort.markDraftDeleted}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
           <div
@@ -180,7 +182,6 @@ export default function Album({
             avatarUrl={avatarUrl}
             toolsActive={toolsActive}
             reordering={sort.sortMode === 'grid'}
-            deleteMode={gridDeleteMode}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
