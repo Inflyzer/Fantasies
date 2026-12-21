@@ -47,7 +47,7 @@ export default function Tile({
       data-photo-id={photo.id}
       className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
         editMode ? 'is-reordering' : ''
-      } ${isDragging ? 'is-dragging-tile' : ''}`}
+      } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}
       onTouchStart={onTouchStart}
       onMouseDown={onMouseDown}
       onContextMenu={(e) => e.preventDefault()}
