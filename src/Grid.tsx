@@ -15,7 +15,7 @@ interface Props {
   deletingId: string | null;
   settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => void;
+  onToggleAvatar: (photo: UserPhoto) => void;
   onMarkDelete: (photo: UserPhoto) => void;
   onDraftChange: (next: UserPhoto[]) => void;
 }
@@ -30,7 +30,7 @@ export default function Grid({
   deletingId,
   settingAvatar,
   onSelectPhoto,
-  onSetAvatar,
+  onToggleAvatar,
   onMarkDelete,
   onDraftChange,
 }: Props) {
@@ -109,7 +109,7 @@ export default function Grid({
               }
               onSelectPhoto(idx);
             }}
-            onSetAvatar={() => onSetAvatar(photo, true)}
+            onSetAvatar={() => onToggleAvatar(photo)}
             onDelete={() => onMarkDelete(photo)}
             onDownload={() => handleDownload(photo)}
             onShare={() => handleShare(photo, idx)}
