@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
+import Top from './Top';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
@@ -78,7 +79,7 @@ export default function Album({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const handleStartReorder = (mode: 'grid' | 'list') => {
+  const handleStartReorder = (mode: 'grid' | 'list' | 'delete' | 'quick-delete') => {
     const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
     setFocusPhotoId(cur ? cur.id : null);
     sort.startReordering(mode);
@@ -117,29 +118,20 @@ export default function Album({
   return (
     <div className="album-overlay">
       <div className="album-inner">
-        <div className="album-top-bar">
-          <button
-            type="button"
-            className="btn-ghost album-top-back"
-            onClick={() => window.history.back()}
-            aria-label="Назад"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-          </button>
-
-          <div className="breadcrumbs album-top-counter">
-            {displayedCount === 0 && !sort.reordering
-              ? isOwner
-                ? 'Мои фото'
-                : 'Фото'
-              : !sort.reordering && viewMode === 'carousel'
-              ? `${currentIndex + 1} / ${photos.length}`
-              : `${displayedCount}`}
-          </div>
-        </div>
+        <Top
+          isOwner={isOwner}
+          loading={loading}
+          photosCount={photos.length}
+          displayedCount={displayedCount}
+          selectedDeleteCount={sort.deletedIds.length}
+          viewMode={viewMode}
+          currentIndex={currentIndex}
+          sortMode={sort.sortMode}
+          reordering={sort.reordering}
+          savingOrder={savingOrder}
+          onStartMode={(mode) => handleStartReorder(mode)}
+          onCloseMode={sort.closeReordering}
+        />
 
         {loading ? (
           <div className="album-empty-box">
@@ -175,10 +167,14 @@ export default function Album({
             photos={photos}
             avatarUrl={sort.reordering ? sort.draftAvatarUrl : avatarUrl}
             editMode={sort.sortMode === 'grid'}
+            deleteMode={sort.sortMode === 'delete'}
+            quickDeleteMode={sort.sortMode === 'quick-delete'}
+            selectedDeleteIds={sort.deletedIds}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
+            onToggleDeleteSelect={sort.toggleSelectForDelete}
             onToggleAvatar={sort.toggleDraftAvatar}
             onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
