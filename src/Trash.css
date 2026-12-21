@@ -82,3 +82,11 @@
   background: rgba(244, 63, 94, 0.26);
   pointer-events: none;
 }
+
+/* Активная кнопка перетаскивания слева вверху в режиме редактирования */
+.album-top-back.is-drag-active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.36), rgba(225, 29, 72, 0.28)) !important;
+  border-color: rgba(244, 114, 182, 0.78) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.5) !important;
+}
