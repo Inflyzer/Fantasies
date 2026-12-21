@@ -1,0 +1,84 @@
+/* Кнопка корзины в шапке справа (симметрично кнопке Назад) */
+.album-top-trash {
+  width: 64px;
+  padding: 0;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, transform 0.1s ease;
+}
+
+.album-top-trash:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Вся верхняя часть страницы становится красной (короткое нажатие) */
+.album-top-bar.is-delete-red .album-top-back,
+.album-top-bar.is-delete-red .album-top-counter,
+.album-top-bar.is-delete-red .album-top-trash {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.34), rgba(190, 18, 60, 0.28)) !important;
+  border-color: rgba(251, 113, 133, 0.72) !important;
+  color: #ffe4e6 !important;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.42) !important;
+}
+
+.album-top-trash.active-red {
+  background: linear-gradient(135deg, #f43f5e, #e11d48) !important;
+  border-color: #fecdd3 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 22px rgba(244, 63, 94, 0.85) !important;
+}
+
+/* Вся верхняя часть страницы загорается жёлтым (долгое нажатие) */
+.album-top-bar.is-delete-yellow .album-top-back,
+.album-top-bar.is-delete-yellow .album-top-counter,
+.album-top-bar.is-delete-yellow .album-top-trash {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.32), rgba(217, 119, 6, 0.26)) !important;
+  border-color: rgba(253, 224, 71, 0.75) !important;
+  color: #fef9c3 !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.4) !important;
+}
+
+.album-top-trash.active-yellow {
+  background: linear-gradient(135deg, #facc15, #eab308) !important;
+  border-color: #fef08a !important;
+  color: #1c1917 !important;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.85) !important;
+}
+
+.album-del-selected-count {
+  color: #ff3b5c;
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(255, 59, 92, 0.85);
+}
+
+/* Выделение и нажатие плиток в режимах удаления */
+.photo-grid-item.is-delete-mode,
+.photo-grid-item.is-quick-delete-mode {
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.photo-grid-item.is-delete-mode:active,
+.photo-grid-item.is-quick-delete-mode:active {
+  transform: scale(0.95);
+}
+
+.photo-grid-item.is-selected-delete,
+.photo-floating-tile.is-selected-delete {
+  border: 2.5px solid #ff4d6d !important;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.88), inset 0 0 14px rgba(244, 63, 94, 0.48) !important;
+}
+
+.photo-grid-item.is-selected-delete::after,
+.photo-floating-tile.is-selected-delete::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(244, 63, 94, 0.26);
+  pointer-events: none;
+}
