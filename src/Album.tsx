@@ -95,19 +95,26 @@ export default function Album({
   return (
     <div className="album-overlay">
       <div className="album-inner">
-        {!sort.reordering && (
-          <div className="album-top-bar">
-            <div className="breadcrumbs" style={{ flex: 1 }}>
-              {photos.length === 0
-                ? isOwner
-                  ? 'Мои фото'
-                  : 'Фото'
-                : viewMode === 'carousel'
-                ? `${currentIndex + 1} / ${photos.length}`
-                : `${photos.length}`}
-            </div>
+        <div className="album-top-bar">
+          <button
+            type="button"
+            className="btn-ghost album-top-back"
+            onClick={() => window.history.back()}
+            aria-label="Назад"
+          >
+            ←
+          </button>
+
+          <div className="breadcrumbs" style={{ flex: 1 }}>
+            {photos.length === 0
+              ? isOwner
+                ? 'Мои фото'
+                : 'Фото'
+              : !sort.reordering && viewMode === 'carousel'
+              ? `${currentIndex + 1} / ${photos.length}`
+              : `${photos.length}`}
           </div>
-        )}
+        </div>
 
         {loading ? (
           <div className="album-empty-box">
