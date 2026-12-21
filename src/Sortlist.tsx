@@ -26,7 +26,7 @@ export default function Sortlist({ draftPhotos, onDraftChange }: Props) {
               <img src={photo.url} alt="" className="photo-sort-thumb" />
             </div>
 
-            <div className="photo-sort-arrows">
+            <div className="photo-sort-controls">
               <button
                 type="button"
                 className="photo-sort-arrow-btn photo-sort-first-btn"
@@ -37,24 +37,27 @@ export default function Sortlist({ draftPhotos, onDraftChange }: Props) {
               >
                 ⤒
               </button>
-              <button
-                type="button"
-                className="photo-sort-arrow-btn"
-                disabled={idx === 0}
-                onClick={() => moveDraft(idx, idx - 1)}
-                aria-label="Выше"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="photo-sort-arrow-btn"
-                disabled={idx === draftPhotos.length - 1}
-                onClick={() => moveDraft(idx, idx + 1)}
-                aria-label="Ниже"
-              >
-                ↓
-              </button>
+
+              <div className="photo-sort-arrows">
+                <button
+                  type="button"
+                  className="photo-sort-arrow-btn"
+                  disabled={idx === 0}
+                  onClick={() => moveDraft(idx, idx - 1)}
+                  aria-label="Выше"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="photo-sort-arrow-btn"
+                  disabled={idx === draftPhotos.length - 1}
+                  onClick={() => moveDraft(idx, idx + 1)}
+                  aria-label="Ниже"
+                >
+                  ↓
+                </button>
+              </div>
             </div>
           </div>
         ))}
