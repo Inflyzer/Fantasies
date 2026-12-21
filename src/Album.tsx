@@ -47,30 +47,24 @@ export default function Album({
 }: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
+  const [dragEnabled, setDragEnabled] = useState(true);
   const [deletingAll, setDeletingAll] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
-    const deletedSet = new Set(payload.deletedPhotos.map((p) => p.id));
-
     for (const delPhoto of payload.deletedPhotos) {
       await onDelete(delPhoto, true);
     }
-
-    if (payload.nextAvatarUrl !== avatarUrl) {
-      if (payload.nextAvatarUrl === null) {
-        const curAvatar = photos.find((p) => p.url === avatarUrl && !deletedSet.has(p.id));
-        if (curAvatar) await onSetAvatar(curAvatar, true);
-      } else {
-        const nextPhoto = payload.ordered.find((p) => p.url === payload.nextAvatarUrl);
-        if (nextPhoto) await onSetAvatar(nextPhoto, true);
-      }
-    }
-
     return onSaveOrder(payload.ordered);
   };
 
-  const sort = useAlbumSort(profileAuthor, photos, avatarUrl, loading, handleApplyDraft);
+  const sort = useAlbumSort(profileAuthor, photos, loading, handleApplyDraft);
+
+  useEffect(() => {
+    if (sort.sortMode === 'edit') {
+      setDragEnabled(true);
+    }
+  }, [sort.sortMode]);
 
   useEffect(() => {
     if (loading) return;
@@ -81,10 +75,19 @@ export default function Album({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const handleStartReorder = (mode: 'list' | 'delete' | 'quick-delete') => {
-    const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
-    setFocusPhotoId(cur ? cur.id : null);
-    sort.startReordering(mode);
+  const handleStartEdit = () => {
+    setDragEnabled(true);
+    sort.startEditing();
+  };
+
+  const handleToggleSortView = () => {
+    if (sort.sortMode === 'list') {
+      sort.switchSortView('edit');
+    } else {
+      const cur = viewMode === 'carousel' ? photos[currentIndex] : null;
+      setFocusPhotoId(cur ? cur.id : null);
+      sort.switchSortView('list');
+    }
   };
 
   const handleDeleteAll = async () => {
@@ -145,14 +148,16 @@ export default function Album({
           loading={loading}
           photosCount={photos.length}
           displayedCount={displayedCount}
-          selectedDeleteCount={sort.deletedIds.length}
+          selectedCount={sort.selectedIds.length}
           viewMode={viewMode}
           currentIndex={currentIndex}
           sortMode={sort.sortMode}
           reordering={sort.reordering}
+          dragEnabled={dragEnabled}
           savingOrder={savingOrder || deletingAll}
-          onStartMode={(mode) => handleStartReorder(mode)}
-          onCloseMode={sort.closeReordering}
+          onToggleDrag={() => setDragEnabled((v) => !v)}
+          onStartEdit={handleStartEdit}
+          onDeleteSelected={sort.deleteSelectedInDraft}
         />
 
         {loading ? (
@@ -168,10 +173,10 @@ export default function Album({
         ) : sort.sortMode === 'list' ? (
           <Sortlist
             draftPhotos={sort.draftPhotos}
-            avatarUrl={sort.draftAvatarUrl}
+            avatarUrl={avatarUrl}
             focusPhotoId={focusPhotoId}
             onDraftChange={sort.updateDraftPhotos}
-            onToggleAvatar={sort.toggleDraftAvatar}
+            onToggleAvatar={(photo) => onSetAvatar(photo, false)}
             onMarkDelete={sort.markDraftDeleted}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
@@ -188,18 +193,17 @@ export default function Album({
             profileAuthor={profileAuthor}
             photos={photos}
             avatarUrl={avatarUrl}
-            deleteMode={sort.sortMode === 'delete'}
-            quickDeleteMode={sort.sortMode === 'quick-delete'}
-            selectedDeleteIds={sort.deletedIds}
+            editMode={sort.sortMode === 'edit'}
+            dragEnabled={dragEnabled}
+            selectedIds={sort.selectedIds}
             buttonsVisible={tileButtonsVisible}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
-            onToggleDeleteSelect={sort.toggleSelectForDelete}
+            onToggleSelect={sort.toggleSelectPhoto}
             onSetAvatar={(photo) => onSetAvatar(photo, false)}
             onDelete={(photo) => onDelete(photo, false)}
-            onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
           />
         )}
@@ -209,11 +213,12 @@ export default function Album({
           profileAuthor={profileAuthor}
           photos={photos}
           reordering={sort.reordering}
+          isListView={sort.sortMode === 'list'}
           hasOrderChanged={sort.hasOrderChanged}
           canUndo={sort.canUndo}
           viewMode={viewMode}
           currentIndex={currentIndex}
-          photosCount={photos.length}
+          photosCount={displayedCount}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
           uploadingPct={uploadingPct}
@@ -225,7 +230,7 @@ export default function Album({
           onNext={goNext}
           onGoFirst={() => onStateChange('carousel', 0, cameFromGrid)}
           onShowGrid={() => onStateChange('grid', 0, false)}
-          onStartReorder={() => handleStartReorder('list')}
+          onToggleSortView={handleToggleSortView}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
           onCancelReorder={sort.closeReordering}
