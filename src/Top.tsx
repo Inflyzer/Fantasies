@@ -29,7 +29,6 @@ export default function Top({
   reordering,
   savingOrder,
   onStartMode,
-  onCloseMode,
 }: Props) {
   const isDeleteSelectMode = sortMode === 'delete';
   const isQuickDeleteMode = sortMode === 'quick-delete';
@@ -42,14 +41,12 @@ export default function Top({
     viewMode === 'grid' &&
     (!reordering || isAnyDeleteMode);
 
-  const handleCycleMode = () => {
+  const handleToggleColorMode = () => {
     if (savingOrder) return;
-    if (!isAnyDeleteMode) {
-      onStartMode('delete');
-    } else if (isDeleteSelectMode) {
+    if (isDeleteSelectMode) {
       onStartMode('quick-delete');
     } else {
-      onCloseMode();
+      onStartMode('delete');
     }
   };
 
@@ -78,7 +75,7 @@ export default function Top({
           <span>
             <span className="album-del-selected-count">{selectedDeleteCount}</span>
             {' / '}
-            {photosCount}
+            {displayedCount}
           </span>
         ) : displayedCount === 0 && !reordering ? (
           isOwner ? (
@@ -100,8 +97,8 @@ export default function Top({
             isQuickDeleteMode ? 'active-yellow' : ''
           }`}
           disabled={savingOrder}
-          onClick={handleCycleMode}
-          aria-label="Режим правки и удаления"
+          onClick={handleToggleColorMode}
+          aria-label="Переключить режим удаления"
         >
           <IconGear />
         </button>
