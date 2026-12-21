@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import Top from './Top';
-import View, { type OriginRect } from './View';
+import Deck, { type OriginRect } from './Deck';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
@@ -195,7 +195,7 @@ export default function Album({
             onMarkDelete={sort.markDraftDeleted}
           />
         ) : isCarouselActive && activePhoto ? (
-          <View
+          <Deck
             photos={photos}
             currentIndex={currentIndex}
             originRect={originRect}
