@@ -6,22 +6,18 @@ interface Props {
   draftPhotos: UserPhoto[];
   avatarUrl: string | null;
   focusPhotoId?: string | null;
-  deletingId: string | null;
-  settingAvatar: boolean;
   onDraftChange: (next: UserPhoto[]) => void;
-  onSetAvatar: (photo: UserPhoto) => void;
-  onDeletePhoto: (photo: UserPhoto) => void;
+  onToggleAvatar: (photo: UserPhoto) => void;
+  onMarkDelete: (photo: UserPhoto) => void;
 }
 
 export default function Sortlist({
   draftPhotos,
   avatarUrl,
   focusPhotoId,
-  deletingId,
-  settingAvatar,
   onDraftChange,
-  onSetAvatar,
-  onDeletePhoto,
+  onToggleAvatar,
+  onMarkDelete,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolledOnceRef = useRef(false);
@@ -62,9 +58,7 @@ export default function Sortlist({
 
               <div
                 className={`photo-sort-thumb-wrap clickable ${isAvatar ? 'is-avatar' : ''}`}
-                onClick={() => {
-                  if (!settingAvatar) onSetAvatar(photo);
-                }}
+                onClick={() => onToggleAvatar(photo)}
               >
                 <img src={photo.url} alt="" className="photo-sort-thumb" />
               </div>
@@ -94,8 +88,7 @@ export default function Sortlist({
                 <button
                   type="button"
                   className="photo-sort-arrow-btn album-del-btn"
-                  disabled={deletingId === photo.id}
-                  onClick={() => onDeletePhoto(photo)}
+                  onClick={() => onMarkDelete(photo)}
                   aria-label="Удалить"
                   title="Удалить"
                 >
