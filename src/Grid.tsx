@@ -36,16 +36,21 @@ export default function Grid({
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [buttonsVisible, setButtonsVisible] = useState(true);
 
   useEffect(() => {
-    if (editMode) setButtonsVisible(true);
+    if (editMode) {
+      setButtonsVisible(true);
+      setRemovingIds(new Set());
+    }
   }, [editMode]);
 
   const {
     draggingId,
     floating,
     suppressClickRef,
+    captureRects,
     handleTileTouchStart,
     handleTileMouseDown,
   } = useGridDrag({
@@ -54,6 +59,21 @@ export default function Grid({
     draftPhotos,
     onDraftChange,
   });
+
+  const handleAnimatedDelete = (photo: UserPhoto) => {
+    if (removingIds.has(photo.id)) return;
+    setRemovingIds((prev) => new Set(prev).add(photo.id));
+
+    window.setTimeout(() => {
+      captureRects();
+      onMarkDelete(photo);
+      setRemovingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(photo.id);
+        return next;
+      });
+    }, 180);
+  };
 
   const handleDownload = async (photo: UserPhoto) => {
     if (downloadingId) return;
@@ -94,7 +114,7 @@ export default function Grid({
             isAvatar={avatarUrl === photo.url}
             isCopied={copiedId === photo.id}
             isDownloading={downloadingId === photo.id}
-            isDeleting={deletingId === photo.id}
+            isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
             settingAvatar={settingAvatar}
             editMode={editMode}
             showButtons={buttonsVisible}
@@ -110,7 +130,7 @@ export default function Grid({
               onSelectPhoto(idx);
             }}
             onSetAvatar={() => onToggleAvatar(photo)}
-            onDelete={() => onMarkDelete(photo)}
+            onDelete={() => handleAnimatedDelete(photo)}
             onDownload={() => handleDownload(photo)}
             onShare={() => handleShare(photo, idx)}
           />
