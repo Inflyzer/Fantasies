@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { type SortMode } from './Sort';
-import { IconTrash } from './Icons';
+import { IconGear } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -31,56 +31,25 @@ export default function Top({
   onStartMode,
   onCloseMode,
 }: Props) {
-  const holdTimerRef = useRef<number | null>(null);
-  const longTriggeredRef = useRef(false);
-
   const isDeleteSelectMode = sortMode === 'delete';
   const isQuickDeleteMode = sortMode === 'quick-delete';
   const isAnyDeleteMode = isDeleteSelectMode || isQuickDeleteMode;
 
-  const showTrash =
+  const showGear =
     isOwner &&
     !loading &&
     photosCount > 0 &&
     viewMode === 'grid' &&
     (!reordering || isAnyDeleteMode);
 
-  const clearTimer = () => {
-    if (holdTimerRef.current) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => clearTimer();
-  }, []);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
+  const handleCycleMode = () => {
     if (savingOrder) return;
-    longTriggeredRef.current = false;
-    clearTimer();
-    holdTimerRef.current = window.setTimeout(() => {
-      holdTimerRef.current = null;
-      longTriggeredRef.current = true;
-      if (isQuickDeleteMode) {
-        onCloseMode();
-      } else {
-        onStartMode('quick-delete');
-      }
-    }, 450);
-  };
-
-  const handleClick = () => {
-    if (longTriggeredRef.current) {
-      longTriggeredRef.current = false;
-      return;
-    }
-    if (isAnyDeleteMode) {
-      onCloseMode();
-    } else {
+    if (!isAnyDeleteMode) {
       onStartMode('delete');
+    } else if (isDeleteSelectMode) {
+      onStartMode('quick-delete');
+    } else {
+      onCloseMode();
     }
   };
 
@@ -124,22 +93,17 @@ export default function Top({
         )}
       </div>
 
-      {showTrash && (
+      {showGear && (
         <button
           type="button"
           className={`btn-ghost album-top-trash ${isDeleteSelectMode ? 'active-red' : ''} ${
             isQuickDeleteMode ? 'active-yellow' : ''
           }`}
           disabled={savingOrder}
-          onPointerDown={handlePointerDown}
-          onPointerUp={clearTimer}
-          onPointerLeave={clearTimer}
-          onPointerCancel={clearTimer}
-          onContextMenu={(e) => e.preventDefault()}
-          onClick={handleClick}
-          aria-label="Режим удаления"
+          onClick={handleCycleMode}
+          aria-label="Режим правки и удаления"
         >
-          <IconTrash />
+          <IconGear />
         </button>
       )}
     </div>
