@@ -47,7 +47,7 @@ export function useAlbumSort(
   useEffect(() => {
     if (!reordering || loading) return;
 
-    if (photos.length <= 1 && deletedIds.length === 0) {
+    if (photos.length === 0) {
       try {
         sessionStorage.removeItem(sortActiveKey);
         sessionStorage.removeItem(draftStorageKey);
@@ -163,7 +163,8 @@ export function useAlbumSort(
   }, [reordering, avatarUrl, sortActiveKey, draftStorageKey]);
 
   const startReordering = (mode: 'grid' | 'list' = 'list') => {
-    if (photos.length <= 1 || reordering) return;
+    if (photos.length === 0 || reordering) return;
+    if (mode === 'list' && photos.length <= 1) return;
     try {
       sessionStorage.setItem(sortActiveKey, mode);
       sessionStorage.removeItem(draftStorageKey);
