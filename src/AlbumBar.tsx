@@ -1,17 +1,27 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
+import { downloadPhotosZip } from './Zip';
 import Slide from './Slide';
-import { IconCheck, IconClose, IconGear, IconPlus, IconReset, IconShare, IconSort } from './Icons';
+import {
+  IconCheck,
+  IconClose,
+  IconDownload,
+  IconGear,
+  IconPlus,
+  IconReset,
+  IconShare,
+  IconSort,
+} from './Icons';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
+  photos: UserPhoto[];
   reordering: boolean;
   hasOrderChanged: boolean;
   viewMode: 'carousel' | 'grid';
   currentIndex: number;
-  toolsActive: boolean;
   photosCount: number;
   activePhoto: UserPhoto | null;
   isActiveAvatar: boolean;
@@ -23,7 +33,7 @@ interface Props {
   onNext: () => void;
   onGoFirst: () => void;
   onShowGrid: () => void;
-  onToggleTools: () => void;
+  onStartGridEdit: () => void;
   onStartReorder: () => void;
   onResetReorder: () => void;
   onCancelReorder: () => void;
@@ -54,6 +64,7 @@ export async function downloadPhotoFile(url: string) {
 export default function AlbumBar(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [copiedAlbum, setCopiedAlbum] = useState(false);
+  const [zipPct, setZipPct] = useState<number | null>(null);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -72,6 +83,19 @@ export default function AlbumBar(props: Props) {
       setCopiedAlbum(true);
       setTimeout(() => setCopiedAlbum(false), 2000);
     });
+  };
+
+  const handleDownloadZip = async () => {
+    if (zipPct !== null || props.photos.length === 0) return;
+    if (!confirm(`Скачать все фото (${props.photos.length} шт.) в архив?`)) return;
+
+    setZipPct(0);
+    await downloadPhotosZip(
+      props.photos.map((p) => p.url),
+      `${props.profileAuthor}_photos.zip`,
+      (pct) => setZipPct(pct)
+    );
+    setZipPct(null);
   };
 
   const addBtn = props.isOwner && (
@@ -162,17 +186,32 @@ export default function AlbumBar(props: Props) {
         ) : (
           <div className="album-bar-row">
             {sortBtn}
-            {props.photosCount > 0 && (
+            {props.isOwner && props.photosCount > 0 && (
               <button
                 type="button"
-                className={`btn-ghost album-bar-btn ${props.toolsActive ? 'album-tools-active' : ''}`}
-                onClick={props.onToggleTools}
-                aria-label="Режим действий"
+                className="btn-ghost album-bar-btn"
+                onClick={props.onStartGridEdit}
+                aria-label="Режим правки"
               >
                 <IconGear />
               </button>
             )}
             {addBtn}
+            {props.photosCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={zipPct !== null}
+                onClick={handleDownloadZip}
+                aria-label="Скачать архив"
+              >
+                {zipPct !== null ? (
+                  <span className="album-pct-label">{zipPct}%</span>
+                ) : (
+                  <IconDownload />
+                )}
+              </button>
+            )}
             <button
               type="button"
               className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
