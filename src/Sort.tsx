@@ -11,7 +11,6 @@ export interface AlbumDraftPayload {
 interface DraftSnapshot {
   photos: UserPhoto[];
   deletedIds: string[];
-  selectedIds: string[];
 }
 
 export function useAlbumSort(
@@ -34,7 +33,6 @@ export function useAlbumSort(
   });
   const [draftPhotos, setDraftPhotos] = useState<UserPhoto[]>([]);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [historyStack, setHistoryStack] = useState<DraftSnapshot[]>([]);
 
   const reordering = sortMode !== null;
@@ -44,12 +42,10 @@ export function useAlbumSort(
   useEffect(() => {
     if (!reordering) {
       setDeletedIds([]);
-      setSelectedIds([]);
       setHistoryStack([]);
     }
   }, [reordering]);
 
-  // Синхронизируем черновик, если фото удалили напрямую кнопкой на плитке
   useEffect(() => {
     if (!reordering || loading) return;
 
@@ -61,7 +57,6 @@ export function useAlbumSort(
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
-      setSelectedIds([]);
       setHistoryStack([]);
       return;
     }
@@ -69,23 +64,23 @@ export function useAlbumSort(
     const validIds = new Set(photos.map((p) => p.id));
 
     if (draftPhotos.length > 0 || deletedIds.length > 0) {
+      const delSet = new Set(deletedIds);
+      const knownIds = new Set([...draftPhotos.map((p) => p.id), ...deletedIds]);
+      const newlyAdded = photos.filter((p) => !knownIds.has(p.id));
+
       setDeletedIds((prev) => {
         const next = prev.filter((id) => validIds.has(id));
         return next.length === prev.length ? prev : next;
       });
-      setSelectedIds((prev) => {
-        const next = prev.filter((id) => validIds.has(id));
-        return next.length === prev.length ? prev : next;
-      });
       setDraftPhotos((prev) => {
-        const next = prev.filter((p) => validIds.has(p.id));
-        return next.length === prev.length ? prev : next;
+        const filtered = prev.filter((p) => validIds.has(p.id) && !delSet.has(p.id));
+        if (newlyAdded.length === 0 && filtered.length === prev.length) return prev;
+        return [...newlyAdded, ...filtered];
       });
       setHistoryStack((prev) =>
         prev.map((snap) => ({
           photos: snap.photos.filter((p) => validIds.has(p.id)),
           deletedIds: snap.deletedIds.filter((id) => validIds.has(id)),
-          selectedIds: snap.selectedIds.filter((id) => validIds.has(id)),
         }))
       );
       return;
@@ -123,7 +118,6 @@ export function useAlbumSort(
       {
         photos: curPhotos,
         deletedIds: [...deletedIds],
-        selectedIds: [...selectedIds],
       },
     ]);
   };
@@ -145,28 +139,6 @@ export function useAlbumSort(
       sessionStorage.setItem(draftStorageKey, JSON.stringify(next.map((p) => p.id)));
     } catch {}
     setDeletedIds((prev) => (prev.includes(photo.id) ? prev : [...prev, photo.id]));
-    setSelectedIds((prev) => prev.filter((id) => id !== photo.id));
-  };
-
-  const toggleSelectPhoto = (photo: UserPhoto) => {
-    pushHistory();
-    setSelectedIds((prev) =>
-      prev.includes(photo.id) ? prev.filter((id) => id !== photo.id) : [...prev, photo.id]
-    );
-  };
-
-  const deleteSelectedInDraft = () => {
-    if (selectedIds.length === 0) return;
-    pushHistory();
-    const selSet = new Set(selectedIds);
-    const base = draftPhotos.length > 0 ? draftPhotos : photos;
-    const next = base.filter((p) => !selSet.has(p.id));
-    setDraftPhotos(next);
-    try {
-      sessionStorage.setItem(draftStorageKey, JSON.stringify(next.map((p) => p.id)));
-    } catch {}
-    setDeletedIds((prev) => Array.from(new Set([...prev, ...selectedIds])));
-    setSelectedIds([]);
   };
 
   const undoReordering = () => {
@@ -175,7 +147,6 @@ export function useAlbumSort(
     setHistoryStack((prev) => prev.slice(0, -1));
     setDraftPhotos(last.photos);
     setDeletedIds(last.deletedIds);
-    setSelectedIds(last.selectedIds);
     try {
       sessionStorage.setItem(draftStorageKey, JSON.stringify(last.photos.map((p) => p.id)));
     } catch {}
@@ -233,7 +204,6 @@ export function useAlbumSort(
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
-      setSelectedIds([]);
       setHistoryStack([]);
     };
 
@@ -249,7 +219,6 @@ export function useAlbumSort(
     } catch {}
     setDraftPhotos([...photos]);
     setDeletedIds([]);
-    setSelectedIds([]);
     setHistoryStack([]);
     setSortMode('edit');
   };
@@ -259,11 +228,6 @@ export function useAlbumSort(
     if (nextMode === 'list') {
       const base = draftPhotos.length > 0 ? draftPhotos : photos;
       if (base.length <= 1) return;
-      // При переходе в список снимаем выделение в сетке
-      if (selectedIds.length > 0) {
-        pushHistory();
-        setSelectedIds([]);
-      }
     }
     try {
       sessionStorage.setItem(sortActiveKey, nextMode);
@@ -277,7 +241,6 @@ export function useAlbumSort(
     } catch {}
     setDraftPhotos([...photos]);
     setDeletedIds([]);
-    setSelectedIds([]);
     setHistoryStack([]);
   };
 
@@ -289,7 +252,6 @@ export function useAlbumSort(
     setSortMode(null);
     setDraftPhotos([]);
     setDeletedIds([]);
-    setSelectedIds([]);
     setHistoryStack([]);
     if (window.history.state?.__albumSort) {
       window.history.back();
@@ -306,13 +268,10 @@ export function useAlbumSort(
     reordering,
     draftPhotos,
     deletedIds,
-    selectedIds,
     hasOrderChanged,
     canUndo,
     updateDraftPhotos,
     markDraftDeleted,
-    toggleSelectPhoto,
-    deleteSelectedInDraft,
     undoReordering,
     startEditing,
     switchSortView,
