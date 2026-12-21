@@ -1,13 +1,12 @@
 import React from 'react';
 import { type SortMode } from './Sort';
-import { IconEdit, IconSort, IconTrash } from './Icons';
+import { IconClose, IconEdit, IconSort } from './Icons';
 
 interface Props {
   isOwner: boolean;
   loading: boolean;
   photosCount: number;
   displayedCount: number;
-  selectedCount: number;
   viewMode: 'grid' | 'carousel';
   currentIndex: number;
   sortMode: SortMode;
@@ -16,7 +15,7 @@ interface Props {
   savingOrder: boolean;
   onToggleDrag: () => void;
   onStartEdit: () => void;
-  onDeleteSelected: () => void;
+  onCancelEdit: () => void;
 }
 
 export default function Top({
@@ -24,7 +23,6 @@ export default function Top({
   loading,
   photosCount,
   displayedCount,
-  selectedCount,
   viewMode,
   currentIndex,
   sortMode,
@@ -33,15 +31,14 @@ export default function Top({
   savingOrder,
   onToggleDrag,
   onStartEdit,
-  onDeleteSelected,
+  onCancelEdit,
 }: Props) {
   const isEditGrid = sortMode === 'edit';
   const showRightAction =
     isOwner &&
     !loading &&
     photosCount > 0 &&
-    viewMode === 'grid' &&
-    (!reordering || isEditGrid);
+    viewMode === 'grid';
 
   return (
     <div className="album-top-bar">
@@ -51,7 +48,7 @@ export default function Top({
           className={`btn-ghost album-top-back ${dragEnabled ? 'is-drag-active' : ''}`}
           disabled={savingOrder || displayedCount <= 1}
           onClick={onToggleDrag}
-          aria-label="Перетаскивание фото"
+          aria-label="Перемещение фото"
         >
           <IconSort />
         </button>
@@ -70,13 +67,7 @@ export default function Top({
       )}
 
       <div className="breadcrumbs album-top-counter">
-        {isEditGrid && selectedCount > 0 ? (
-          <span>
-            <span className="album-del-selected-count">{selectedCount}</span>
-            {' / '}
-            {displayedCount}
-          </span>
-        ) : displayedCount === 0 && !reordering ? (
+        {displayedCount === 0 && !reordering ? (
           isOwner ? (
             'Мои фото'
           ) : (
@@ -90,15 +81,15 @@ export default function Top({
       </div>
 
       {showRightAction &&
-        (isEditGrid ? (
+        (reordering ? (
           <button
             type="button"
-            className={`btn-ghost album-top-trash ${selectedCount > 0 ? 'active-red' : ''}`}
-            disabled={savingOrder || selectedCount === 0}
-            onClick={onDeleteSelected}
-            aria-label="Удалить выбранные фото"
+            className="btn-ghost album-top-trash"
+            disabled={savingOrder}
+            onClick={onCancelEdit}
+            aria-label="Выйти без сохранения"
           >
-            <IconTrash />
+            <IconClose />
           </button>
         ) : (
           <button
