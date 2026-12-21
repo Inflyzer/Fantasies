@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import Top from './Top';
+import View from './View';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
 import AlbumBar from './AlbumBar';
@@ -49,8 +50,8 @@ export default function Album({
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
   const [deletingAll, setDeletingAll] = useState(false);
-  const [slideAnim, setSlideAnim] = useState<'open' | 'next' | 'prev'>('open');
-  const touchStartX = useRef<number | null>(null);
+  const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
+  const [carouselOpening, setCarouselOpening] = useState(false);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
     for (const delPhoto of payload.deletedPhotos) {
@@ -62,10 +63,15 @@ export default function Album({
   const sort = useAlbumSort(profileAuthor, photos, loading, handleApplyDraft);
 
   useEffect(() => {
-    if (sort.sortMode === 'edit') {
-      setDragEnabled(true);
-    }
+    if (sort.sortMode === 'edit') setDragEnabled(true);
   }, [sort.sortMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'carousel') {
+      setCarouselOpening(false);
+      setSlideAnim('none');
+    }
+  }, [viewMode]);
 
   useEffect(() => {
     if (loading) return;
@@ -107,6 +113,7 @@ export default function Album({
     next.unshift(picked);
     const ok = await onSaveOrder(next);
     if (ok) {
+      setCarouselOpening(false);
       setSlideAnim('prev');
       onStateChange('carousel', 0, cameFromGrid);
     }
@@ -117,55 +124,39 @@ export default function Album({
     if (!confirm('Удалить все фото?')) return;
 
     setDeletingAll(true);
-    const snapshot = [...photos];
-    for (const item of snapshot) {
+    for (const item of [...photos]) {
       await onDelete(item, true);
     }
     setDeletingAll(false);
   };
 
-  const handleOverlayBackgroundClick = (e: React.MouseEvent) => {
+  const handleBackgroundClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
-    if (target.closest('button, input, [data-photo-id], .album-carousel-stage')) {
-      return;
-    }
+    if (target.closest('button, input, [data-photo-id], .album-carousel-stage')) return;
     setTileButtonsVisible((v) => !v);
   };
 
   const goPrev = () => {
     if (photos.length <= 1) return;
+    setCarouselOpening(false);
     setSlideAnim('prev');
-    const nextIdx = currentIndex === 0 ? photos.length - 1 : currentIndex - 1;
-    onStateChange('carousel', nextIdx, cameFromGrid);
+    onStateChange('carousel', currentIndex === 0 ? photos.length - 1 : currentIndex - 1, cameFromGrid);
   };
 
   const goNext = () => {
     if (photos.length <= 1) return;
+    setCarouselOpening(false);
     setSlideAnim('next');
-    const nextIdx = currentIndex === photos.length - 1 ? 0 : currentIndex + 1;
-    onStateChange('carousel', nextIdx, cameFromGrid);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const diff = touchStartX.current - e.changedTouches[0].clientX;
-    touchStartX.current = null;
-    if (Math.abs(diff) > 40) {
-      if (diff > 0) goNext();
-      else goPrev();
-    }
+    onStateChange('carousel', currentIndex === photos.length - 1 ? 0 : currentIndex + 1, cameFromGrid);
   };
 
   const activePhoto = photos[currentIndex] || null;
   const isActiveAvatar = activePhoto ? avatarUrl === activePhoto.url : false;
   const displayedCount = sort.reordering ? sort.draftPhotos.length : photos.length;
+  const isCarouselActive = !sort.reordering && viewMode === 'carousel' && Boolean(activePhoto);
 
   return (
-    <div className="album-overlay" onClick={handleOverlayBackgroundClick}>
+    <div className="album-overlay" onClick={handleBackgroundClick}>
       <div className="album-inner">
         <Top
           isOwner={isOwner}
@@ -201,19 +192,15 @@ export default function Album({
             onToggleAvatar={(photo) => onSetAvatar(photo, false)}
             onMarkDelete={sort.markDraftDeleted}
           />
-        ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
-          <div
-            className="album-carousel-stage"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <img
-              key={`${activePhoto.id}-${currentIndex}`}
-              src={activePhoto.url}
-              alt=""
-              className={`album-carousel-img anim-${slideAnim}`}
-            />
-          </div>
+        ) : isCarouselActive && activePhoto ? (
+          <View
+            photo={activePhoto}
+            currentIndex={currentIndex}
+            opening={carouselOpening}
+            slideAnim={slideAnim}
+            onPrev={goPrev}
+            onNext={goNext}
+          />
         ) : (
           <Grid
             isOwner={isOwner}
@@ -227,7 +214,8 @@ export default function Album({
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => {
-              setSlideAnim('open');
+              setSlideAnim('none');
+              setCarouselOpening(true);
               onStateChange('carousel', idx, true);
             }}
             onMarkDelete={sort.markDraftDeleted}
@@ -238,46 +226,49 @@ export default function Album({
           />
         )}
 
-        <AlbumBar
-          isOwner={isOwner}
-          profileAuthor={profileAuthor}
-          photos={photos}
-          reordering={sort.reordering}
-          isListView={sort.sortMode === 'list'}
-          dragEnabled={dragEnabled}
-          hasOrderChanged={sort.hasOrderChanged}
-          canUndo={sort.canUndo}
-          viewMode={viewMode}
-          currentIndex={currentIndex}
-          photosCount={displayedCount}
-          activePhoto={activePhoto}
-          isActiveAvatar={isActiveAvatar}
-          uploadingPct={uploadingPct}
-          deletingId={deletingId}
-          deletingAll={deletingAll}
-          savingOrder={savingOrder}
-          settingAvatar={settingAvatar}
-          onPrev={goPrev}
-          onNext={goNext}
-          onGoFirst={() => {
-            setSlideAnim('prev');
-            onStateChange('carousel', 0, cameFromGrid);
-          }}
-          onMakeFirst={handleMakeFirst}
-          onShowGrid={() => onStateChange('grid', 0, false)}
-          onToggleDrag={() => setDragEnabled((v) => !v)}
-          onUndoReorder={sort.undoReordering}
-          onResetReorder={sort.resetReordering}
-          onConfirmReorder={sort.confirmReordering}
-          onSetAvatar={onSetAvatar}
-          onUploadFiles={(files) =>
-            onUpload(files, () => {
-              if (!sort.reordering) onStateChange(viewMode, 0, cameFromGrid);
-            })
-          }
-          onDelete={onDelete}
-          onDeleteAll={handleDeleteAll}
-        />
+        <div className={isCarouselActive && carouselOpening ? 'album-dock-opening' : ''}>
+          <AlbumBar
+            isOwner={isOwner}
+            profileAuthor={profileAuthor}
+            photos={photos}
+            reordering={sort.reordering}
+            isListView={sort.sortMode === 'list'}
+            dragEnabled={dragEnabled}
+            hasOrderChanged={sort.hasOrderChanged}
+            canUndo={sort.canUndo}
+            viewMode={viewMode}
+            currentIndex={currentIndex}
+            photosCount={displayedCount}
+            activePhoto={activePhoto}
+            isActiveAvatar={isActiveAvatar}
+            uploadingPct={uploadingPct}
+            deletingId={deletingId}
+            deletingAll={deletingAll}
+            savingOrder={savingOrder}
+            settingAvatar={settingAvatar}
+            onPrev={goPrev}
+            onNext={goNext}
+            onGoFirst={() => {
+              setCarouselOpening(false);
+              setSlideAnim('prev');
+              onStateChange('carousel', 0, cameFromGrid);
+            }}
+            onMakeFirst={handleMakeFirst}
+            onShowGrid={() => onStateChange('grid', 0, false)}
+            onToggleDrag={() => setDragEnabled((v) => !v)}
+            onUndoReorder={sort.undoReordering}
+            onResetReorder={sort.resetReordering}
+            onConfirmReorder={sort.confirmReordering}
+            onSetAvatar={onSetAvatar}
+            onUploadFiles={(files) =>
+              onUpload(files, () => {
+                if (!sort.reordering) onStateChange(viewMode, 0, cameFromGrid);
+              })
+            }
+            onDelete={onDelete}
+            onDeleteAll={handleDeleteAll}
+          />
+        </div>
       </div>
     </div>
   );
