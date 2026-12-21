@@ -18,7 +18,7 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -48,13 +48,26 @@ export default function Album({
   const touchStartX = useRef<number | null>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
+    const deletedSet = new Set(payload.deletedPhotos.map((p) => p.id));
+
     for (const delPhoto of payload.deletedPhotos) {
       await onDelete(delPhoto, true);
     }
+
+    if (payload.nextAvatarUrl !== avatarUrl) {
+      if (payload.nextAvatarUrl === null) {
+        const curAvatar = photos.find((p) => p.url === avatarUrl && !deletedSet.has(p.id));
+        if (curAvatar) await onSetAvatar(curAvatar, true);
+      } else {
+        const nextPhoto = payload.ordered.find((p) => p.url === payload.nextAvatarUrl);
+        if (nextPhoto) await onSetAvatar(nextPhoto, true);
+      }
+    }
+
     return onSaveOrder(payload.ordered);
   };
 
-  const sort = useAlbumSort(profileAuthor, photos, loading, handleApplyDraft);
+  const sort = useAlbumSort(profileAuthor, photos, avatarUrl, loading, handleApplyDraft);
 
   useEffect(() => {
     if (loading) return;
@@ -141,10 +154,10 @@ export default function Album({
         ) : sort.sortMode === 'list' ? (
           <Sortlist
             draftPhotos={sort.draftPhotos}
-            avatarUrl={avatarUrl}
+            avatarUrl={sort.draftAvatarUrl}
             focusPhotoId={focusPhotoId}
             onDraftChange={sort.updateDraftPhotos}
-            onToggleAvatar={(photo) => onSetAvatar(photo, true)}
+            onToggleAvatar={sort.toggleDraftAvatar}
             onMarkDelete={sort.markDraftDeleted}
           />
         ) : !sort.reordering && viewMode === 'carousel' && activePhoto ? (
@@ -160,13 +173,13 @@ export default function Album({
             isOwner={isOwner}
             profileAuthor={profileAuthor}
             photos={photos}
-            avatarUrl={avatarUrl}
+            avatarUrl={sort.reordering ? sort.draftAvatarUrl : avatarUrl}
             editMode={sort.sortMode === 'grid'}
             draftPhotos={sort.draftPhotos}
             deletingId={deletingId}
             settingAvatar={settingAvatar}
             onSelectPhoto={(idx) => onStateChange('carousel', idx, true)}
-            onSetAvatar={onSetAvatar}
+            onToggleAvatar={sort.toggleDraftAvatar}
             onMarkDelete={sort.markDraftDeleted}
             onDraftChange={sort.updateDraftPhotos}
           />
