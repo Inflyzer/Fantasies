@@ -55,11 +55,11 @@ export function useProfilePhotos(
     loadPhotos();
   }, [loadPhotos]);
 
-  const setAsAvatar = async (photo: UserPhoto) => {
-    if (!isOwner || settingAvatar) return;
+  const setAsAvatar = async (photo: UserPhoto, silent = false) => {
+    if (!isOwner || (settingAvatar && !silent)) return;
 
     const isAlready = avatarUrl === photo.url;
-    if (!confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
+    if (!silent && !confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
 
     setSettingAvatar(true);
 
@@ -145,9 +145,9 @@ export function useProfilePhotos(
     setUploadingPct(null);
   };
 
-  const deletePhoto = async (photo: UserPhoto) => {
-    if (!isOwner || deletingId) return;
-    if (!confirm('Удалить эту фотографию?')) return;
+  const deletePhoto = async (photo: UserPhoto, silent = false) => {
+    if (!isOwner || (deletingId && !silent)) return;
+    if (!silent && !confirm('Удалить эту фотографию?')) return;
 
     setDeletingId(photo.id);
     const { error } = await supabase.from('user_photos').delete().eq('id', photo.id);
