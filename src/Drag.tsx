@@ -271,6 +271,7 @@ export function useGridDrag({
     draggingId,
     floating,
     suppressClickRef,
+    captureRects,
     handleTileTouchStart,
     handleTileMouseDown,
   };
