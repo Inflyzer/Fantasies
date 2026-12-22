@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import { useAlbumFlow } from './Flow';
@@ -33,7 +33,6 @@ export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
-  const overlayRef = useRef<HTMLDivElement>(null);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
     for (const delPhoto of payload.deletedPhotos) {
@@ -43,7 +42,7 @@ export default function Album(props: Props) {
   };
 
   const sort = useAlbumSort(props.profileAuthor, props.photos, props.loading, handleApplyDraft);
-  const flow = useAlbumFlow({ ...props, overlayRef });
+  const flow = useAlbumFlow(props);
 
   useEffect(() => {
     if (sort.sortMode === 'edit') setDragEnabled(true);
@@ -83,8 +82,8 @@ export default function Album(props: Props) {
   const isCarouselActive = !sort.reordering && props.viewMode === 'carousel' && Boolean(activePhoto);
 
   return (
-    <div ref={overlayRef} className="album-overlay" onClick={handleBackgroundClick}>
-      <div className={`album-inner ${!isCarouselActive ? 'is-floating-bars' : ''}`}>
+    <div className="album-overlay" onClick={handleBackgroundClick}>
+      <div className="album-inner">
         <Top
           isOwner={props.isOwner}
           loading={props.loading}
@@ -121,11 +120,10 @@ export default function Album(props: Props) {
           />
         ) : isCarouselActive && activePhoto ? (
           <Deck
-            photos={props.photos}
+            photo={activePhoto}
             currentIndex={props.currentIndex}
-            originRect={flow.originRect}
-            closingRect={flow.closingRect}
-            navSignal={flow.navSignal}
+            opening={flow.carouselOpening}
+            slideAnim={flow.slideAnim}
             onPrev={flow.goPrev}
             onNext={flow.goNext}
           />
@@ -141,7 +139,7 @@ export default function Album(props: Props) {
             draftPhotos={sort.draftPhotos}
             deletingId={props.deletingId}
             settingAvatar={props.settingAvatar}
-            onSelectPhoto={flow.openFromTile}
+            onSelectPhoto={(idx) => flow.openFromTile(idx)}
             onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
             onDelete={(photo) => props.onDelete(photo, false)}
@@ -150,15 +148,7 @@ export default function Album(props: Props) {
           />
         )}
 
-        <div
-          className={
-            isCarouselActive && flow.closingRect
-              ? 'album-dock-closing'
-              : isCarouselActive && flow.originRect
-              ? 'album-dock-opening'
-              : ''
-          }
-        >
+        <div className={isCarouselActive && flow.carouselOpening ? 'album-dock-opening' : ''}>
           <AlbumBar
             isOwner={props.isOwner}
             profileAuthor={props.profileAuthor}
@@ -178,18 +168,9 @@ export default function Album(props: Props) {
             deletingAll={flow.deletingAll}
             savingOrder={props.savingOrder}
             settingAvatar={props.settingAvatar}
-            onPrev={() => {
-              flow.triggerNav('prev');
-              flow.goPrev();
-            }}
-            onNext={() => {
-              flow.triggerNav('next');
-              flow.goNext();
-            }}
-            onGoFirst={() => {
-              flow.triggerNav('prev');
-              props.onStateChange('carousel', 0, props.cameFromGrid);
-            }}
+            onPrev={flow.goPrev}
+            onNext={flow.goNext}
+            onGoFirst={flow.goFirst}
             onMakeFirst={flow.makeFirst}
             onShowGrid={flow.closeToGrid}
             onToggleDrag={() => setDragEnabled((v) => !v)}
