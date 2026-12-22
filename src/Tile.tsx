@@ -10,7 +10,8 @@ interface Props {
   isDownloading: boolean;
   isDeleting: boolean;
   settingAvatar: boolean;
-  editMode: boolean;
+  editMode?: boolean;
+  quickDeleteMode?: boolean;
   showButtons: boolean;
   isDragging: boolean;
   onTouchStart: (e: React.TouchEvent) => void;
@@ -31,7 +32,8 @@ export default function Tile({
   isDownloading,
   isDeleting,
   settingAvatar,
-  editMode,
+  editMode = false,
+  quickDeleteMode = false,
   showButtons,
   isDragging,
   onTouchStart,
@@ -46,7 +48,7 @@ export default function Tile({
     <div
       data-photo-id={photo.id}
       className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
-        editMode ? 'is-reordering' : ''
+        quickDeleteMode ? 'is-reordering is-quick-delete-mode' : ''
       } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}
       onTouchStart={onTouchStart}
       onMouseDown={onMouseDown}
@@ -55,14 +57,12 @@ export default function Tile({
     >
       <img src={photo.url} alt="" loading="lazy" draggable={false} />
 
-      {editMode && showButtons && (
+      {showButtons && (
         <>
           <button
             type="button"
             className={`photo-tile-btn pos-tl photo-tile-num ${isAvatar ? 'avatar-active' : ''}`}
             disabled={!isOwner || settingAvatar}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onSetAvatar();
@@ -72,13 +72,11 @@ export default function Tile({
             {index + 1}
           </button>
 
-          {isOwner && (
+          {isOwner && !editMode && (
             <button
               type="button"
               className="photo-tile-btn pos-tr del"
               disabled={isDeleting}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
@@ -97,8 +95,6 @@ export default function Tile({
             type="button"
             className="photo-tile-btn pos-bl"
             disabled={isDownloading}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onDownload();
@@ -115,8 +111,6 @@ export default function Tile({
           <button
             type="button"
             className={`photo-tile-btn pos-br ${isCopied ? 'copied' : ''}`}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onShare();
