@@ -12,6 +12,7 @@ interface Props {
   photos: UserPhoto[];
   currentIndex: number;
   originRect: OriginRect | null;
+  closingRect: OriginRect | null;
   navSignal: { dir: 'prev' | 'next'; seq: number } | null;
   onPrev: () => void;
   onNext: () => void;
@@ -21,6 +22,7 @@ export default function Deck({
   photos,
   currentIndex,
   originRect,
+  closingRect,
   navSignal,
   onPrev,
   onNext,
@@ -39,6 +41,7 @@ export default function Deck({
   const prevPhoto = count > 1 ? photos[(currentIndex - 1 + count) % count] : null;
   const nextPhoto = count > 1 ? photos[(currentIndex + 1) % count] : null;
 
+  // Вылет из плитки при открытии
   useEffect(() => {
     const el = stageRef.current;
     if (!el || !originRect) return;
@@ -70,6 +73,30 @@ export default function Deck({
     });
   }, [originRect]);
 
+  // Обратный полёт в плитку при закрытии карусели в сетку
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !closingRect) return;
+
+    const current = el.getBoundingClientRect();
+    if (!current.width || !current.height) return;
+
+    const targetCx = closingRect.left + closingRect.width / 2;
+    const targetCy = closingRect.top + closingRect.height / 2;
+    const currentCx = current.left + current.width / 2;
+    const currentCy = current.top + current.height / 2;
+
+    const dx = targetCx - currentCx;
+    const dy = targetCy - currentCy;
+    const scale = Math.max(0.15, Math.min(closingRect.width / current.width, 0.9));
+
+    el.style.transition =
+      'transform 220ms cubic-bezier(0.32, 0, 0.67, 0), opacity 200ms ease';
+    el.style.opacity = '0';
+    el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+  }, [closingRect]);
+
+  // Перелистывание при нажатии кнопок
   useEffect(() => {
     if (!navSignal || navSignal.seq === lastSeqRef.current) return;
     lastSeqRef.current = navSignal.seq;
@@ -88,7 +115,7 @@ export default function Deck({
   }, [navSignal]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (count <= 1 || animating) return;
+    if (count <= 1 || animating || closingRect) return;
     startXRef.current = e.touches[0].clientX;
     setIsDragging(true);
     setAnimating(false);
