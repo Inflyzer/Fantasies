@@ -255,7 +255,6 @@ export function useGridDrag({
   };
 
   const handleTileTouchStart = (e: React.TouchEvent, photo: UserPhoto) => {
-    if ((e.target as HTMLElement).closest('button')) return;
     const t = e.touches[0];
     if (!t) return;
     beginTouch(t.clientX, t.clientY, photo, e.currentTarget as HTMLElement);
@@ -263,7 +262,6 @@ export function useGridDrag({
 
   const handleTileMouseDown = (e: React.MouseEvent, photo: UserPhoto) => {
     if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button')) return;
     beginTouch(e.clientX, e.clientY, photo, e.currentTarget as HTMLElement);
   };
 
