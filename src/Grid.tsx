@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
@@ -11,13 +11,17 @@ interface Props {
   photos: UserPhoto[];
   avatarUrl: string | null;
   editMode: boolean;
+  dragEnabled: boolean;
+  buttonsVisible: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
   settingAvatar: boolean;
   onSelectPhoto: (idx: number) => void;
-  onToggleAvatar: (photo: UserPhoto) => void;
   onMarkDelete: (photo: UserPhoto) => void;
-  onDraftChange: (next: UserPhoto[]) => void;
+  onSetAvatar: (photo: UserPhoto) => void;
+  onDelete: (photo: UserPhoto) => void;
+  onRecordStep: () => void;
+  onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
 }
 
 export default function Grid({
@@ -26,22 +30,25 @@ export default function Grid({
   photos,
   avatarUrl,
   editMode,
+  dragEnabled,
+  buttonsVisible,
   draftPhotos,
   deletingId,
   settingAvatar,
   onSelectPhoto,
-  onToggleAvatar,
   onMarkDelete,
+  onSetAvatar,
+  onDelete,
+  onRecordStep,
   onDraftChange,
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
-  const [buttonsVisible, setButtonsVisible] = useState(true);
+  const dragRecordedRef = useRef(false);
 
   useEffect(() => {
     if (editMode) {
-      setButtonsVisible(true);
       setRemovingIds(new Set());
     }
   }, [editMode]);
@@ -54,13 +61,30 @@ export default function Grid({
     handleTileTouchStart,
     handleTileMouseDown,
   } = useGridDrag({
-    canDrag: isOwner && editMode,
+    canDrag: isOwner && editMode && dragEnabled,
     photos,
     draftPhotos,
-    onDraftChange,
+    onDraftChange: (next) => {
+      const curList = draftPhotos.length > 0 ? draftPhotos : photos;
+      const isActuallyChanged =
+        next.length !== curList.length || next.some((p, i) => p.id !== curList[i]?.id);
+      if (!isActuallyChanged) return;
+
+      if (!dragRecordedRef.current) {
+        dragRecordedRef.current = true;
+        onRecordStep();
+      }
+      onDraftChange(next, true);
+    },
   });
 
-  const handleAnimatedDelete = (photo: UserPhoto) => {
+  useEffect(() => {
+    if (!draggingId) {
+      dragRecordedRef.current = false;
+    }
+  }, [draggingId]);
+
+  const handleAnimatedQuickDelete = (photo: UserPhoto) => {
     if (removingIds.has(photo.id)) return;
     setRemovingIds((prev) => new Set(prev).add(photo.id));
 
@@ -117,6 +141,7 @@ export default function Grid({
             isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
             settingAvatar={settingAvatar}
             editMode={editMode}
+            quickDeleteMode={editMode && dragEnabled}
             showButtons={buttonsVisible}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
@@ -124,15 +149,27 @@ export default function Grid({
             onClick={() => {
               if (suppressClickRef.current) return;
               if (editMode) {
-                setButtonsVisible((v) => !v);
+                handleAnimatedQuickDelete(photo);
                 return;
               }
               onSelectPhoto(idx);
             }}
-            onSetAvatar={() => onToggleAvatar(photo)}
-            onDelete={() => handleAnimatedDelete(photo)}
-            onDownload={() => handleDownload(photo)}
-            onShare={() => handleShare(photo, idx)}
+            onSetAvatar={() => {
+              if (suppressClickRef.current) return;
+              onSetAvatar(photo);
+            }}
+            onDelete={() => {
+              if (suppressClickRef.current) return;
+              onDelete(photo);
+            }}
+            onDownload={() => {
+              if (suppressClickRef.current) return;
+              handleDownload(photo);
+            }}
+            onShare={() => {
+              if (suppressClickRef.current) return;
+              handleShare(photo, idx);
+            }}
           />
         ))}
       </div>
