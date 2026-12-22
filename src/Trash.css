@@ -72,7 +72,66 @@
   transform: scale(0.95);
 }
 
-/* Сплошные кнопки ВНУТРИ панелей альбома и плашки шапки в редактировании — выпуклые */
+/* ВСЕ тёмные (несветящиеся) кнопки и плашки в альбоме — НЕПРОЗРАЧНЫЕ и ВЫПУКЛЫЕ */
+.album-top-bar:not(.is-edit-solid) .album-top-back,
+.album-top-bar:not(.is-edit-solid) .album-top-counter,
+.album-top-bar:not(.is-edit-solid) .album-top-trash,
+.album-bottom-bar .btn-ghost,
+.album-side-nav,
+.photo-sort-btn {
+  background: linear-gradient(180deg, #321223 0%, #240b18 52%, #180610 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    0 5px 14px rgba(0, 0, 0, 0.65) !important;
+  opacity: 1 !important;
+}
+
+.album-bottom-bar .btn-ghost:disabled,
+.album-top-bar .btn-ghost:disabled,
+.photo-sort-btn:disabled {
+  opacity: 0.55 !important;
+}
+
+/* Тёмные выпуклые кнопки под остальные 4 темы профиля */
+.ptheme-malachite .album-top-bar:not(.is-edit-solid) .album-top-back,
+.ptheme-malachite .album-top-bar:not(.is-edit-solid) .album-top-counter,
+.ptheme-malachite .album-top-bar:not(.is-edit-solid) .album-top-trash,
+.ptheme-malachite .album-bottom-bar .btn-ghost,
+.ptheme-malachite .album-side-nav,
+.ptheme-malachite .photo-sort-btn {
+  background: linear-gradient(180deg, #102e24 0%, #0a2019 52%, #06140f 100%) !important;
+}
+
+.ptheme-startups .album-top-bar:not(.is-edit-solid) .album-top-back,
+.ptheme-startups .album-top-bar:not(.is-edit-solid) .album-top-counter,
+.ptheme-startups .album-top-bar:not(.is-edit-solid) .album-top-trash,
+.ptheme-startups .album-bottom-bar .btn-ghost,
+.ptheme-startups .album-side-nav,
+.ptheme-startups .photo-sort-btn {
+  background: linear-gradient(180deg, #132542 0%, #0c192e 52%, #070f1d 100%) !important;
+}
+
+.ptheme-travel .album-top-bar:not(.is-edit-solid) .album-top-back,
+.ptheme-travel .album-top-bar:not(.is-edit-solid) .album-top-counter,
+.ptheme-travel .album-top-bar:not(.is-edit-solid) .album-top-trash,
+.ptheme-travel .album-bottom-bar .btn-ghost,
+.ptheme-travel .album-side-nav,
+.ptheme-travel .photo-sort-btn {
+  background: linear-gradient(180deg, #361d0e 0%, #261308 52%, #190b04 100%) !important;
+}
+
+.ptheme-stories .album-top-bar:not(.is-edit-solid) .album-top-back,
+.ptheme-stories .album-top-bar:not(.is-edit-solid) .album-top-counter,
+.ptheme-stories .album-top-bar:not(.is-edit-solid) .album-top-trash,
+.ptheme-stories .album-bottom-bar .btn-ghost,
+.ptheme-stories .album-side-nav,
+.ptheme-stories .photo-sort-btn {
+  background: linear-gradient(180deg, #33230d 0%, #231707 52%, #160e04 100%) !important;
+}
+
+/* Яркие сплошные кнопки ВНУТРИ панелей альбома и плашки шапки в редактировании — выпуклые и светятся */
 .album-bottom-bar .btn-pink:not(.is-pressed),
 .album-top-bar.is-edit-solid .album-top-back,
 .album-top-bar.is-edit-solid .album-top-counter,
@@ -130,7 +189,7 @@
     0 6px 18px rgba(217, 119, 6, 0.55) !important;
 }
 
-/* Золотая кнопка аватарки (в карусели и списке) тоже выпуклая */
+/* Золотая кнопка аватарки (в карусели и списке) тоже выпуклая и непрозрачная */
 .album-avatar-active,
 .photo-sort-badge.is-avatar {
   background: linear-gradient(180deg, #fde047 0%, #fbbf24 48%, #d97706 100%) !important;
