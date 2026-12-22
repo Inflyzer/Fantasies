@@ -5,13 +5,13 @@ import { downloadPhotosZip } from './Zip';
 import Slide from './Slide';
 import {
   IconCheck,
-  IconClose,
   IconDownload,
-  IconGear,
   IconPlus,
   IconReset,
   IconShare,
   IconSort,
+  IconTrash,
+  IconUndo,
 } from './Icons';
 
 interface Props {
@@ -19,7 +19,10 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   reordering: boolean;
+  isListView: boolean;
+  dragEnabled: boolean;
   hasOrderChanged: boolean;
+  canUndo: boolean;
   viewMode: 'carousel' | 'grid';
   currentIndex: number;
   photosCount: number;
@@ -27,20 +30,22 @@ interface Props {
   isActiveAvatar: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
+  deletingAll: boolean;
   savingOrder: boolean;
   settingAvatar: boolean;
   onPrev: () => void;
   onNext: () => void;
   onGoFirst: () => void;
+  onMakeFirst: () => void;
   onShowGrid: () => void;
-  onStartGridEdit: () => void;
-  onStartReorder: () => void;
+  onToggleDrag: () => void;
+  onUndoReorder: () => void;
   onResetReorder: () => void;
-  onCancelReorder: () => void;
   onConfirmReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onUploadFiles: (files: File[]) => void;
   onDelete: (photo: UserPhoto) => void;
+  onDeleteAll: () => void;
 }
 
 export async function downloadPhotoFile(url: string) {
@@ -102,7 +107,7 @@ export default function AlbumBar(props: Props) {
     <button
       type="button"
       className="btn-pink album-bar-btn"
-      disabled={props.uploadingPct !== null}
+      disabled={props.uploadingPct !== null || props.deletingAll || props.savingOrder}
       onClick={() => fileInputRef.current?.click()}
       aria-label="Добавить"
     >
@@ -111,17 +116,6 @@ export default function AlbumBar(props: Props) {
       ) : (
         <IconPlus />
       )}
-    </button>
-  );
-
-  const sortBtn = props.isOwner && props.photosCount > 1 && (
-    <button
-      type="button"
-      className="btn-ghost album-bar-btn"
-      onClick={props.onStartReorder}
-      aria-label="Порядок"
-    >
-      <IconSort />
     </button>
   );
 
@@ -138,70 +132,58 @@ export default function AlbumBar(props: Props) {
 
       <div className="album-bottom-bar">
         {props.reordering ? (
-          props.hasOrderChanged ? (
-            <div className="album-sort-bar">
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onCancelReorder}
-                aria-label="Отменить"
-              >
-                <IconClose />
-              </button>
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onResetReorder}
-                aria-label="Вернуть как было"
-              >
-                <IconReset />
-              </button>
-              <button
-                type="button"
-                className="btn-pink album-bar-btn"
-                disabled={props.savingOrder}
-                onClick={props.onConfirmReorder}
-                aria-label="Сохранить"
-              >
-                <IconCheck />
-              </button>
-            </div>
-          ) : (
-            <div className="album-sort-bar">
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                onClick={props.onCancelReorder}
-                aria-label="Отменить"
-              >
-                <IconClose />
-              </button>
-              <div className="album-no-changes">Нет изменений</div>
-            </div>
-          )
-        ) : props.viewMode === 'carousel' ? (
-          <Slide {...props} sortBtn={sortBtn} addBtn={addBtn} />
-        ) : (
           <div className="album-bar-row">
-            {sortBtn}
-            {props.isOwner && props.photosCount > 0 && (
+            {!props.isListView && (
               <button
                 type="button"
-                className="btn-ghost album-bar-btn"
-                onClick={props.onStartGridEdit}
-                aria-label="Режим правки"
+                className={`btn-pink album-bar-btn album-drag-toggle ${
+                  props.dragEnabled ? 'is-pressed' : ''
+                }`}
+                disabled={props.savingOrder || props.photosCount <= 1}
+                onClick={props.onToggleDrag}
+                aria-label="Перемещение фото"
               >
-                <IconGear />
+                <IconSort />
               </button>
             )}
             {addBtn}
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.canUndo}
+              onClick={props.onUndoReorder}
+              aria-label="Шаг назад"
+            >
+              <IconUndo />
+            </button>
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onResetReorder}
+              aria-label="Сброс"
+            >
+              <IconReset />
+            </button>
+            <button
+              type="button"
+              className="btn-pink album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onConfirmReorder}
+              aria-label="Сохранить"
+            >
+              <IconCheck />
+            </button>
+          </div>
+        ) : props.viewMode === 'carousel' ? (
+          <Slide {...props} addBtn={addBtn} />
+        ) : (
+          <div className="album-bar-row">
             {props.photosCount > 0 && (
               <button
                 type="button"
                 className="btn-ghost album-bar-btn"
-                disabled={zipPct !== null}
+                disabled={zipPct !== null || props.deletingAll}
                 onClick={handleDownloadZip}
                 aria-label="Скачать архив"
               >
@@ -212,9 +194,26 @@ export default function AlbumBar(props: Props) {
                 )}
               </button>
             )}
+            {addBtn}
+            {props.isOwner && props.photosCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn album-del-btn"
+                disabled={props.deletingAll || props.uploadingPct !== null || Boolean(props.deletingId)}
+                onClick={props.onDeleteAll}
+                aria-label="Удалить все фото"
+              >
+                {props.deletingAll ? (
+                  <span className="album-pct-label">...</span>
+                ) : (
+                  <IconTrash />
+                )}
+              </button>
+            )}
             <button
               type="button"
               className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
+              disabled={props.deletingAll}
               onClick={handleShareAlbum}
               aria-label="Поделиться альбомом"
             >
