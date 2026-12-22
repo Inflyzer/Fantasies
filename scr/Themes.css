@@ -1,0 +1,157 @@
+@import './Themes2.css';
+
+/* 1. Сочный изумруд */
+.ptheme-malachite,
+.swatch-malachite {
+  --c1: #00e676;
+  --c2: #00a859;
+  --c-ring: #69f0ae;
+  --t-bg: radial-gradient(circle at top right, #007a43, #032617 55%, #01120a);
+  --t-solid: #032617;
+  --t-deep: rgba(2, 26, 15, 0.88);
+  --t-card: rgba(5, 52, 33, 0.78);
+  --t-grad: linear-gradient(135deg, #00e676, #00a859);
+  --t-grad-soft: linear-gradient(180deg, rgba(0, 230, 118, 0.32), rgba(0, 168, 89, 0.2));
+  --t-glow: rgba(0, 230, 118, 0.58);
+  --t-tint: rgba(0, 230, 118, 0.16);
+  --t-tint-hi: rgba(0, 230, 118, 0.34);
+  --t-border: rgba(0, 230, 118, 0.42);
+  --t-border-hi: rgba(105, 240, 174, 0.72);
+  --t-text: #b9f6ca;
+  --t-accent: #69f0ae;
+  --t-danger-bg: rgba(0, 168, 89, 0.22);
+  --t-danger-border: rgba(105, 240, 174, 0.55);
+  --t-danger-text: #69f0ae;
+}
+
+/* 2. Небоскрёбы (Тёмно-синий) */
+.ptheme-startups,
+.theme-startups,
+.swatch-startups {
+  --c1: #3b82f6;
+  --c2: #1d4ed8;
+  --c-ring: #93c5fd;
+  --t-bg: radial-gradient(circle at top right, #1e3a8a, #0f172a 55%, #060b19);
+  --t-solid: #0f172a;
+  --t-deep: rgba(9, 14, 28, 0.88);
+  --t-card: rgba(15, 23, 42, 0.8);
+  --t-grad: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --t-grad-soft: linear-gradient(180deg, rgba(59, 130, 246, 0.34), rgba(29, 78, 216, 0.22));
+  --t-glow: rgba(37, 99, 235, 0.55);
+  --t-tint: rgba(59, 130, 246, 0.16);
+  --t-tint-hi: rgba(59, 130, 246, 0.34);
+  --t-border: rgba(96, 165, 250, 0.38);
+  --t-border-hi: rgba(147, 197, 253, 0.72);
+  --t-text: #bfdbfe;
+  --t-accent: #93c5fd;
+  --t-danger-bg: rgba(29, 78, 216, 0.24);
+  --t-danger-border: rgba(147, 197, 253, 0.55);
+  --t-danger-text: #93c5fd;
+}
+
+/* 3. Закат (Янтарно-оранжевый) */
+.ptheme-travel,
+.theme-travel,
+.swatch-travel {
+  --c1: #f59e0b;
+  --c2: #ea580c;
+  --c-ring: #fcd34d;
+  --t-bg: radial-gradient(circle at top right, #7c2d12, #291507 55%, #140903);
+  --t-solid: #291507;
+  --t-deep: rgba(24, 12, 4, 0.88);
+  --t-card: rgba(41, 21, 7, 0.8);
+  --t-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+  --t-grad-soft: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.22));
+  --t-glow: rgba(234, 88, 12, 0.55);
+  --t-tint: rgba(245, 158, 11, 0.16);
+  --t-tint-hi: rgba(245, 158, 11, 0.34);
+  --t-border: rgba(251, 191, 36, 0.4);
+  --t-border-hi: rgba(252, 211, 77, 0.72);
+  --t-text: #fde68a;
+  --t-accent: #fcd34d;
+  --t-danger-bg: rgba(234, 88, 12, 0.24);
+  --t-danger-border: rgba(252, 211, 77, 0.55);
+  --t-danger-text: #fcd34d;
+}
+
+/* 4. Тёмное дерево / Шоколад (Сюжеты) */
+.ptheme-stories,
+.theme-stories,
+.swatch-stories {
+  --c1: #b46534;
+  --c2: #6b3416;
+  --c-ring: #eab38f;
+  --t-bg: radial-gradient(circle at top right, #5c2d16, #241108 55%, #120804);
+  --t-solid: #241108;
+  --t-deep: rgba(22, 10, 5, 0.9);
+  --t-card: rgba(46, 22, 11, 0.82);
+  --t-grad: linear-gradient(135deg, #b46534, #6b3416);
+  --t-grad-soft: linear-gradient(180deg, rgba(180, 101, 52, 0.38), rgba(107, 52, 22, 0.26));
+  --t-glow: rgba(180, 101, 52, 0.58);
+  --t-tint: rgba(180, 101, 52, 0.18);
+  --t-tint-hi: rgba(180, 101, 52, 0.36);
+  --t-border: rgba(217, 148, 102, 0.42);
+  --t-border-hi: rgba(234, 179, 143, 0.72);
+  --t-text: #f5d6c1;
+  --t-accent: #eab38f;
+  --t-danger-bg: rgba(107, 52, 22, 0.3);
+  --t-danger-border: rgba(234, 179, 143, 0.55);
+  --t-danger-text: #eab38f;
+}
+
+/* 5. Фантазии (Бордово-розовый) */
+.ptheme-fantasies,
+.theme-fantasies,
+.swatch-fantasies {
+  --c1: #ec4899;
+  --c2: #e11d48;
+  --c-ring: #f9a8d4;
+  --t-bg: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
+  --t-solid: #18040e;
+  --t-deep: rgba(19, 4, 12, 0.88);
+  --t-card: rgba(38, 10, 24, 0.8);
+  --t-grad: linear-gradient(135deg, #ec4899, #e11d48);
+  --t-grad-soft: linear-gradient(180deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.22));
+  --t-glow: rgba(236, 72, 153, 0.55);
+  --t-tint: rgba(244, 114, 182, 0.16);
+  --t-tint-hi: rgba(244, 114, 182, 0.32);
+  --t-border: rgba(244, 114, 182, 0.38);
+  --t-border-hi: rgba(251, 113, 133, 0.72);
+  --t-text: #fbcfe8;
+  --t-accent: #f472b6;
+  --t-danger-bg: rgba(225, 29, 72, 0.22);
+  --t-danger-border: rgba(251, 113, 133, 0.5);
+  --t-danger-text: #fda4af;
+}
+
+/* Карточки Главного меню и кружочки-переключатели */
+.hub-card.theme-profile {
+  background: linear-gradient(135deg, rgba(6, 46, 34, 0.9), rgba(4, 32, 24, 0.86));
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow: 0 12px 28px -8px rgba(5, 150, 105, 0.4);
+}
+.hub-card.theme-profile .hub-card-sub {
+  color: #6ee7b7;
+}
+
+.hub-card.theme-startups,
+.hub-card.theme-travel,
+.hub-card.theme-stories,
+.hub-card.theme-fantasies {
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 12px 28px -8px var(--t-glow);
+}
+.hub-card.theme-startups .hub-card-sub,
+.hub-card.theme-travel .hub-card-sub,
+.hub-card.theme-stories .hub-card-sub,
+.hub-card.theme-fantasies .hub-card-sub {
+  color: var(--t-accent);
+}
+
+.profile-theme-dot {
+  background: var(--t-grad);
+}
+.profile-theme-dot.active {
+  box-shadow: 0 0 14px var(--c1);
+}
