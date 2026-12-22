@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { type OriginRect } from './Deck';
 
 interface UseAlbumFlowParams {
   isOwner: boolean;
@@ -10,7 +9,6 @@ interface UseAlbumFlowParams {
   cameFromGrid: boolean;
   loading: boolean;
   savingOrder: boolean;
-  overlayRef: React.RefObject<HTMLDivElement | null>;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
@@ -24,22 +22,18 @@ export function useAlbumFlow({
   cameFromGrid,
   loading,
   savingOrder,
-  overlayRef,
   onDelete,
   onSaveOrder,
   onStateChange,
 }: UseAlbumFlowParams) {
   const [deletingAll, setDeletingAll] = useState(false);
-  const [originRect, setOriginRect] = useState<OriginRect | null>(null);
-  const [closingRect, setClosingRect] = useState<OriginRect | null>(null);
-  const [navSignal, setNavSignal] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
-  const seqRef = useRef(0);
+  const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
+  const [carouselOpening, setCarouselOpening] = useState(false);
 
   useEffect(() => {
     if (viewMode !== 'carousel') {
-      setOriginRect(null);
-      setClosingRect(null);
-      setNavSignal(null);
+      setCarouselOpening(false);
+      setSlideAnim('none');
     }
   }, [viewMode]);
 
@@ -52,42 +46,14 @@ export function useAlbumFlow({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const triggerNav = (dir: 'prev' | 'next') => {
-    seqRef.current += 1;
-    setOriginRect(null);
-    setNavSignal({ dir, seq: seqRef.current });
-  };
-
-  const openFromTile = (idx: number, rect: OriginRect | null) => {
-    setClosingRect(null);
-    setNavSignal(null);
-    setOriginRect(rect);
+  const openFromTile = (idx: number) => {
+    setSlideAnim('none');
+    setCarouselOpening(true);
     onStateChange('carousel', idx, true);
   };
 
   const closeToGrid = () => {
-    if (closingRect) return;
-    const container = overlayRef.current?.querySelector('.album-inner');
-    const cRect = container?.getBoundingClientRect();
-
-    if (cRect) {
-      const pad = 10;
-      const gap = 6;
-      const colW = (cRect.width - pad * 2 - gap * 2) / 3;
-      const row = Math.floor(currentIndex / 3);
-      const col = currentIndex % 3;
-      const left = cRect.left + pad + col * (colW + gap);
-      const top = cRect.top + 54 + row * (colW + gap);
-
-      setOriginRect(null);
-      setClosingRect({ left, top, width: colW, height: colW });
-      window.setTimeout(() => {
-        setClosingRect(null);
-        onStateChange('grid', 0, false);
-      }, 210);
-    } else {
-      onStateChange('grid', 0, false);
-    }
+    onStateChange('grid', 0, false);
   };
 
   const makeFirst = async () => {
@@ -99,7 +65,8 @@ export function useAlbumFlow({
     next.unshift(picked);
     const ok = await onSaveOrder(next);
     if (ok) {
-      triggerNav('prev');
+      setCarouselOpening(false);
+      setSlideAnim('prev');
       onStateChange('carousel', 0, cameFromGrid);
     }
   };
@@ -117,25 +84,34 @@ export function useAlbumFlow({
 
   const goPrev = () => {
     if (photos.length <= 1) return;
+    setCarouselOpening(false);
+    setSlideAnim('prev');
     onStateChange('carousel', currentIndex === 0 ? photos.length - 1 : currentIndex - 1, cameFromGrid);
   };
 
   const goNext = () => {
     if (photos.length <= 1) return;
+    setCarouselOpening(false);
+    setSlideAnim('next');
     onStateChange('carousel', currentIndex === photos.length - 1 ? 0 : currentIndex + 1, cameFromGrid);
+  };
+
+  const goFirst = () => {
+    setCarouselOpening(false);
+    setSlideAnim('prev');
+    onStateChange('carousel', 0, cameFromGrid);
   };
 
   return {
     deletingAll,
-    originRect,
-    closingRect,
-    navSignal,
-    triggerNav,
+    slideAnim,
+    carouselOpening,
     openFromTile,
     closeToGrid,
     makeFirst,
     deleteAll,
     goPrev,
     goNext,
+    goFirst,
   };
 }
