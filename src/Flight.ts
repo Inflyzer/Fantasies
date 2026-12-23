@@ -11,9 +11,6 @@ export interface PhotoFlight {
   url: string;
   from: HeroRect;
   fromEl: HTMLElement | null;
-  backdropHtml?: string;
-  backdropBg?: string;
-  hasGridUnderneath?: boolean;
 }
 
 type StartListener = (flight: PhotoFlight) => void;
@@ -100,43 +97,6 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
-function captureClosingSnapshot(el: HTMLElement): {
-  html?: string;
-  bg?: string;
-  hasGridUnderneath: boolean;
-} {
-  const carouselLayer = el.closest('.album-carousel-layer') as HTMLElement | null;
-  if (carouselLayer) {
-    const bg =
-      getComputedStyle(carouselLayer).backgroundImage ||
-      getComputedStyle(carouselLayer).backgroundColor;
-    const clone = carouselLayer.cloneNode(true) as HTMLElement;
-    const curImg = clone.querySelector('.slot-cur img') as HTMLElement | null;
-    if (curImg) curImg.style.opacity = '0';
-    const hasGridUnderneath = Boolean(
-      document.querySelector('.album-overlay .photo-grid')
-    );
-    return { html: clone.outerHTML, bg, hasGridUnderneath };
-  }
-
-  const albumOverlay = el.closest('.album-overlay') as HTMLElement | null;
-  if (albumOverlay) {
-    const bg =
-      getComputedStyle(albumOverlay).backgroundImage ||
-      getComputedStyle(albumOverlay).backgroundColor;
-    const clone = albumOverlay.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll(`[data-flight-id]`).forEach((node) => {
-      const h = node as HTMLElement;
-      if (h.getAttribute('data-flight-id') === el.getAttribute('data-flight-id')) {
-        h.style.opacity = '0';
-      }
-    });
-    return { html: clone.outerHTML, bg, hasGridUnderneath: false };
-  }
-
-  return { hasGridUnderneath: false };
-}
-
 export function savePhotoFlight(
   photoId?: string | null,
   url?: string | null,
@@ -146,16 +106,11 @@ export function savePhotoFlight(
   const el = explicitFromEl || findPhotoElement(photoId);
   if (!el) return;
 
-  const snap = captureClosingSnapshot(el);
-
   activeFlight = {
     photoId,
     url,
     from: getElementFlightRect(el),
     fromEl: el,
-    backdropHtml: snap.html,
-    backdropBg: snap.bg,
-    hasGridUnderneath: snap.hasGridUnderneath,
   };
 
   listeners.forEach((fn) => fn(activeFlight!));

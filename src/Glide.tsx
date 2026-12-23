@@ -19,8 +19,7 @@ export default function Glide() {
     let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
     let fadedLayer: HTMLElement | null = null;
-    let closingSnapshotEl: HTMLElement | null = null;
-    let closingSealEl: HTMLElement | null = null;
+    let closingBackdropEl: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -37,58 +36,15 @@ export default function Glide() {
         fadedLayer = null;
       }
 
-      if (closingSnapshotEl) {
-        closingSnapshotEl.remove();
-        closingSnapshotEl = null;
-      }
-
-      if (closingSealEl) {
-        closingSealEl.remove();
-        closingSealEl = null;
+      if (closingBackdropEl) {
+        closingBackdropEl.remove();
+        closingBackdropEl = null;
       }
 
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
       }
-    };
-
-    const spawnClosingLayers = (
-      html: string,
-      capturedBg: string | undefined,
-      hasGridUnderneath: boolean,
-      ease: string
-    ) => {
-      const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
-      const mountParent = themeScope || document.body;
-      const fallbackBg = 'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
-      const bgStyle = capturedBg && capturedBg !== 'none' ? capturedBg : fallbackBg;
-
-      let seal: HTMLElement | null = null;
-      if (hasGridUnderneath) {
-        seal = document.createElement('div');
-        seal.style.position = 'fixed';
-        seal.style.inset = '0';
-        seal.style.zIndex = '118';
-        seal.style.background = bgStyle;
-        seal.style.pointerEvents = 'none';
-        mountParent.appendChild(seal);
-      }
-
-      const wrap = document.createElement('div');
-      wrap.innerHTML = html;
-      const clone = wrap.firstElementChild as HTMLElement | null;
-      if (clone) {
-        clone.style.background = bgStyle;
-        clone.style.pointerEvents = 'none';
-        clone.style.opacity = '1';
-        clone.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
-        mountParent.appendChild(clone);
-        void clone.offsetWidth;
-        clone.style.opacity = '0';
-      }
-
-      return { clone, seal };
     };
 
     const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
@@ -126,7 +82,7 @@ export default function Glide() {
       const openingFromProfile = Boolean(flight.from.isCircle);
       const openingFromTile =
         !flight.from.isCircle && targetEl.classList.contains('album-carousel-stage');
-      const isClosing = !openingFromProfile && !openingFromTile && Boolean(flight.backdropHtml);
+      const isClosing = !openingFromProfile && !openingFromTile;
 
       const albumOverlay = document.querySelector('.album-overlay') as HTMLElement | null;
       const carouselLayer = document.querySelector('.album-carousel-layer') as HTMLElement | null;
@@ -140,21 +96,20 @@ export default function Glide() {
         fadedLayer = carouselLayer;
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
-      } else if (isClosing && flight.backdropHtml) {
-        const layers = spawnClosingLayers(
-          flight.backdropHtml,
-          flight.backdropBg,
-          Boolean(flight.hasGridUnderneath),
-          ease
-        );
-        closingSnapshotEl = layers.clone;
-        closingSealEl = layers.seal;
+      } else if (isClosing) {
+        const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
+        const mountParent = themeScope || document.body;
 
-        if (flight.hasGridUnderneath && albumOverlay) {
-          fadedLayer = albumOverlay;
-          albumOverlay.style.transition = 'none';
-          albumOverlay.style.opacity = '0';
-        }
+        const veil = document.createElement('div');
+        veil.className = 'album-overlay';
+        veil.style.pointerEvents = 'none';
+        veil.style.opacity = '1';
+        veil.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+        mountParent.appendChild(veil);
+        closingBackdropEl = veil;
+
+        void veil.offsetWidth;
+        veil.style.opacity = '0';
       }
 
       ghost.style.display = 'block';
