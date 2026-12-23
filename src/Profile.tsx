@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
+import { type ClosingFlight } from './Flight';
 import Album from './Album';
 import Stage, { type ProfileThemeId } from './Stage';
 
@@ -10,6 +11,8 @@ interface Props {
   albumMode: 'grid' | 'carousel' | null;
   albumIndex: number;
   albumFromGrid: boolean;
+  closingFlight?: ClosingFlight | null;
+  onClearClosingFlight?: () => void;
   myCount: number;
   totalUnread: number;
   profileTheme: ProfileThemeId;
@@ -28,6 +31,8 @@ export default function Profile({
   albumMode,
   albumIndex,
   albumFromGrid,
+  closingFlight,
+  onClearClosingFlight,
   myCount,
   totalUnread,
   profileTheme,
@@ -150,6 +155,8 @@ export default function Profile({
           deletingId={deletingId}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
+          closingFlight={closingFlight}
+          onClearClosingFlight={onClearClosingFlight}
           onSetAvatar={setAsAvatar}
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
