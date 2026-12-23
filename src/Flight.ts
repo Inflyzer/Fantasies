@@ -12,6 +12,11 @@ export interface PhotoFlight {
   from: HeroRect;
 }
 
+type FlightListener = (flight: PhotoFlight) => void;
+
+let currentFlight: PhotoFlight | null = null;
+const listeners = new Set<FlightListener>();
+
 export function findPhotoRectOnScreen(photoId: string): HeroRect | null {
   if (!photoId) return null;
   const all = Array.from(
@@ -22,13 +27,12 @@ export function findPhotoRectOnScreen(photoId: string): HeroRect | null {
     const el = all[i];
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
-      const isCircle = el.getAttribute('data-flight-circle') === '1';
       return {
         left: r.left,
         top: r.top,
         width: r.width,
         height: r.height,
-        isCircle,
+        isCircle: el.getAttribute('data-flight-circle') === '1',
       };
     }
   }
@@ -39,17 +43,20 @@ export function savePhotoFlight(photoId?: string | null, url?: string | null) {
   if (!photoId || !url) return;
   const from = findPhotoRectOnScreen(photoId);
   if (!from) return;
-  (window as any).__activePhotoFlight = {
-    photoId,
-    url,
-    from,
-  } as PhotoFlight;
+
+  currentFlight = { photoId, url, from };
+  listeners.forEach((fn) => fn(currentFlight!));
 }
 
-export function peekPhotoFlight(): PhotoFlight | null {
-  return ((window as any).__activePhotoFlight as PhotoFlight | undefined) || null;
+export function subscribeFlight(fn: FlightListener) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
 }
 
-export function clearPhotoFlight() {
-  delete (window as any).__activePhotoFlight;
+export function consumeFlight(): PhotoFlight | null {
+  const f = currentFlight;
+  currentFlight = null;
+  return f;
 }
