@@ -16,30 +16,30 @@ export interface AppRouteState {
 }
 
 export function buildMenuShareUrl(path: string[]): string {
-  const base = window.location.origin + window.location.pathname;
-  if (path.length === 0) return `${base}#v=feed`;
-  const comboKey = getComboKey(path);
-  return `${base}#p=${encodeURIComponent(comboKey)}`;
+  return buildFullUrl({ view: 'feed', path, chatKey: null, profileAuthor: null });
 }
 
 export function buildChatShareUrl(path: string[]): string {
-  const base = window.location.origin + window.location.pathname;
-  const comboKey = getComboKey(path);
-  return `${base}#c=${encodeURIComponent(comboKey)}`;
+  return buildFullUrl({ view: 'feed', path, chatKey: getComboKey(path), profileAuthor: null });
 }
 
 export function buildProfileShareUrl(author: string): string {
-  const base = window.location.origin + window.location.pathname;
-  return `${base}#u=${encodeURIComponent(author)}`;
+  return buildFullUrl({ view: 'profile', path: [], chatKey: null, profileAuthor: author });
 }
 
 export function buildAlbumShareUrl(author: string, mode: 'grid' | 'carousel', idx = 0): string {
-  const base = window.location.origin + window.location.pathname;
-  const params = new URLSearchParams();
-  params.set('u', author);
-  params.set('album', mode);
-  if (mode === 'carousel' && idx > 0) params.set('idx', String(idx));
-  return `${base}#${params.toString()}`;
+  return buildFullUrl({
+    view: 'profile',
+    path: [],
+    chatKey: null,
+    profileAuthor: author,
+    albumMode: mode,
+    albumIndex: idx,
+  });
+}
+
+function buildFullUrl(state: AppRouteState): string {
+  return `${window.location.origin}${window.location.pathname}${buildRouteHash(state)}`;
 }
 
 export function parseRouteFromLocation(): AppRouteState {
@@ -48,7 +48,7 @@ export function parseRouteFromLocation(): AppRouteState {
     return { view: 'hub', path: [], chatKey: null, profileAuthor: null };
   }
 
-  const params = new URLSearchParams(rawHash || window.location.search);
+  const params = new URLSearchParams(rawHash);
 
   const userParam = params.get('u');
   if (userParam && userParam.trim()) {
