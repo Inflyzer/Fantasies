@@ -9,10 +9,18 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button,
+a,
+[role="button"] {
+  outline: none !important;
+  -webkit-focus-ring-color: transparent;
+}
+
 button:focus,
+button:focus-visible,
 a:focus,
-[role="button"]:focus {
-  outline: none;
+a:focus-visible {
+  outline: none !important;
 }
 
 html,
@@ -142,7 +150,7 @@ textarea {
   transition: background 0.2s;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-ghost:hover:not(:disabled) {
     background: var(--t-tint-hi);
   }
