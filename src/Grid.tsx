@@ -4,7 +4,7 @@ import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
 import { type OriginRect } from './Flow';
-import { notifyFlightTargetMounted } from './Flight';
+import { notifyFlightTargetMounted, savePhotoFlight } from './Flight';
 import Tile from './Tile';
 
 interface Props {
@@ -158,19 +158,18 @@ export default function Grid({
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
-            onClick={() => {
+            onClick={(e) => {
               if (suppressClickRef.current) return;
               if (editMode) {
                 handleAnimatedQuickDelete(photo);
                 return;
               }
-              const el = document.querySelector(`[data-photo-id="${photo.id}"]`) as HTMLElement | null;
-              const rect = el ? el.getBoundingClientRect() : null;
+              const tileEl = e.currentTarget;
+              savePhotoFlight(photo.id, photo.url, tileEl);
+              const rect = tileEl.getBoundingClientRect();
               onSelectPhoto(
                 idx,
-                rect
-                  ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-                  : null
+                { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
               );
             }}
             onSetAvatar={() => {
