@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { moveArrayItem } from './Move';
 
 interface UseAlbumFlowParams {
   isOwner: boolean;
@@ -57,9 +58,7 @@ export function useAlbumFlow({
     if (!isOwner || savingOrder || photos.length <= 1 || currentIndex === 0) return;
     if (!confirm('Сделать это фото первым?')) return;
 
-    const next = [...photos];
-    const [picked] = next.splice(currentIndex, 1);
-    next.unshift(picked);
+    const next = moveArrayItem(photos, currentIndex, 0);
     const ok = await onSaveOrder(next);
     if (ok) {
       setSlideAnim('prev');

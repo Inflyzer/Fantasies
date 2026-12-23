@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { moveArrayItem } from './Move';
 
 export interface FloatingTileState {
   photo: UserPhoto;
@@ -103,12 +104,10 @@ export function useGridDrag({
     const fromIdx = list.findIndex((p) => p.id === activeId);
     const toIdx = list.findIndex((p) => p.id === targetId);
 
-    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const next = moveArrayItem(list, fromIdx, toIdx);
+    if (next === list) return;
 
     captureRects();
-    const next = [...list];
-    const [moved] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, moved);
     onDraftChangeRef.current(next);
   };
 

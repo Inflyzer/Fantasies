@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { moveArrayItem } from './Move';
 import { IconTrash } from './Icons';
 
 interface Props {
@@ -34,11 +35,8 @@ export default function Sortlist({
   }, [focusPhotoId, draftPhotos.length]);
 
   const moveDraft = (fromIdx: number, toIdx: number) => {
-    if (toIdx < 0 || toIdx >= draftPhotos.length || fromIdx === toIdx) return;
-    const next = [...draftPhotos];
-    const [item] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, item);
-    onDraftChange(next);
+    const next = moveArrayItem(draftPhotos, fromIdx, toIdx);
+    if (next !== draftPhotos) onDraftChange(next);
   };
 
   return (
