@@ -55,7 +55,7 @@ export default function Tile({
       onContextMenu={(e) => e.preventDefault()}
       onClick={onClick}
     >
-      <img src={photo.url} alt="" loading="lazy" draggable={false} />
+      <img src={photo.url} alt="" draggable={false} />
 
       {showButtons && (
         <>
