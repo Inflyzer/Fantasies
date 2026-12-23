@@ -1,14 +1,10 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { type OriginRect } from './Flow';
 
 interface Props {
   photos: UserPhoto[];
   currentIndex: number;
-  openingOrigin: OriginRect | null;
-  hiddenForClose: boolean;
   slideAnim: 'none' | 'next' | 'prev';
-  onStageRef: (el: HTMLDivElement | null) => void;
   onPrev: () => void;
   onNext: () => void;
 }
@@ -16,21 +12,17 @@ interface Props {
 export default function Deck({
   photos,
   currentIndex,
-  openingOrigin,
-  hiddenForClose,
   slideAnim,
-  onStageRef,
   onPrev,
   onNext,
 }: Props) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const touchStartX = useRef<number | null>(null);
   const lastTouchX = useRef<number>(0);
   const swipeDoneRef = useRef(false);
   const busyRef = useRef(false);
-  const openedAnimatedRef = useRef(false);
 
   const prevIndexRef = useRef(currentIndex);
   const prevPhotoIdRef = useRef(photos[currentIndex]?.id || '');
@@ -39,49 +31,6 @@ export default function Deck({
   const currentPhoto = photos[currentIndex] || null;
   const prevPhoto = total > 1 ? photos[(currentIndex - 1 + total) % total] : null;
   const nextPhoto = total > 1 ? photos[(currentIndex + 1) % total] : null;
-
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || !openingOrigin || openedAnimatedRef.current) return;
-    openedAnimatedRef.current = true;
-
-    const target = stage.getBoundingClientRect();
-    if (target.width <= 0 || target.height <= 0) return;
-
-    const dx =
-      openingOrigin.left + openingOrigin.width / 2 - (target.left + target.width / 2);
-    const dy =
-      openingOrigin.top + openingOrigin.height / 2 - (target.top + target.height / 2);
-    const sx = openingOrigin.width / target.width;
-    const sy = openingOrigin.height / target.height;
-    const startRadius = openingOrigin.isCircle
-      ? `${Math.round(50 / Math.max(sx, 0.05))}% / ${Math.round(50 / Math.max(sy, 0.05))}%`
-      : '24px';
-
-    stage.style.transition = 'none';
-    stage.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-    stage.style.borderRadius = startRadius;
-    stage.style.opacity = '0.6';
-
-    void stage.offsetWidth;
-
-    stage.style.transition =
-      'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
-    stage.style.transform = 'translate3d(0px, 0px, 0) scale(1, 1)';
-    stage.style.borderRadius = '18px';
-    stage.style.opacity = '1';
-
-    const timer = window.setTimeout(() => {
-      if (stageRef.current) {
-        stageRef.current.style.transition = '';
-        stageRef.current.style.transform = '';
-        stageRef.current.style.borderRadius = '';
-        stageRef.current.style.opacity = '';
-      }
-    }, 280);
-
-    return () => window.clearTimeout(timer);
-  }, [openingOrigin]);
 
   useLayoutEffect(() => {
     const prevIdx = prevIndexRef.current;
@@ -128,7 +77,7 @@ export default function Deck({
   if (!currentPhoto) return null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (total <= 1 || busyRef.current || hiddenForClose) return;
+    if (total <= 1 || busyRef.current) return;
     const x = e.touches[0].clientX;
     touchStartX.current = x;
     lastTouchX.current = x;
@@ -183,12 +132,9 @@ export default function Deck({
 
   return (
     <div
-      ref={(el) => {
-        stageRef.current = el;
-        onStageRef(el);
-      }}
+      ref={stageRef}
+      data-flight-id={currentPhoto.id}
       className="album-carousel-stage"
-      style={hiddenForClose ? { opacity: 0, pointerEvents: 'none' } : undefined}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
