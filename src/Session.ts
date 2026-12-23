@@ -6,7 +6,7 @@ import { deleteChatFiles } from './Send';
 import { type RouteView } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { type Fantasy } from './Edit';
-import { useAppNavigation } from './NavHook';
+import { useAppNavigation } from './Nav';
 
 export function useAppSession() {
   const [user, setUser] = useState<any>(null);
