@@ -153,13 +153,6 @@ export default function Glide() {
           fadedLayer = albumOverlay;
           albumOverlay.style.transition = 'none';
           albumOverlay.style.opacity = '0';
-        } else {
-          const profileBanner = document.querySelector('.profile-banner') as HTMLElement | null;
-          if (profileBanner) {
-            fadedLayer = profileBanner;
-            profileBanner.style.transition = 'none';
-            profileBanner.style.opacity = '0';
-          }
         }
       }
 
