@@ -55,14 +55,14 @@ export default function Glide() {
 
     const spawnClosingLayers = (
       html: string,
+      capturedBg: string | undefined,
       hasGridUnderneath: boolean,
       ease: string
     ) => {
       const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
       const mountParent = themeScope || document.body;
-      const bgStyle =
-        getComputedStyle(mountParent).getPropertyValue('--t-bg').trim() ||
-        'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
+      const fallbackBg = 'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
+      const bgStyle = (capturedBg && capturedBg !== 'none') ? capturedBg : fallbackBg;
 
       let seal: HTMLElement | null = null;
       if (hasGridUnderneath) {
@@ -79,6 +79,7 @@ export default function Glide() {
       wrap.innerHTML = html;
       const clone = wrap.firstElementChild as HTMLElement | null;
       if (clone) {
+        clone.style.background = bgStyle;
         clone.style.pointerEvents = 'none';
         clone.style.opacity = '1';
         clone.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
@@ -143,6 +144,7 @@ export default function Glide() {
         const hasGridUnderneath = Boolean(albumOverlay);
         const layers = spawnClosingLayers(
           flight.backdropHtml,
+          flight.backdropBg,
           hasGridUnderneath,
           ease
         );

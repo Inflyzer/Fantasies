@@ -12,6 +12,7 @@ export interface PhotoFlight {
   from: HeroRect;
   fromEl: HTMLElement | null;
   backdropHtml?: string;
+  backdropBg?: string;
 }
 
 type StartListener = (flight: PhotoFlight) => void;
@@ -98,17 +99,19 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
-function captureClosingSnapshot(el: HTMLElement): string | undefined {
+function captureClosingSnapshot(el: HTMLElement): { html?: string; bg?: string } {
   const carouselLayer = el.closest('.album-carousel-layer') as HTMLElement | null;
   if (carouselLayer) {
+    const bg = getComputedStyle(carouselLayer).backgroundImage || getComputedStyle(carouselLayer).backgroundColor;
     const clone = carouselLayer.cloneNode(true) as HTMLElement;
     const curImg = clone.querySelector('.slot-cur img') as HTMLElement | null;
     if (curImg) curImg.style.opacity = '0';
-    return clone.outerHTML;
+    return { html: clone.outerHTML, bg };
   }
 
   const albumOverlay = el.closest('.album-overlay') as HTMLElement | null;
   if (albumOverlay) {
+    const bg = getComputedStyle(albumOverlay).backgroundImage || getComputedStyle(albumOverlay).backgroundColor;
     const clone = albumOverlay.cloneNode(true) as HTMLElement;
     clone.querySelectorAll(`[data-flight-id]`).forEach((node) => {
       const h = node as HTMLElement;
@@ -116,10 +119,10 @@ function captureClosingSnapshot(el: HTMLElement): string | undefined {
         h.style.opacity = '0';
       }
     });
-    return clone.outerHTML;
+    return { html: clone.outerHTML, bg };
   }
 
-  return undefined;
+  return {};
 }
 
 export function savePhotoFlight(
@@ -131,12 +134,15 @@ export function savePhotoFlight(
   const el = explicitFromEl || findPhotoElement(photoId);
   if (!el) return;
 
+  const snap = captureClosingSnapshot(el);
+
   activeFlight = {
     photoId,
     url,
     from: getElementFlightRect(el),
     fromEl: el,
-    backdropHtml: captureClosingSnapshot(el),
+    backdropHtml: snap.html,
+    backdropBg: snap.bg,
   };
 
   listeners.forEach((fn) => fn(activeFlight!));
