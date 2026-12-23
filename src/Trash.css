@@ -152,32 +152,76 @@
   animation: albumDockReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes albumSlideNext {
+.album-slide-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.album-slide-pane.is-dragging {
+  transition: none !important;
+}
+
+@keyframes deckEnterNext {
   from {
-    opacity: 0.35;
-    transform: translateX(36px);
+    transform: translate3d(100%, 0, 0);
   }
   to {
-    opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes albumSlidePrev {
+@keyframes deckLeaveNext {
   from {
-    opacity: 0.35;
-    transform: translateX(-36px);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(-38%, 0, 0) scale(0.94);
+    opacity: 0;
   }
 }
 
-.album-carousel-img.anim-next {
-  animation: albumSlideNext 200ms cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes deckEnterPrev {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-.album-carousel-img.anim-prev {
-  animation: albumSlidePrev 200ms cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes deckLeavePrev {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(38%, 0, 0) scale(0.94);
+    opacity: 0;
+  }
+}
+
+.album-slide-pane.enter-next {
+  z-index: 2;
+  animation: deckEnterNext 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.album-slide-pane.leave-next {
+  z-index: 1;
+  animation: deckLeaveNext 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.album-slide-pane.enter-prev {
+  z-index: 2;
+  animation: deckEnterPrev 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.album-slide-pane.leave-prev {
+  z-index: 1;
+  animation: deckLeavePrev 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
