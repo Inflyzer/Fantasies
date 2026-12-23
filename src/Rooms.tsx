@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
-import { isPathPossible } from './Tree';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
 import { shareLink, buildChatShareUrl } from './Link';
 import BranchChat from './Chat';
@@ -17,7 +16,6 @@ export interface ChatRoomItem {
   unreadCount: number;
   likesCount: number;
   likedByMe: boolean;
-  isValid: boolean;
 }
 
 function formatRoomTime(iso?: string) {
@@ -98,7 +96,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       unreadCount,
       likesCount: likeInfo.count,
       likedByMe: likeInfo.liked,
-      isValid: isGlobal ? true : isPathPossible(fantasies, pathArr),
     };
   });
 

@@ -20,7 +20,7 @@ interface Props {
   profileAuthor: string;
   currentIndex: number;
   photosCount: number;
-  activePhoto: UserPhoto | null;
+  activePhoto: UserPhoto;
   isActiveAvatar: boolean;
   deletingId: string | null;
   savingOrder: boolean;
@@ -58,7 +58,7 @@ export default function Slide({
   const [downloadingSingle, setDownloadingSingle] = useState(false);
 
   const handleDownloadSingle = async () => {
-    if (!activePhoto || downloadingSingle) return;
+    if (downloadingSingle) return;
     setDownloadingSingle(true);
     await downloadPhotoFile(activePhoto.url);
     setDownloadingSingle(false);
@@ -73,7 +73,7 @@ export default function Slide({
       )}
 
       <div className="album-dock-center">
-        {isOwner && activePhoto && (
+        {isOwner && (
           <div className="album-bar-row">
             {photosCount > 1 && (
               <button
@@ -128,17 +128,15 @@ export default function Slide({
           >
             <IconGrid />
           </button>
-          {activePhoto && (
-            <button
-              type="button"
-              className="btn-ghost album-bar-btn"
-              disabled={downloadingSingle}
-              onClick={handleDownloadSingle}
-              aria-label="Скачать фото"
-            >
-              <IconDownload />
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn-ghost album-bar-btn"
+            disabled={downloadingSingle}
+            onClick={handleDownloadSingle}
+            aria-label="Скачать фото"
+          >
+            <IconDownload />
+          </button>
           <button
             type="button"
             className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
