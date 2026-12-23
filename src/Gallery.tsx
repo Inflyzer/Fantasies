@@ -3,9 +3,6 @@ import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
 import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotosZip } from './Zip';
-import Top from './Top';
-import Grid from './Grid';
-import Sortlist from './Sortlist';
 import {
   IconCheck,
   IconDownload,
@@ -16,6 +13,9 @@ import {
   IconTrash,
   IconUndo,
 } from './Icons';
+import Top from './Top';
+import Grid from './Grid';
+import Sortlist from './Sortlist';
 
 interface Props {
   isOwner: boolean;
@@ -28,7 +28,6 @@ interface Props {
   sortMode: SortMode;
   reordering: boolean;
   dragEnabled: boolean;
-  buttonsVisible: boolean;
   draftPhotos: UserPhoto[];
   focusPhotoId: string | null;
   hasOrderChanged: boolean;
@@ -57,13 +56,22 @@ interface Props {
 
 export default function Gallery(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { isCopied, triggerShare } = useShareCopy();
+  const { copiedKey, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
+  const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
     props.onUploadFiles(raw);
+  };
+
+  const handleShareAlbum = () => {
+    triggerShare(
+      'album',
+      buildAlbumShareUrl(props.profileAuthor, 'grid'),
+      `Альбом пользователя ${props.profileAuthor}`
+    );
   };
 
   const handleDownloadZip = async () => {
@@ -77,6 +85,12 @@ export default function Gallery(props: Props) {
       (pct) => setZipPct(pct)
     );
     setZipPct(null);
+  };
+
+  const handleGalleryClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, [data-photo-id], [data-sort-photo-id]')) return;
+    setTileButtonsVisible((v) => !v);
   };
 
   const addBtn = props.isOwner && (
@@ -96,16 +110,7 @@ export default function Gallery(props: Props) {
   );
 
   return (
-    <div className="album-inner">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        style={{ display: 'none' }}
-        onChange={handleFilesPick}
-      />
-
+    <div className="album-inner" onClick={handleGalleryClick}>
       <Top
         isOwner={props.isOwner}
         loading={props.loading}
@@ -149,7 +154,7 @@ export default function Gallery(props: Props) {
           avatarUrl={props.avatarUrl}
           editMode={props.sortMode === 'edit'}
           dragEnabled={props.dragEnabled}
-          buttonsVisible={props.buttonsVisible}
+          buttonsVisible={tileButtonsVisible}
           draftPhotos={props.draftPhotos}
           deletingId={props.deletingId}
           settingAvatar={props.settingAvatar}
@@ -161,6 +166,15 @@ export default function Gallery(props: Props) {
           onDraftChange={props.onDraftChange}
         />
       )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={handleFilesPick}
+      />
 
       <div className="album-bottom-bar">
         {props.reordering ? (
@@ -229,7 +243,11 @@ export default function Gallery(props: Props) {
               <button
                 type="button"
                 className="btn-ghost album-bar-btn album-del-btn"
-                disabled={props.deletingAll || props.uploadingPct !== null || Boolean(props.deletingId)}
+                disabled={
+                  props.deletingAll ||
+                  props.uploadingPct !== null ||
+                  Boolean(props.deletingId)
+                }
                 onClick={props.onDeleteAll}
                 aria-label="Удалить все фото"
               >
@@ -242,17 +260,14 @@ export default function Gallery(props: Props) {
             )}
             <button
               type="button"
-              className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
+              className={`btn-ghost album-bar-btn ${
+                copiedKey === 'album' ? 'album-copied-active' : ''
+              }`}
               disabled={props.deletingAll}
-              onClick={() =>
-                triggerShare(
-                  buildAlbumShareUrl(props.profileAuthor, 'grid'),
-                  `Альбом пользователя ${props.profileAuthor}`
-                )
-              }
+              onClick={handleShareAlbum}
               aria-label="Поделиться альбомом"
             >
-              {isCopied() ? <IconCheck /> : <IconShare />}
+              {copiedKey === 'album' ? <IconCheck /> : <IconShare />}
             </button>
           </div>
         )}

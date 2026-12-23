@@ -28,7 +28,6 @@ interface Props {
 
 export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
-  const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
@@ -72,12 +71,6 @@ export default function Album(props: Props) {
     }
   };
 
-  const handleBackgroundClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.closest('button, input, [data-photo-id], .album-carousel-stage')) return;
-    setTileButtonsVisible((v) => !v);
-  };
-
   const activePhoto = props.photos[props.currentIndex] || null;
   const isActiveAvatar = activePhoto ? props.avatarUrl === activePhoto.url : false;
   const displayedCount = sort.reordering ? sort.draftPhotos.length : props.photos.length;
@@ -89,7 +82,7 @@ export default function Album(props: Props) {
     });
 
   return (
-    <div className="album-overlay" onClick={handleBackgroundClick}>
+    <div className="album-overlay">
       {!isCarouselActive && (
         <Gallery
           isOwner={props.isOwner}
@@ -102,7 +95,6 @@ export default function Album(props: Props) {
           sortMode={sort.sortMode}
           reordering={sort.reordering}
           dragEnabled={dragEnabled}
-          buttonsVisible={tileButtonsVisible}
           draftPhotos={sort.draftPhotos}
           focusPhotoId={focusPhotoId}
           hasOrderChanged={sort.hasOrderChanged}
