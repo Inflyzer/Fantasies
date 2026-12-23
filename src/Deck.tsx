@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
 interface Props {
@@ -24,9 +24,7 @@ export default function Deck({
   const touchStartX = useRef<number | null>(null);
   const lastTouchX = useRef<number>(0);
   const swipeDoneRef = useRef(false);
-
-  const [dragOffset, setDragOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const busyRef = useRef(false);
 
   const prevIndexRef = useRef(currentIndex);
   const prevPhotoIdRef = useRef(photos[currentIndex]?.id || '');
@@ -36,7 +34,7 @@ export default function Deck({
   const prevPhoto = total > 1 ? photos[(currentIndex - 1 + total) % total] : null;
   const nextPhoto = total > 1 ? photos[(currentIndex + 1) % total] : null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prevIdx = prevIndexRef.current;
     const prevId = prevPhotoIdRef.current;
     const curId = currentPhoto?.id || '';
@@ -44,16 +42,18 @@ export default function Deck({
     prevIndexRef.current = currentIndex;
     prevPhotoIdRef.current = curId;
 
-    if (!currentPhoto || (prevIdx === currentIndex && prevId === curId)) return;
+    const track = trackRef.current;
+    if (!track || !currentPhoto) return;
+
+    if (prevIdx === currentIndex && prevId === curId) {
+      return;
+    }
 
     if (swipeDoneRef.current) {
       swipeDoneRef.current = false;
-      const track = trackRef.current;
-      if (track) {
-        track.style.transition = 'none';
-        track.style.transform = 'translate3d(0px, 0, 0)';
-      }
-      setDragOffset(0);
+      busyRef.current = false;
+      track.style.transition = 'none';
+      track.style.transform = 'translate3d(0px, 0, 0)';
       return;
     }
 
@@ -64,11 +64,9 @@ export default function Deck({
         ? 'next'
         : 'prev';
 
-    const track = trackRef.current;
     const width = stageRef.current?.clientWidth || 340;
-    if (!track) return;
-
     const startX = dir === 'next' ? width + 16 : -(width + 16);
+
     track.style.transition = 'none';
     track.style.transform = `translate3d(${startX}px, 0, 0)`;
 
@@ -81,12 +79,10 @@ export default function Deck({
   if (!currentPhoto) return null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (total <= 1) return;
+    if (total <= 1 || busyRef.current) return;
     const x = e.touches[0].clientX;
     touchStartX.current = x;
     lastTouchX.current = x;
-    setDragging(true);
-    setDragOffset(0);
 
     const track = trackRef.current;
     if (track) {
@@ -98,20 +94,25 @@ export default function Deck({
     if (touchStartX.current === null) return;
     const x = e.touches[0].clientX;
     lastTouchX.current = x;
-    setDragOffset(x - touchStartX.current);
+    const diff = x - touchStartX.current;
+
+    const track = trackRef.current;
+    if (track) {
+      track.style.transform = `translate3d(${diff}px, 0, 0)`;
+    }
   };
 
   const handleTouchEnd = () => {
     if (touchStartX.current === null) return;
     const diff = lastTouchX.current - touchStartX.current;
     touchStartX.current = null;
-    setDragging(false);
 
     const track = trackRef.current;
     const width = stageRef.current?.clientWidth || 340;
     const threshold = Math.min(55, width * 0.16);
 
     if (Math.abs(diff) > threshold && total > 1) {
+      busyRef.current = true;
       const goNextSlide = diff < 0;
       const targetX = goNextSlide ? -(width + 16) : width + 16;
 
@@ -124,13 +125,10 @@ export default function Deck({
         swipeDoneRef.current = true;
         if (goNextSlide) onNext();
         else onPrev();
-      }, 210);
-    } else {
-      setDragOffset(0);
-      if (track) {
-        track.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
-        track.style.transform = 'translate3d(0px, 0, 0)';
-      }
+      }, 215);
+    } else if (track) {
+      track.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = 'translate3d(0px, 0, 0)';
     }
   };
 
@@ -143,15 +141,7 @@ export default function Deck({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
-      <div
-        ref={trackRef}
-        className="album-carousel-track"
-        style={
-          dragging
-            ? { transform: `translate3d(${dragOffset}px, 0, 0)`, transition: 'none' }
-            : undefined
-        }
-      >
+      <div ref={trackRef} className="album-carousel-track">
         {prevPhoto && (
           <div className="album-slide-pane slot-prev">
             <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
