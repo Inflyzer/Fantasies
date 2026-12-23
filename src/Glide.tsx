@@ -55,7 +55,7 @@ export default function Glide() {
 
     const spawnClosingLayers = (
       html: string,
-      isCarouselExit: boolean,
+      hasGridUnderneath: boolean,
       ease: string
     ) => {
       const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
@@ -64,7 +64,7 @@ export default function Glide() {
         'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
 
       let seal: HTMLElement | null = null;
-      if (isCarouselExit) {
+      if (hasGridUnderneath) {
         seal = document.createElement('div');
         seal.style.position = 'fixed';
         seal.style.inset = '0';
@@ -139,9 +139,10 @@ export default function Glide() {
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
       } else if (isClosing && flight.backdropHtml) {
+        const hasGridUnderneath = Boolean(albumOverlay);
         const layers = spawnClosingLayers(
           flight.backdropHtml,
-          Boolean(flight.isCarouselExit),
+          hasGridUnderneath,
           ease
         );
         closingSnapshotEl = layers.clone;
