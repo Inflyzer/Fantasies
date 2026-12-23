@@ -126,6 +126,7 @@ export default function App() {
             s.setSharedChatKey(null);
             s.setPath(nextPath);
           }}
+          onGoHub={() => s.goTo('hub')}
           onRetry={() => s.loadFantasies()}
           onContinueBranch={s.handleContinueBranch}
         />

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { norm, getComboKey, getCardsForPath } from './Tree';
-import { buildMenuShareUrl, shareLink } from './Link';
+import { buildMenuShareUrl, useShareCopy } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Hook';
 import Chat from './Chat';
@@ -19,16 +19,17 @@ interface Props {
   onUnreadChanged?: () => void;
   onCloseSharedChat?: () => void;
   onPathChange: (nextPath: string[]) => void;
+  onGoHub: () => void;
   onRetry: () => void;
   onContinueBranch: () => void;
 }
 
 export default function Feed({
   fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
-  onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onRetry, onContinueBranch,
+  onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onContinueBranch,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [copiedMenu, setCopiedMenu] = useState(false);
+  const { isCopied, triggerShare } = useShareCopy();
   const [bookmarkedSet, setBookmarkedSet] = useState<Set<string>>(new Set());
   const [bookmarkingKey, setBookmarkingKey] = useState<string | null>(null);
 
@@ -124,7 +125,8 @@ export default function Feed({
         }}
         onGoHome={() => {
           setUnreadCount(0);
-          updatePath([]);
+          setSearchQuery('');
+          onGoHub();
         }}
       />
     );
@@ -142,7 +144,7 @@ export default function Feed({
           </div>
         </div>
       ) : path.length === 0 ? (
-        <div className="breadcrumbs">Главное меню</div>
+        <div className="breadcrumbs">Меню категории</div>
       ) : (
         <div className="breadcrumbs breadcrumbs-pills">
           <div className="crumb-pills-list">
@@ -154,7 +156,7 @@ export default function Feed({
       {path.length > 0 && (
         <div className="nav-actions">
           <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В главное меню</button>
+          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
         </div>
       )}
 
@@ -178,10 +180,10 @@ export default function Feed({
             <button
               type="button"
               className="btn-ghost share-branch-btn"
-              onClick={() => shareLink(buildMenuShareUrl(path), path.join(' + '), () => { setCopiedMenu(true); setTimeout(() => setCopiedMenu(false), 2000); })}
+              onClick={() => triggerShare(buildMenuShareUrl(path), path.join(' + '))}
               title="Поделиться"
             >
-              {copiedMenu ? '✓' : '↗'}
+              {isCopied() ? '✓' : '↗'}
             </button>
             <button
               type="button"
