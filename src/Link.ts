@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { getComboKey } from './Tree';
 
 const SEP = '|||';
@@ -30,6 +31,15 @@ export function buildChatShareUrl(path: string[]): string {
 export function buildProfileShareUrl(author: string): string {
   const base = window.location.origin + window.location.pathname;
   return `${base}#u=${encodeURIComponent(author)}`;
+}
+
+export function buildAlbumShareUrl(author: string, mode: 'grid' | 'carousel', idx = 0): string {
+  const base = window.location.origin + window.location.pathname;
+  const params = new URLSearchParams();
+  params.set('u', author);
+  params.set('album', mode);
+  if (mode === 'carousel' && idx > 0) params.set('idx', String(idx));
+  return `${base}#${params.toString()}`;
 }
 
 export function parseRouteFromLocation(): AppRouteState {
@@ -138,4 +148,31 @@ export async function shareLink(url: string, title: string, onCopied?: () => voi
   } catch {
     prompt('Скопируйте ссылку:', url);
   }
+}
+
+export function useShareCopy() {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const triggerShare = useCallback((url: string, title: string, id = 'default') => {
+    shareLink(url, title, () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      setCopiedId(id);
+      timerRef.current = window.setTimeout(() => {
+        setCopiedId((prev) => (prev === id ? null : prev));
+      }, 2000);
+    });
+  }, []);
+
+  return {
+    copiedId,
+    isCopied: (id = 'default') => copiedId === id,
+    triggerShare,
+  };
 }
