@@ -1,5 +1,3 @@
-@import './Themes.css';
-
 /* Личная страница (без рамки, крупный аватар) */
 .profile-banner {
   position: relative;
@@ -57,9 +55,8 @@
   flex-shrink: 0;
 }
 
-/* Кружочки тем по дуге вокруг аватарки */
+/* Кружочки выбора темы по дуге вокруг аватарки */
 .profile-theme-dot {
-  --dot-scale: 1;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -72,36 +69,37 @@
   border: 1.5px solid rgba(255, 255, 255, 0.48);
   cursor: pointer;
   z-index: 4;
+  --dot-scale: 1;
   transform: rotate(var(--dot-angle)) translate(104px) rotate(calc(-1 * var(--dot-angle))) scale(var(--dot-scale));
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   box-sizing: border-box;
 }
 
 .profile-theme-dot.active {
-  --dot-scale: 1.22;
   border: 2.5px solid #ffffff;
+  --dot-scale: 1.22;
 }
 
 .profile-big-avatar {
   width: 172px;
   height: 172px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00e676, #00a859);
+  background: var(--t-grad);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 32px rgba(0, 230, 118, 0.55);
-  border: 2px solid rgba(105, 240, 174, 0.65);
+  box-shadow: 0 0 32px var(--t-glow);
+  border: 2px solid var(--t-border-hi);
   flex-shrink: 0;
   overflow: hidden;
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .profile-big-avatar.is-placeholder {
-  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
-  border: 1.5px solid rgba(105, 240, 174, 0.35);
+  background: var(--t-deep);
+  border: 1.5px solid var(--t-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.45);
-  color: #69f0ae;
+  color: var(--t-accent);
 }
 
 .avatar-placeholder-svg {
@@ -150,14 +148,14 @@
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00e676, #00a859);
-  border: 3px solid #042116;
+  background: var(--t-grad);
+  border: 3px solid var(--t-solid);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  box-shadow: 0 4px 16px rgba(0, 230, 118, 0.72);
+  box-shadow: 0 4px 16px var(--t-glow);
   cursor: pointer;
   z-index: 3;
   transition: transform 0.15s;
@@ -187,18 +185,18 @@
   border-radius: 50%;
   padding: 0;
   overflow: hidden;
-  background: #042116;
-  border: 3px solid #042116;
-  box-shadow: 0 0 0 1.5px rgba(105, 240, 174, 0.6), 0 8px 20px rgba(0, 0, 0, 0.65);
+  background: var(--t-solid);
+  border: 3px solid var(--t-solid);
+  box-shadow: 0 0 0 1.5px var(--t-border-hi), 0 8px 20px rgba(0, 0, 0, 0.65);
   cursor: pointer;
   z-index: 2;
   transition: transform 0.15s;
 }
 
 .profile-secondary-circle.is-placeholder {
-  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
-  box-shadow: 0 0 0 1.5px rgba(105, 240, 174, 0.3), 0 8px 20px rgba(0, 0, 0, 0.65);
-  color: #69f0ae;
+  background: var(--t-deep);
+  box-shadow: 0 0 0 1.5px var(--t-border), 0 8px 20px rgba(0, 0, 0, 0.65);
+  color: var(--t-accent);
 }
 
 .profile-secondary-circle:active {
@@ -221,8 +219,8 @@
   height: 38px;
   padding: 0 8px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #00e676, #00a859);
-  border: 3px solid #042116;
+  background: var(--t-grad);
+  border: 3px solid var(--t-solid);
   color: #fff;
   font-size: 14px;
   font-weight: 800;
@@ -230,7 +228,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  box-shadow: 0 4px 16px rgba(0, 230, 118, 0.72);
+  box-shadow: 0 4px 16px var(--t-glow);
   cursor: pointer;
   z-index: 3;
   transition: transform 0.15s;
@@ -293,12 +291,12 @@
 
 .profile-menu-divider {
   height: 1px;
-  background: rgba(0, 230, 118, 0.25);
+  background: var(--t-border);
   margin: 4px 0;
 }
 
 .profile-menu-danger {
-  color: #fda4af;
-  background: rgba(225, 29, 72, 0.15);
-  border-color: rgba(225, 29, 72, 0.35);
+  color: var(--t-danger-text);
+  background: var(--t-danger-bg);
+  border-color: var(--t-danger-border);
 }

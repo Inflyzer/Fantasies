@@ -27,23 +27,21 @@ export default function App() {
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
   };
 
-  const themeClass = `ptheme-${profileTheme}`;
-
   if (!s.authReady) {
     return (
-      <div className={`page ${themeClass}`}>
+      <div className="page ptheme-malachite">
         <p className="empty-text">Загрузка...</p>
       </div>
     );
   }
 
   if (!s.user) {
-    return <Auth themeClass={themeClass} />;
+    return <Auth themeClass="ptheme-malachite" />;
   }
 
   if (s.view === 'hub') {
     return (
-      <div className={`page page-app ${themeClass}`}>
+      <div className="page page-app ptheme-malachite">
         <Hub
           myAvatarUrl={s.myAvatarUrl}
           totalUnread={s.totalUnread}
@@ -54,8 +52,10 @@ export default function App() {
     );
   }
 
+  const scopeThemeClass = s.view !== 'feed' ? `ptheme-${profileTheme}` : 'ptheme-fantasies';
+
   return (
-    <div className={`page page-app ${themeClass}`}>
+    <div className={`page page-app ${scopeThemeClass}`}>
       {s.view !== 'profile' && (
         <AppHeader
           displayName={s.displayName}
