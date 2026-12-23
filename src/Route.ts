@@ -37,7 +37,6 @@ export function useRouteSync({
   applyPopRoute,
 }: SyncParams) {
   const isPopNavRef = useRef(false);
-  const skipNextUrlSyncRef = useRef(false);
   const bootDoneRef = useRef(false);
 
   const isHubRef = useRef(isHub);
@@ -75,13 +74,10 @@ export function useRouteSync({
   }, [initialRoute]);
 
   useEffect(() => {
+    if (closingFlight) return;
+
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
-      return;
-    }
-
-    if (skipNextUrlSyncRef.current) {
-      skipNextUrlSyncRef.current = false;
       return;
     }
 
@@ -110,7 +106,17 @@ export function useRouteSync({
         window.history.pushState({ __inApp: true }, '', nextUrl);
       }
     }
-  }, [view, path, sharedChatKey, activeProfileAuthor, albumMode, albumIndex, albumFromGrid, pendingReplaceRef]);
+  }, [
+    view,
+    path,
+    sharedChatKey,
+    activeProfileAuthor,
+    albumMode,
+    albumIndex,
+    albumFromGrid,
+    closingFlight,
+    pendingReplaceRef,
+  ]);
 
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
@@ -147,12 +153,11 @@ export function useRouteSync({
         if (!cur.albumFromGrid && !next.albumMode) {
           const toRect = measureHeroCircle(cur.albumIndex);
           if (fromRect && toRect && url) {
-            skipNextUrlSyncRef.current = true;
             setClosingFlight({ url, from: fromRect, to: toRect });
 
             window.setTimeout(() => {
-              setClosingFlight(null);
               isPopNavRef.current = true;
+              setClosingFlight(null);
               applyPopRoute(next);
             }, 240);
             return;
