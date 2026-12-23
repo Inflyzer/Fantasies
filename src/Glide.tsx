@@ -5,9 +5,9 @@ import {
   findPhotoElement,
   getActiveFlight,
   getElementFlightRect,
-  hideFlightElements,
-  restoreAllFlightElements,
+  subscribeFlightStart,
   subscribeLanding,
+  type PhotoFlight,
 } from './Flight';
 
 export default function Glide() {
@@ -16,11 +16,16 @@ export default function Glide() {
   useEffect(() => {
     let timerId = 0;
     let rafId = 0;
+    let hiddenTarget: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
       window.cancelAnimationFrame(rafId);
-      restoreAllFlightElements();
+
+      if (hiddenTarget) {
+        hiddenTarget.style.visibility = '';
+        hiddenTarget = null;
+      }
 
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
@@ -40,7 +45,10 @@ export default function Glide() {
       window.clearTimeout(timerId);
       window.cancelAnimationFrame(rafId);
 
-      hideFlightElements(photoId, flight.fromEl);
+      if (hiddenTarget && hiddenTarget !== targetEl) {
+        hiddenTarget.style.visibility = '';
+      }
+      hiddenTarget = targetEl;
       targetEl.style.visibility = 'hidden';
 
       ghost.innerHTML = `<img src="${flight.url}" alt="" />`;
@@ -84,30 +92,43 @@ export default function Glide() {
       timerId = window.setTimeout(finish, 265);
     };
 
-    const unsub = subscribeLanding(launchToTarget);
+    const startPolling = (flight: PhotoFlight) => {
+      window.cancelAnimationFrame(rafId);
+      let checks = 0;
 
-    let checks = 0;
-    const pollTarget = () => {
-      const existing = getActiveFlight();
-      if (!existing) return;
-      const target = findPhotoElement(existing.photoId, existing.fromEl);
-      if (target) {
-        launchToTarget(existing.photoId, target);
-        return;
-      }
-      checks += 1;
-      if (checks < 10) {
-        rafId = window.requestAnimationFrame(pollTarget);
-      } else {
-        clearActiveFlight();
-        finish();
-      }
+      const poll = () => {
+        const cur = getActiveFlight();
+        if (!cur || cur.photoId !== flight.photoId) return;
+
+        const target = findPhotoElement(cur.photoId, cur.fromEl);
+        if (target) {
+          launchToTarget(cur.photoId, target);
+          return;
+        }
+
+        checks += 1;
+        if (checks < 12) {
+          rafId = window.requestAnimationFrame(poll);
+        } else {
+          clearActiveFlight();
+          finish();
+        }
+      };
+
+      poll();
     };
 
-    pollTarget();
+    const unsubStart = subscribeFlightStart(startPolling);
+    const unsubLand = subscribeLanding(launchToTarget);
+
+    const existing = getActiveFlight();
+    if (existing) {
+      startPolling(existing);
+    }
 
     return () => {
-      unsub();
+      unsubStart();
+      unsubLand();
       finish();
     };
   }, []);
