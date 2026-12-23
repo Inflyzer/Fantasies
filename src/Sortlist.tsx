@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { IconTrash } from './Icons';
 
@@ -22,14 +22,14 @@ export default function Sortlist({
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolledOnceRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (scrolledOnceRef.current || !focusPhotoId || !scrollRef.current) return;
     const target = scrollRef.current.querySelector(
       `[data-sort-photo-id="${focusPhotoId}"]`
     ) as HTMLElement | null;
     if (target) {
       scrolledOnceRef.current = true;
-      target.scrollIntoView({ block: 'center' });
+      target.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
     }
   }, [focusPhotoId, draftPhotos.length]);
 
