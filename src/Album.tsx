@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import { useAlbumFlow } from './Flow';
@@ -34,7 +34,7 @@ export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
-  const [dimmedMode, setDimmedMode] = useState(false);
+  const innerRef = useRef<HTMLDivElement>(null);
 
   const captureExitSortFlight = () => {
     const cur = props.photos[props.currentIndex] || null;
@@ -68,13 +68,26 @@ export default function Album(props: Props) {
     if (sort.sortMode === 'edit') setDragEnabled(true);
   }, [sort.sortMode]);
 
-  const triggerDimPulse = () => {
-    setDimmedMode(true);
-    window.setTimeout(() => setDimmedMode(false), 380);
-  };
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    void el.offsetWidth;
+    el.style.transition = 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.opacity = '1';
+
+    const t = window.setTimeout(() => {
+      if (innerRef.current) {
+        innerRef.current.style.transition = '';
+        innerRef.current.style.opacity = '';
+      }
+    }, 390);
+    return () => window.clearTimeout(t);
+  }, [props.viewMode, sort.sortMode]);
 
   const handleStartEdit = () => {
-    triggerDimPulse();
     if (props.viewMode === 'carousel') {
       const cur = props.photos[props.currentIndex] || null;
       if (cur) savePhotoFlight(cur.id, cur.url);
@@ -90,7 +103,6 @@ export default function Album(props: Props) {
   };
 
   const handleToggleSortView = () => {
-    triggerDimPulse();
     if (sort.sortMode === 'list') {
       sort.switchSortView('edit');
     } else {
@@ -112,11 +124,8 @@ export default function Album(props: Props) {
   const isCarouselActive = !sort.reordering && props.viewMode === 'carousel' && Boolean(activePhoto);
 
   return (
-    <div
-      className={`album-overlay ${dimmedMode ? 'is-flight-dimmed' : ''}`}
-      onClick={handleBackgroundClick}
-    >
-      <div className="album-inner">
+    <div className="album-overlay" onClick={handleBackgroundClick}>
+      <div ref={innerRef} className="album-inner">
         <Top
           isOwner={props.isOwner}
           loading={props.loading}
@@ -128,15 +137,9 @@ export default function Album(props: Props) {
           reordering={sort.reordering}
           savingOrder={props.savingOrder || flow.deletingAll}
           onStartEdit={handleStartEdit}
-          onCancelEdit={() => {
-            triggerDimPulse();
-            sort.closeReordering();
-          }}
+          onCancelEdit={sort.closeReordering}
           onToggleSortView={handleToggleSortView}
-          onBack={() => {
-            triggerDimPulse();
-            window.history.back();
-          }}
+          onBack={() => window.history.back()}
         />
 
         {props.loading ? (
@@ -178,10 +181,7 @@ export default function Album(props: Props) {
             draftPhotos={sort.draftPhotos}
             deletingId={props.deletingId}
             settingAvatar={props.settingAvatar}
-            onSelectPhoto={(idx) => {
-              triggerDimPulse();
-              flow.openFromTile(idx);
-            }}
+            onSelectPhoto={(idx) => flow.openFromTile(idx)}
             onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
             onDelete={(photo) => props.onDelete(photo, false)}
@@ -213,10 +213,7 @@ export default function Album(props: Props) {
           onNext={flow.goNext}
           onGoFirst={flow.goFirst}
           onMakeFirst={flow.makeFirst}
-          onShowGrid={() => {
-            triggerDimPulse();
-            flow.closeToGrid();
-          }}
+          onShowGrid={flow.closeToGrid}
           onToggleDrag={() => setDragEnabled((v) => !v)}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
