@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
+import React from 'react';
+import { buildProfileShareUrl, useShareCopy, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
 import Stage, { type ProfileThemeId } from './Stage';
@@ -54,14 +54,10 @@ export default function Profile({
     savePhotosOrder,
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
-  const [copied, setCopied] = useState(false);
+  const { isCopied, triggerShare } = useShareCopy();
 
   const handleShare = () => {
-    const url = buildProfileShareUrl(profileAuthor);
-    shareLink(url, `Страница пользователя ${profileAuthor}`, () => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    triggerShare(buildProfileShareUrl(profileAuthor), `Страница пользователя ${profileAuthor}`);
   };
 
   return (
@@ -69,11 +65,11 @@ export default function Profile({
       <div className="profile-banner">
         <button
           type="button"
-          className={`btn-ghost profile-top-share ${copied ? 'copied' : ''}`}
+          className={`btn-ghost profile-top-share ${isCopied() ? 'copied' : ''}`}
           onClick={handleShare}
           aria-label="Поделиться страницей"
         >
-          {copied ? (
+          {isCopied() ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>

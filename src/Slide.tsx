@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { shareLink } from './Link';
+import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import {
   IconAvatar,
@@ -54,7 +54,7 @@ export default function Slide({
   onSetAvatar,
   onDelete,
 }: Props) {
-  const [copiedSingle, setCopiedSingle] = useState(false);
+  const { isCopied, triggerShare } = useShareCopy();
   const [downloadingSingle, setDownloadingSingle] = useState(false);
 
   const handleDownloadSingle = async () => {
@@ -65,17 +65,10 @@ export default function Slide({
   };
 
   const handleShareSingle = () => {
-    const base = window.location.origin + window.location.pathname;
-    const params = new URLSearchParams();
-    params.set('u', profileAuthor);
-    params.set('album', 'carousel');
-    if (currentIndex > 0) params.set('idx', String(currentIndex));
-    const url = `${base}#${params.toString()}`;
-
-    shareLink(url, `Фото пользователя ${profileAuthor}`, () => {
-      setCopiedSingle(true);
-      setTimeout(() => setCopiedSingle(false), 2000);
-    });
+    triggerShare(
+      buildAlbumShareUrl(profileAuthor, 'carousel', currentIndex),
+      `Фото пользователя ${profileAuthor}`
+    );
   };
 
   return (
@@ -155,11 +148,11 @@ export default function Slide({
           )}
           <button
             type="button"
-            className={`btn-ghost album-bar-btn ${copiedSingle ? 'album-copied-active' : ''}`}
+            className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
             onClick={handleShareSingle}
             aria-label="Поделиться фото"
           >
-            {copiedSingle ? <IconCheck /> : <IconShare />}
+            {isCopied() ? <IconCheck /> : <IconShare />}
           </button>
         </div>
       </div>

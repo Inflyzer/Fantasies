@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { shareLink } from './Link';
+import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
 import Tile from './Tile';
@@ -42,7 +42,7 @@ export default function Grid({
   onRecordStep,
   onDraftChange,
 }: Props) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { isCopied, triggerShare } = useShareCopy();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const dragRecordedRef = useRef(false);
@@ -107,17 +107,11 @@ export default function Grid({
   };
 
   const handleShare = (photo: UserPhoto, idx: number) => {
-    const base = window.location.origin + window.location.pathname;
-    const params = new URLSearchParams();
-    params.set('u', profileAuthor);
-    params.set('album', 'carousel');
-    if (idx > 0) params.set('idx', String(idx));
-    const url = `${base}#${params.toString()}`;
-
-    shareLink(url, `Фото пользователя ${profileAuthor}`, () => {
-      setCopiedId(photo.id);
-      setTimeout(() => setCopiedId((prev) => (prev === photo.id ? null : prev)), 2000);
-    });
+    triggerShare(
+      buildAlbumShareUrl(profileAuthor, 'carousel', idx),
+      `Фото пользователя ${profileAuthor}`,
+      photo.id
+    );
   };
 
   const displayedPhotos = editMode ? draftPhotos : photos;
@@ -136,7 +130,7 @@ export default function Grid({
             index={idx}
             isOwner={isOwner}
             isAvatar={avatarUrl === photo.url}
-            isCopied={copiedId === photo.id}
+            isCopied={isCopied(photo.id)}
             isDownloading={downloadingId === photo.id}
             isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
             settingAvatar={settingAvatar}

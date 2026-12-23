@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { shareLink } from './Link';
+import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotosZip } from './Zip';
 import Slide from './Slide';
 import {
@@ -68,7 +68,7 @@ export async function downloadPhotoFile(url: string) {
 
 export default function AlbumBar(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [copiedAlbum, setCopiedAlbum] = useState(false);
+  const { isCopied, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,16 +78,10 @@ export default function AlbumBar(props: Props) {
   };
 
   const handleShareAlbum = () => {
-    const base = window.location.origin + window.location.pathname;
-    const params = new URLSearchParams();
-    params.set('u', props.profileAuthor);
-    params.set('album', 'grid');
-    const url = `${base}#${params.toString()}`;
-
-    shareLink(url, `Альбом пользователя ${props.profileAuthor}`, () => {
-      setCopiedAlbum(true);
-      setTimeout(() => setCopiedAlbum(false), 2000);
-    });
+    triggerShare(
+      buildAlbumShareUrl(props.profileAuthor, 'grid'),
+      `Альбом пользователя ${props.profileAuthor}`
+    );
   };
 
   const handleDownloadZip = async () => {
@@ -212,12 +206,12 @@ export default function AlbumBar(props: Props) {
             )}
             <button
               type="button"
-              className={`btn-ghost album-bar-btn ${copiedAlbum ? 'album-copied-active' : ''}`}
+              className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
               disabled={props.deletingAll}
               onClick={handleShareAlbum}
               aria-label="Поделиться альбомом"
             >
-              {copiedAlbum ? <IconCheck /> : <IconShare />}
+              {isCopied() ? <IconCheck /> : <IconShare />}
             </button>
           </div>
         )}
