@@ -3,7 +3,7 @@ import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
-import { type OriginRect } from './Deck';
+import { type OriginRect } from './Flow';
 import Tile from './Tile';
 
 interface Props {
