@@ -182,3 +182,7 @@
 .album-slide-pane.slot-next {
   transform: translate3d(calc(100% + 16px), 0, 0);
 }
+
+.flight-target-hidden {
+  opacity: 0 !important;
+}
