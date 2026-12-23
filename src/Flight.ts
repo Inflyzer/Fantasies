@@ -14,11 +14,9 @@ export interface PhotoFlight {
 }
 
 type StartListener = (flight: PhotoFlight) => void;
-type LandListener = (photoId: string, toEl: HTMLElement) => void;
 
 let activeFlight: PhotoFlight | null = null;
-const startListeners = new Set<StartListener>();
-const landListeners = new Set<LandListener>();
+const listeners = new Set<StartListener>();
 
 export function computeContainedRect(
   containerRect: DOMRect,
@@ -73,7 +71,7 @@ export function getElementFlightRect(el: HTMLElement): HeroRect {
   };
 }
 
-export function isElementVisibleLayer(el: HTMLElement): boolean {
+export function isElementInActiveLayer(el: HTMLElement): boolean {
   const albumOverlay = document.querySelector('.album-overlay');
   if (albumOverlay) {
     return albumOverlay.contains(el);
@@ -90,7 +88,7 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   for (let i = all.length - 1; i >= 0; i--) {
     const el = all[i];
     if (el === skipEl) continue;
-    if (!isElementVisibleLayer(el)) continue;
+    if (!isElementInActiveLayer(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
       return el;
@@ -115,7 +113,7 @@ export function savePhotoFlight(
     fromEl: el,
   };
 
-  startListeners.forEach((fn) => fn(activeFlight!));
+  listeners.forEach((fn) => fn(activeFlight!));
 }
 
 export function getActiveFlight(): PhotoFlight | null {
@@ -126,24 +124,9 @@ export function clearActiveFlight() {
   activeFlight = null;
 }
 
-export function notifyFlightTargetMounted(photoId: string, el: HTMLElement) {
-  if (!activeFlight || activeFlight.photoId !== photoId) return;
-  if (el === activeFlight.fromEl) return;
-  if (!isElementVisibleLayer(el)) return;
-
-  landListeners.forEach((fn) => fn(photoId, el));
-}
-
 export function subscribeFlightStart(fn: StartListener) {
-  startListeners.add(fn);
+  listeners.add(fn);
   return () => {
-    startListeners.delete(fn);
-  };
-}
-
-export function subscribeLanding(fn: LandListener) {
-  landListeners.add(fn);
-  return () => {
-    landListeners.delete(fn);
+    listeners.delete(fn);
   };
 }
