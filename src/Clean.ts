@@ -1,100 +1,91 @@
 import { supabase } from './Db';
-import { type Fantasy } from './Edit';
-import { norm, getComboKey } from './Tree';
-import { deleteChatFiles } from './Send';
+import { Chain, unpackFloors, getComboKey } from './Tree';
 
-export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
-  const valid = new Set<string>(['__GLOBAL__']);
+export function collectValidComboKeys(chains: Chain[]): Set<string> {
+  const valid = new Set<string>();
+  valid.add('__GLOBAL__');
 
-    for (const f of fantasies) {
-        const floors = f.steps;
-            if (floors.length === 0) continue;
+  for (const chain of chains) {
+    const floors = unpackFloors(chain.floors || []);
+    const n = floors.length;
+    if (n === 0) continue;
 
-                let prefixes: string[][] = [[]];
+    function backtrack(floorIdx: number, currentPath: string[]) {
+      if (floorIdx >= n) return;
+      const floorWords = floors[floorIdx];
+      const m = floorWords.length;
 
-                    for (let fIdx = 0; fIdx < floors.length; fIdx++) {
-                          const words = floors[fIdx].map(norm).filter(Boolean);
-                                const subsets: string[][] = [[]];
+      function pickSubsets(start: number, chosen: string[]) {
+        if (chosen.length > 0) {
+          const nextPath = [...currentPath, ...chosen];
+          valid.add(getComboKey(nextPath));
+          if (chosen.length === m) {
+            backtrack(floorIdx + 1, nextPath);
+          }
+        }
+        for (let i = start; i < m; i++) {
+          pickSubsets(i + 1, [...chosen, floorWords[i]]);
+        }
+      }
 
-                                      for (const w of words) {
-                                              const len = subsets.length;
-                                                      for (let i = 0; i < len; i++) {
-                                                                subsets.push([...subsets[i], w]);
-                                                                        }
-                                                                              }
+      pickSubsets(0, []);
+    }
 
-                                                                                    const nextFullPrefixes: string[][] = [];
+    backtrack(0, []);
+  }
 
-                                                                                          for (const pref of prefixes) {
-                                                                                                  for (const sub of subsets) {
-                                                                                                            if (sub.length > 0) {
-                                                                                                                        valid.add(getComboKey([...pref, ...sub]));
-                                                                                                                                  }
-                                                                                                                                            if (sub.length === words.length) {
-                                                                                                                                                        nextFullPrefixes.push([...pref, ...sub]);
-                                                                                                                                                                  }
-                                                                                                                                                                          }
-                                                                                                                                                                                }
+  return valid;
+}
 
-                                                                                                                                                                                      prefixes = nextFullPrefixes;
-                                                                                                                                                                                          }
-                                                                                                                                                                                            }
+export async function cleanupOrphanChats(chains: Chain[]) {
+  try {
+    const validKeys = collectValidComboKeys(chains);
 
-                                                                                                                                                                                              return valid;
-                                                                                                                                                                                              }
+    const [{ data: msgs }, { data: subs }, { data: likes }] = await Promise.all([
+      supabase.from('branch_messages').select('combo_key, file_url'),
+      supabase.from('chat_subs').select('combo_key'),
+      supabase.from('branch_likes').select('combo_key')
+    ]);
 
-                                                                                                                                                                                              export async function cleanupOrphanChats(fantasies: Fantasy[]) {
-                                                                                                                                                                                                const validKeys = collectValidComboKeys(fantasies);
+    const activeSubKeys = new Set<string>();
+    (subs || []).forEach((s: any) => activeSubKeys.add(s.combo_key));
 
-                                                                                                                                                                                                  const [msgRes, subRes, likeRes] = await Promise.all([
-                                                                                                                                                                                                      supabase.from('branch_messages').select('combo_key, file_url, attachments'),
-                                                                                                                                                                                                          supabase.from('chat_subs').select('combo_key'),
-                                                                                                                                                                                                              supabase.from('branch_likes').select('combo_key'),
-                                                                                                                                                                                                                ]);
+    const orphanKeys = new Set<string>();
+    const filesToDelete: string[] = [];
 
-                                                                                                                                                                                                                  const orphanKeys = new Set<string>();
-                                                                                                                                                                                                                    const orphanFilePaths = new Set<string>();
-                                                                                                                                                                                                                      const marker = '/chat-files/';
+    (msgs || []).forEach((m: any) => {
+      if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
+        orphanKeys.add(m.combo_key);
+        if (m.file_url) {
+          const marker = '/chat-files/';
+          const idx = m.file_url.indexOf(marker);
+          if (idx !== -1) {
+            const path = decodeURIComponent(m.file_url.slice(idx + marker.length).split('?')[0]);
+            if (path) filesToDelete.push(path);
+          }
+        }
+      }
+    });
 
-                                                                                                                                                                                                                        for (const row of msgRes.data || []) {
-                                                                                                                                                                                                                            const k = String(row.combo_key);
-                                                                                                                                                                                                                                if (!validKeys.has(k)) {
-                                                                                                                                                                                                                                      orphanKeys.add(k);
-                                                                                                                                                                                                                                            const urls: string[] = [];
-                                                                                                                                                                                                                                                  if (Array.isArray(row.attachments)) {
-                                                                                                                                                                                                                                                          for (const a of row.attachments) if (a?.url) urls.push(a.url);
-                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                      if (row.file_url) urls.push(row.file_url);
-                                                                                                                                                                                                                                                                            for (const url of urls) {
-                                                                                                                                                                                                                                                                                    const idx = url.indexOf(marker);
-                                                                                                                                                                                                                                                                                            if (idx !== -1) {
-                                                                                                                                                                                                                                                                                                      const raw = url.slice(idx + marker.length).split('?')[0];
-                                                                                                                                                                                                                                                                                                                if (raw) orphanFilePaths.add(decodeURIComponent(raw));
-                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                              }
-                                                                                                                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                                                                                                                    }
+    (likes || []).forEach((l: any) => {
+      if (!validKeys.has(l.combo_key) && !activeSubKeys.has(l.combo_key)) {
+        orphanKeys.add(l.combo_key);
+      }
+    });
 
-                                                                                                                                                                                                                                                                                                                                      for (const row of subRes.data || []) {
-                                                                                                                                                                                                                                                                                                                                          const k = String(row.combo_key);
-                                                                                                                                                                                                                                                                                                                                              if (!validKeys.has(k)) orphanKeys.add(k);
-                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                  for (const row of likeRes.data || []) {
-                                                                                                                                                                                                                                                                                                                                                      const k = String(row.combo_key);
-                                                                                                                                                                                                                                                                                                                                                          if (!validKeys.has(k)) orphanKeys.add(k);
-                                                                                                                                                                                                                                                                                                                                                            }
+    if (orphanKeys.size === 0) return;
 
-                                                                                                                                                                                                                                                                                                                                                              const toDelete = Array.from(orphanKeys);
-                                                                                                                                                                                                                                                                                                                                                                if (toDelete.length === 0) return;
+    const keysArr = Array.from(orphanKeys);
 
-                                                                                                                                                                                                                                                                                                                                                                  if (orphanFilePaths.size > 0) {
-                                                                                                                                                                                                                                                                                                                                                                      await deleteChatFiles(Array.from(orphanFilePaths));
-                                                                                                                                                                                                                                                                                                                                                                        }
+    if (filesToDelete.length > 0) {
+      await supabase.storage.from('chat-files').remove(filesToDelete);
+    }
 
-                                                                                                                                                                                                                                                                                                                                                                          await Promise.all([
-                                                                                                                                                                                                                                                                                                                                                                              supabase.from('branch_messages').delete().in('combo_key', toDelete),
-                                                                                                                                                                                                                                                                                                                                                                                  supabase.from('chat_subs').delete().in('combo_key', toDelete),
-                                                                                                                                                                                                                                                                                                                                                                                      supabase.from('branch_likes').delete().in('combo_key', toDelete),
-                                                                                                                                                                                                                                                                                                                                                                                        ]);
-                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                        
+    await Promise.all([
+      supabase.from('branch_messages').delete().in('combo_key', keysArr),
+      supabase.from('branch_likes').delete().in('combo_key', keysArr)
+    ]);
+  } catch (e) {
+    console.warn('cleanupOrphanChats error:', e);
+  }
+}
