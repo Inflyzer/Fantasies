@@ -99,8 +99,6 @@ export default function Album(props: Props) {
           loading={props.loading}
           currentIndex={props.currentIndex}
           displayedCount={displayedCount}
-          activePhoto={activePhoto}
-          isActiveAvatar={isActiveAvatar}
           sortMode={sort.sortMode}
           reordering={sort.reordering}
           dragEnabled={dragEnabled}
@@ -123,11 +121,6 @@ export default function Album(props: Props) {
           onDelete={(photo) => props.onDelete(photo, false)}
           onRecordStep={sort.recordStep}
           onDraftChange={(next, skipHistory) => sort.updateDraftPhotos(next, skipHistory)}
-          onPrev={flow.goPrev}
-          onNext={flow.goNext}
-          onGoFirst={flow.goFirst}
-          onMakeFirst={flow.makeFirst}
-          onShowGrid={flow.closeToGrid}
           onToggleDrag={() => setDragEnabled((v) => !v)}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
@@ -143,15 +136,11 @@ export default function Album(props: Props) {
           profileAuthor={props.profileAuthor}
           photos={props.photos}
           currentIndex={props.currentIndex}
-          cameFromGrid={props.cameFromGrid}
           displayedCount={displayedCount}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
           sortMode={sort.sortMode}
           reordering={sort.reordering}
-          dragEnabled={dragEnabled}
-          hasOrderChanged={sort.hasOrderChanged}
-          canUndo={sort.canUndo}
           uploadingPct={props.uploadingPct}
           deletingId={props.deletingId}
           deletingAll={flow.deletingAll}
@@ -166,14 +155,9 @@ export default function Album(props: Props) {
           onGoFirst={flow.goFirst}
           onMakeFirst={flow.makeFirst}
           onShowGrid={flow.closeToGrid}
-          onToggleDrag={() => setDragEnabled((v) => !v)}
-          onUndoReorder={sort.undoReordering}
-          onResetReorder={sort.resetReordering}
-          onConfirmReorder={sort.confirmReordering}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
           onUploadFiles={handleUpload}
           onDelete={props.onDelete}
-          onDeleteAll={flow.deleteAll}
         />
       )}
     </div>

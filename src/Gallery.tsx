@@ -1,10 +1,21 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
+import { buildAlbumShareUrl, useShareCopy } from './Link';
+import { downloadPhotosZip } from './Zip';
 import Top from './Top';
 import Grid from './Grid';
 import Sortlist from './Sortlist';
-import AlbumBar from './AlbumBar';
+import {
+  IconCheck,
+  IconDownload,
+  IconPlus,
+  IconReset,
+  IconShare,
+  IconSort,
+  IconTrash,
+  IconUndo,
+} from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -14,8 +25,6 @@ interface Props {
   loading: boolean;
   currentIndex: number;
   displayedCount: number;
-  activePhoto: UserPhoto | null;
-  isActiveAvatar: boolean;
   sortMode: SortMode;
   reordering: boolean;
   dragEnabled: boolean;
@@ -38,11 +47,6 @@ interface Props {
   onDelete: (photo: UserPhoto) => void;
   onRecordStep: () => void;
   onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onGoFirst: () => void;
-  onMakeFirst: () => void;
-  onShowGrid: () => void;
   onToggleDrag: () => void;
   onUndoReorder: () => void;
   onResetReorder: () => void;
@@ -52,8 +56,56 @@ interface Props {
 }
 
 export default function Gallery(props: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isCopied, triggerShare } = useShareCopy();
+  const [zipPct, setZipPct] = useState<number | null>(null);
+
+  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    props.onUploadFiles(raw);
+  };
+
+  const handleDownloadZip = async () => {
+    if (zipPct !== null || props.photos.length === 0) return;
+    if (!confirm(`Скачать все фото (${props.photos.length} шт.) в архив?`)) return;
+
+    setZipPct(0);
+    await downloadPhotosZip(
+      props.photos.map((p) => p.url),
+      `${props.profileAuthor}_photos.zip`,
+      (pct) => setZipPct(pct)
+    );
+    setZipPct(null);
+  };
+
+  const addBtn = props.isOwner && (
+    <button
+      type="button"
+      className="btn-pink album-bar-btn"
+      disabled={props.uploadingPct !== null || props.deletingAll || props.savingOrder}
+      onClick={() => fileInputRef.current?.click()}
+      aria-label="Добавить"
+    >
+      {props.uploadingPct !== null ? (
+        <span className="album-pct-label">{props.uploadingPct}%</span>
+      ) : (
+        <IconPlus />
+      )}
+    </button>
+  );
+
   return (
     <div className="album-inner">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={handleFilesPick}
+      />
+
       <Top
         isOwner={props.isOwner}
         loading={props.loading}
@@ -110,39 +162,101 @@ export default function Gallery(props: Props) {
         />
       )}
 
-      <AlbumBar
-        isOwner={props.isOwner}
-        profileAuthor={props.profileAuthor}
-        photos={props.photos}
-        reordering={props.reordering}
-        isListView={props.sortMode === 'list'}
-        dragEnabled={props.dragEnabled}
-        hasOrderChanged={props.hasOrderChanged}
-        canUndo={props.canUndo}
-        viewMode="grid"
-        currentIndex={props.currentIndex}
-        photosCount={props.displayedCount}
-        activePhoto={props.activePhoto}
-        isActiveAvatar={props.isActiveAvatar}
-        uploadingPct={props.uploadingPct}
-        deletingId={props.deletingId}
-        deletingAll={props.deletingAll}
-        savingOrder={props.savingOrder}
-        settingAvatar={props.settingAvatar}
-        onPrev={props.onPrev}
-        onNext={props.onNext}
-        onGoFirst={props.onGoFirst}
-        onMakeFirst={props.onMakeFirst}
-        onShowGrid={props.onShowGrid}
-        onToggleDrag={props.onToggleDrag}
-        onUndoReorder={props.onUndoReorder}
-        onResetReorder={props.onResetReorder}
-        onConfirmReorder={props.onConfirmReorder}
-        onSetAvatar={props.onSetAvatar}
-        onUploadFiles={props.onUploadFiles}
-        onDelete={props.onDelete}
-        onDeleteAll={props.onDeleteAll}
-      />
+      <div className="album-bottom-bar">
+        {props.reordering ? (
+          <div className="album-bar-row">
+            {props.sortMode !== 'list' && (
+              <button
+                type="button"
+                className={`btn-pink album-bar-btn album-drag-toggle ${
+                  props.dragEnabled ? 'is-pressed' : ''
+                }`}
+                disabled={props.savingOrder || props.displayedCount <= 1}
+                onClick={props.onToggleDrag}
+                aria-label="Перемещение фото"
+              >
+                <IconSort />
+              </button>
+            )}
+            {addBtn}
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.canUndo}
+              onClick={props.onUndoReorder}
+              aria-label="Шаг назад"
+            >
+              <IconUndo />
+            </button>
+            <button
+              type="button"
+              className="btn-ghost album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onResetReorder}
+              aria-label="Сброс"
+            >
+              <IconReset />
+            </button>
+            <button
+              type="button"
+              className="btn-pink album-bar-btn"
+              disabled={props.savingOrder || !props.hasOrderChanged}
+              onClick={props.onConfirmReorder}
+              aria-label="Сохранить"
+            >
+              <IconCheck />
+            </button>
+          </div>
+        ) : (
+          <div className="album-bar-row">
+            {props.displayedCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn"
+                disabled={zipPct !== null || props.deletingAll}
+                onClick={handleDownloadZip}
+                aria-label="Скачать архив"
+              >
+                {zipPct !== null ? (
+                  <span className="album-pct-label">{zipPct}%</span>
+                ) : (
+                  <IconDownload />
+                )}
+              </button>
+            )}
+            {addBtn}
+            {props.isOwner && props.displayedCount > 0 && (
+              <button
+                type="button"
+                className="btn-ghost album-bar-btn album-del-btn"
+                disabled={props.deletingAll || props.uploadingPct !== null || Boolean(props.deletingId)}
+                onClick={props.onDeleteAll}
+                aria-label="Удалить все фото"
+              >
+                {props.deletingAll ? (
+                  <span className="album-pct-label">...</span>
+                ) : (
+                  <IconTrash />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
+              disabled={props.deletingAll}
+              onClick={() =>
+                triggerShare(
+                  buildAlbumShareUrl(props.profileAuthor, 'grid'),
+                  `Альбом пользователя ${props.profileAuthor}`
+                )
+              }
+              aria-label="Поделиться альбомом"
+            >
+              {isCopied() ? <IconCheck /> : <IconShare />}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

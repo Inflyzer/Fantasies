@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { buildAlbumShareUrl, useShareCopy } from './Link';
-import { downloadPhotoFile } from './AlbumBar';
+import { downloadPhotoFile } from './Zip';
 import {
   IconAvatar,
   IconCheck,
@@ -62,13 +62,6 @@ export default function Slide({
     setDownloadingSingle(true);
     await downloadPhotoFile(activePhoto.url);
     setDownloadingSingle(false);
-  };
-
-  const handleShareSingle = () => {
-    triggerShare(
-      buildAlbumShareUrl(profileAuthor, 'carousel', currentIndex),
-      `Фото пользователя ${profileAuthor}`
-    );
   };
 
   return (
@@ -149,7 +142,12 @@ export default function Slide({
           <button
             type="button"
             className={`btn-ghost album-bar-btn ${isCopied() ? 'album-copied-active' : ''}`}
-            onClick={handleShareSingle}
+            onClick={() =>
+              triggerShare(
+                buildAlbumShareUrl(profileAuthor, 'carousel', currentIndex),
+                `Фото пользователя ${profileAuthor}`
+              )
+            }
             aria-label="Поделиться фото"
           >
             {isCopied() ? <IconCheck /> : <IconShare />}

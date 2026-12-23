@@ -1,24 +1,21 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
 import Top from './Top';
 import Deck from './Deck';
-import AlbumBar from './AlbumBar';
+import Slide from './Slide';
+import { IconPlus } from './Icons';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
   currentIndex: number;
-  cameFromGrid: boolean;
   displayedCount: number;
   activePhoto: UserPhoto | null;
   isActiveAvatar: boolean;
   sortMode: SortMode;
   reordering: boolean;
-  dragEnabled: boolean;
-  hasOrderChanged: boolean;
-  canUndo: boolean;
   uploadingPct: number | null;
   deletingId: string | null;
   deletingAll: boolean;
@@ -33,22 +30,50 @@ interface Props {
   onGoFirst: () => void;
   onMakeFirst: () => void;
   onShowGrid: () => void;
-  onToggleDrag: () => void;
-  onUndoReorder: () => void;
-  onResetReorder: () => void;
-  onConfirmReorder: () => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onUploadFiles: (files: File[]) => void;
   onDelete: (photo: UserPhoto) => void;
-  onDeleteAll: () => void;
 }
 
 export default function Pane(props: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   if (!props.activePhoto) return null;
+
+  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    props.onUploadFiles(raw);
+  };
+
+  const addBtn = props.isOwner && (
+    <button
+      type="button"
+      className="btn-pink album-bar-btn"
+      disabled={props.uploadingPct !== null || props.deletingAll || props.savingOrder}
+      onClick={() => fileInputRef.current?.click()}
+      aria-label="Добавить"
+    >
+      {props.uploadingPct !== null ? (
+        <span className="album-pct-label">{props.uploadingPct}%</span>
+      ) : (
+        <IconPlus />
+      )}
+    </button>
+  );
 
   return (
     <div className="album-carousel-layer">
       <div className="album-inner">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFilesPick}
+        />
+
         <Top
           isOwner={props.isOwner}
           loading={false}
@@ -73,39 +98,27 @@ export default function Pane(props: Props) {
           onNext={props.onNext}
         />
 
-        <AlbumBar
-          isOwner={props.isOwner}
-          profileAuthor={props.profileAuthor}
-          photos={props.photos}
-          reordering={props.reordering}
-          isListView={props.sortMode === 'list'}
-          dragEnabled={props.dragEnabled}
-          hasOrderChanged={props.hasOrderChanged}
-          canUndo={props.canUndo}
-          viewMode="carousel"
-          currentIndex={props.currentIndex}
-          photosCount={props.displayedCount}
-          activePhoto={props.activePhoto}
-          isActiveAvatar={props.isActiveAvatar}
-          uploadingPct={props.uploadingPct}
-          deletingId={props.deletingId}
-          deletingAll={props.deletingAll}
-          savingOrder={props.savingOrder}
-          settingAvatar={props.settingAvatar}
-          onPrev={props.onPrev}
-          onNext={props.onNext}
-          onGoFirst={props.onGoFirst}
-          onMakeFirst={props.onMakeFirst}
-          onShowGrid={props.onShowGrid}
-          onToggleDrag={props.onToggleDrag}
-          onUndoReorder={props.onUndoReorder}
-          onResetReorder={props.onResetReorder}
-          onConfirmReorder={props.onConfirmReorder}
-          onSetAvatar={props.onSetAvatar}
-          onUploadFiles={props.onUploadFiles}
-          onDelete={props.onDelete}
-          onDeleteAll={props.onDeleteAll}
-        />
+        <div className="album-bottom-bar">
+          <Slide
+            isOwner={props.isOwner}
+            profileAuthor={props.profileAuthor}
+            currentIndex={props.currentIndex}
+            photosCount={props.displayedCount}
+            activePhoto={props.activePhoto}
+            isActiveAvatar={props.isActiveAvatar}
+            deletingId={props.deletingId}
+            savingOrder={props.savingOrder}
+            settingAvatar={props.settingAvatar}
+            addBtn={addBtn}
+            onPrev={props.onPrev}
+            onNext={props.onNext}
+            onGoFirst={props.onGoFirst}
+            onMakeFirst={props.onMakeFirst}
+            onShowGrid={props.onShowGrid}
+            onSetAvatar={props.onSetAvatar}
+            onDelete={props.onDelete}
+          />
+        </div>
       </div>
     </div>
   );

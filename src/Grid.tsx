@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { buildAlbumShareUrl, useShareCopy } from './Link';
-import { downloadPhotoFile } from './AlbumBar';
+import { downloadPhotoFile } from './Zip';
 import { useGridDrag } from './Drag';
 import Tile from './Tile';
 
@@ -106,14 +106,6 @@ export default function Grid({
     setDownloadingId(null);
   };
 
-  const handleShare = (photo: UserPhoto, idx: number) => {
-    triggerShare(
-      buildAlbumShareUrl(profileAuthor, 'carousel', idx),
-      `Фото пользователя ${profileAuthor}`,
-      photo.id
-    );
-  };
-
   const displayedPhotos = editMode ? draftPhotos : photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const floatingIndex = floating
@@ -162,7 +154,11 @@ export default function Grid({
             }}
             onShare={() => {
               if (suppressClickRef.current) return;
-              handleShare(photo, idx);
+              triggerShare(
+                buildAlbumShareUrl(profileAuthor, 'carousel', idx),
+                `Фото пользователя ${profileAuthor}`,
+                photo.id
+              );
             }}
           />
         ))}
