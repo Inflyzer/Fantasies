@@ -5,27 +5,29 @@ import './Base.css';
 import './Themes.css';
 import './Themes2.css';
 
-const dropFocus = () => {
-  const el = document.activeElement;
-  if (el instanceof HTMLElement && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') {
+const releaseButton = (target: EventTarget | null) => {
+  const el = target instanceof HTMLElement ? target.closest('button, a, [role="button"]') : null;
+  if (el instanceof HTMLElement) {
     el.blur();
+    el.style.pointerEvents = 'none';
+    window.requestAnimationFrame(() => {
+      el.style.pointerEvents = '';
+    });
+  }
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
+    active.blur();
   }
 };
 
-document.addEventListener(
-  'touchstart',
-  (e) => {
-    const target = e.target as HTMLElement | null;
-    if (!target?.closest('input, textarea')) {
-      dropFocus();
-    }
-  },
-  { passive: true }
-);
-
-document.addEventListener('touchend', () => window.setTimeout(dropFocus, 50), { passive: true });
-document.addEventListener('click', () => window.setTimeout(dropFocus, 50), true);
-window.addEventListener('focus', () => window.setTimeout(dropFocus, 50));
+document.addEventListener('touchend', (e) => releaseButton(e.target), { passive: true, capture: true });
+document.addEventListener('click', (e) => window.setTimeout(() => releaseButton(e.target), 0), true);
+window.addEventListener('focus', () => {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
+    active.blur();
+  }
+});
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
