@@ -1,190 +1,221 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from './Db';
-import { ChainRecord } from './Tree';
+import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
-
-export interface ActiveChat {
-  path: string[];
-  displayPath: string[];
-}
-
-export type AppView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
+import { deleteChatFiles } from './Send';
+import { type RouteView } from './Link';
+import { resolveDisplayWords } from './Stats';
+import { type Fantasy } from './Edit';
+import { useAppNavigation } from './NavHook';
 
 export function useAppSession() {
-  const [session, setSession] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [chains, setChains] = useState<ChainRecord[]>([]);
-  const [myAvatar, setMyAvatar] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [fantasies, setFantasies] = useState<Fantasy[]>([]);
+  const [loadingFantasies, setLoadingFantasies] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
   const [totalUnread, setTotalUnread] = useState(0);
 
-  const [view, setView] = useState<AppView>('hub');
-  const [selectedPath, setSelectedPath] = useState<string[]>([]);
-  const [editingChain, setEditingChain] = useState<ChainRecord | null>(null);
-  const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
-  const [viewingUserId, setViewingUserId] = useState<string | null>(null);
-  const [viewingUserNick, setViewingUserNick] = useState<string | null>(null);
+  const currentAuthor = user?.email?.split('@')[0] || '';
+  const displayName = user?.user_metadata?.display_name || currentAuthor;
 
-  const cleanupDoneRef = useRef(false);
-  const userId = session?.user?.id;
+  const nav = useAppNavigation(displayName);
 
-  const fetchChains = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('chains')
-      .select('id, user_id, floors')
-      .order('created_at', { ascending: false });
+  const displayPath = useMemo(
+    () => (fantasies.length > 0 ? resolveDisplayWords(nav.path, fantasies) : nav.path),
+    [nav.path, fantasies]
+  );
 
-    if (!error && data) {
-      setChains(data);
-      if (!cleanupDoneRef.current) {
-        cleanupDoneRef.current = true;
-        cleanupOrphanChats(data);
+  const loadFantasies = useCallback(async (runChatCleanup = false) => {
+    setLoadingFantasies(true);
+    setLoadError('');
+    try {
+      const { data, error } = await supabase
+        .from('chains')
+        .select('id, author, steps')
+        .order('created_at', { ascending: false });
+
+      if (error) setLoadError(error.message);
+      else if (data) {
+        const parsed = data.map((row: any) => ({
+          id: row.id,
+          author: row.author || '',
+          steps: unpackFloors(row.steps),
+        }));
+        setFantasies(parsed);
+        if (runChatCleanup) await cleanupOrphanChats(parsed);
       }
+    } catch (err: any) {
+      setLoadError(err?.message || 'Ошибка сети при загрузке');
+    } finally {
+      setLoadingFantasies(false);
     }
   }, []);
 
-  const fetchMyAvatar = useCallback(async (uid: string) => {
-    const { data } = await supabase
-      .from('user_avatars')
-      .select('url')
-      .eq('user_id', uid)
-      .maybeSingle();
-    setMyAvatar(data?.url || null);
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setUser(data.session?.user ?? null);
+        setAuthReady(true);
+      })
+      .catch(() => setAuthReady(true));
+
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setUser((prev: any) => (prev?.id === s?.user?.id ? prev : s?.user ?? null));
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  const refreshTotalUnread = useCallback(async () => {
-    if (!userId) {
-      setTotalUnread(0);
+  useEffect(() => {
+    if (!authReady || !user) return;
+    loadFantasies();
+  }, [authReady, user, loadFantasies]);
+
+  useEffect(() => {
+    if (!displayName) {
+      setMyAvatarUrl(null);
       return;
     }
+    supabase
+      .from('user_avatars')
+      .select('url')
+      .eq('author', displayName)
+      .maybeSingle()
+      .then(({ data }) => {
+        setMyAvatarUrl(data?.url || null);
+      });
+  }, [displayName]);
+
+  const refreshTotalUnread = useCallback(async () => {
+    if (!displayName) return setTotalUnread(0);
+
     const { data: subs } = await supabase
       .from('chat_subs')
       .select('combo_key, last_read_seq')
-      .eq('user_id', userId);
+      .eq('author', displayName)
+      .neq('combo_key', '__GLOBAL__');
 
-    if (!subs || subs.length === 0) {
-      setTotalUnread(0);
-      return;
+    if (!subs || subs.length === 0) return setTotalUnread(0);
+
+    const readMap = new Map<string, number>();
+    const keys: string[] = [];
+    for (const s of subs as any[]) {
+      const k = String(s.combo_key);
+      keys.push(k);
+      readMap.set(k, Number(s.last_read_seq || 0));
     }
 
-    const keys = subs.map((s: any) => s.combo_key);
     const { data: msgs } = await supabase
       .from('branch_messages')
-      .select('combo_key, seq_id')
-      .in('combo_key', keys);
-
-    const subMap = new Map<string, number>();
-    subs.forEach((s: any) => subMap.set(s.combo_key, Number(s.last_read_seq || 0)));
+      .select('combo_key, author, seq_id')
+      .in('combo_key', keys)
+      .neq('author', displayName);
 
     let count = 0;
-    (msgs || []).forEach((m: any) => {
-      const readSeq = subMap.get(m.combo_key);
-      if (readSeq !== undefined && Number(m.seq_id || 0) > readSeq) count += 1;
-    });
-
-    setTotalUnread(count);
-  }, [userId]);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (session) {
-      fetchChains();
-      fetchMyAvatar(session.user.id);
-    } else {
-      setMyAvatar(null);
-      setTotalUnread(0);
+    for (const m of msgs || []) {
+      const lastRead = readMap.get(String(m.combo_key)) ?? 0;
+      if (Number(m.seq_id || 0) > lastRead) count += 1;
     }
-  }, [session, fetchChains, fetchMyAvatar]);
+    setTotalUnread(count);
+  }, [displayName]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!displayName) return;
     refreshTotalUnread();
 
     const channel = supabase
-      .channel(`global-unread-${userId}`)
+      .channel(`unread_global_${displayName}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, refreshTotalUnread)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'branch_messages' },
-        () => refreshTotalUnread()
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_subs', filter: `user_id=eq.${userId}` },
-        () => refreshTotalUnread()
+        { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${displayName}` },
+        refreshTotalUnread
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId, refreshTotalUnread]);
+  }, [displayName, refreshTotalUnread]);
 
-  const handleLogout = async () => {
+  const myFantasies = useMemo(
+    () => fantasies.filter((item) => item.author === currentAuthor),
+    [fantasies, currentAuthor]
+  );
+
+  const goTo = (nextView: RouteView, reload = false) => {
+    nav.resetToView(nextView);
+    refreshTotalUnread();
+    if (reload) loadFantasies(true);
+  };
+
+  const handleOpenBookmarkPath = (words: string[]) => {
+    nav.openBookmarkBranch(words);
+  };
+
+  const handleFantasyDeleted = async (id: string) => {
+    const nextList = fantasies.filter((item) => item.id !== id);
+    setFantasies(nextList);
+    await cleanupOrphanChats(nextList);
+  };
+
+  const handleContinueBranch = () => {
+    nav.startBranchCreation([...displayPath]);
+  };
+
+  const handleSignOut = async () => {
     await supabase.auth.signOut();
-    setView('hub');
-    setSelectedPath([]);
-    setEditingChain(null);
-    setActiveChat(null);
-    setViewingUserId(null);
-    setViewingUserNick(null);
+    setFantasies([]);
+    setMyAvatarUrl(null);
+    setLoadError('');
+    goTo('hub');
   };
 
   const handleDeleteAccount = async () => {
-    if (!session) return;
-    const uid = session.user.id;
+    if (!confirm('Точно удалить аккаунт, все фотографии и свои фантазии навсегда?')) return;
+    const remaining = fantasies.filter((item) => item.author !== currentAuthor);
+    await cleanupOrphanChats(remaining);
 
-    try {
-      const { data: files } = await supabase.storage.from('avatars').list(uid);
-      if (files && files.length > 0) {
-        const pathsToRemove = files.map((f: any) => `${uid}/${f.name}`);
-        await supabase.storage.from('avatars').remove(pathsToRemove);
-      }
-    } catch (e) {
-      console.warn('Не удалось очистить файлы пользователя:', e);
+    const { data: myPhotos } = await supabase
+      .from('user_photos')
+      .select('storage_path')
+      .eq('author', displayName);
+
+    const photoPaths = (myPhotos || []).map((p: any) => p.storage_path).filter(Boolean);
+    if (photoPaths.length > 0) {
+      await deleteChatFiles(photoPaths);
     }
+    await supabase.from('user_photos').delete().eq('author', displayName);
+    await supabase.from('user_avatars').delete().eq('author', displayName);
 
     const { error } = await supabase.rpc('delete_user');
-    if (error) {
-      alert('Ошибка удаления аккаунта: ' + error.message);
-      return;
-    }
-
-    await handleLogout();
+    if (error) alert('Ошибка удаления: ' + error.message);
+    else await handleSignOut();
   };
 
   return {
-    session,
-    loading,
-    chains,
-    fetchChains,
-    myAvatar,
-    setMyAvatar,
+    user,
+    authReady,
+    fantasies,
+    loadingFantasies,
+    loadError,
+    displayPath,
+    myAvatarUrl,
+    setMyAvatarUrl,
     totalUnread,
+    currentAuthor,
+    displayName,
+    myFantasies,
+    loadFantasies,
     refreshTotalUnread,
-    view,
-    setView,
-    selectedPath,
-    setSelectedPath,
-    editingChain,
-    setEditingChain,
-    activeChat,
-    setActiveChat,
-    viewingUserId,
-    setViewingUserId,
-    viewingUserNick,
-    setViewingUserNick,
-    handleLogout,
-    handleDeleteAccount
+    goTo,
+    handleOpenBookmarkPath,
+    handleFantasyDeleted,
+    handleContinueBranch,
+    handleSignOut,
+    handleDeleteAccount,
+    ...nav,
   };
 }
