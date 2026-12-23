@@ -2,43 +2,14 @@ import React, { useState } from 'react';
 import { useAppSession } from './Session';
 import AppHeader from './Header';
 import Auth from './Auth';
+import Hub from './Hub';
+import Exit from './Exit';
 import Manage from './Edit';
 import Feed from './Feed';
 import MyChats from './Rooms';
 import Bookmarks from './Bookmarks';
 import Profile from './Profile';
 import { type ProfileThemeId } from './Stage';
-
-const CATEGORIES = [
-  {
-    id: 'startups',
-    themeClass: 'theme-startups',
-    icon: '🏙️',
-    title: 'Идеи для стартапов',
-    subtitle: 'Бизнес, технологии и новые проекты',
-  },
-  {
-    id: 'travel',
-    themeClass: 'theme-travel',
-    icon: '🌅',
-    title: 'Путешествия и мероприятия',
-    subtitle: 'Маршруты, места, отдых и события',
-  },
-  {
-    id: 'stories',
-    themeClass: 'theme-stories',
-    icon: '📜',
-    title: 'Сюжеты для книг, фильмов и игр',
-    subtitle: 'Миры, сценарии и повороты историй',
-  },
-  {
-    id: 'fantasies',
-    themeClass: 'theme-fantasies',
-    icon: '🔥',
-    title: 'Сексуальные фантазии',
-    subtitle: 'Откровенные сценарии и ролевые игры',
-  },
-];
 
 const THEME_STORAGE_KEY = 'app_profile_theme';
 
@@ -68,58 +39,16 @@ export default function App() {
     return <Auth />;
   }
 
-  const exitModal = s.exitConfirmOpen && (
-    <div className="exit-modal-backdrop" onClick={s.handleStayInApp}>
-      <div className="glass-box exit-modal-box" onClick={(e) => e.stopPropagation()}>
-        <h3 className="box-title" style={{ marginBottom: 16, fontSize: 17 }}>
-          Ты покинешь приложение
-        </h3>
-        <div className="exit-modal-actions">
-          <button type="button" className="btn-pink" onClick={s.handleStayInApp}>
-            Остаться
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
   if (s.view === 'hub') {
     return (
       <div className="page page-app">
-        <div className="hub-container">
-          <div className="hub-main-title">Главное меню</div>
-
-          <div className="hub-card theme-profile" onClick={() => s.goTo('profile')}>
-            <div className="avatar-wrap">
-              <div className="hub-profile-avatar">
-                {s.myAvatarUrl ? (
-                  <img src={s.myAvatarUrl} alt="Моя страница" className="avatar-img" />
-                ) : (
-                  s.displayName[0]?.toUpperCase()
-                )}
-              </div>
-              {s.totalUnread > 0 && <span className="avatar-unread-dot" />}
-            </div>
-            <div className="hub-card-body">
-              <div className="hub-card-title">Моя страница</div>
-              <div className="hub-card-sub">Профиль, фото, чаты и закладки</div>
-            </div>
-          </div>
-
-          <div className="hub-grid">
-            {CATEGORIES.map((cat) => (
-              <div key={cat.id} className={`hub-card ${cat.themeClass}`} onClick={() => s.goTo('feed')}>
-                <div className="hub-card-icon">{cat.icon}</div>
-                <div className="hub-card-body">
-                  <div className="hub-card-title">{cat.title}</div>
-                  <div className="hub-card-sub">{cat.subtitle}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {exitModal}
+        <Hub
+          displayName={s.displayName}
+          myAvatarUrl={s.myAvatarUrl}
+          totalUnread={s.totalUnread}
+          onGoTo={(next) => s.goTo(next)}
+        />
+        <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
       </div>
     );
   }
@@ -145,8 +74,6 @@ export default function App() {
           albumMode={s.albumMode}
           albumIndex={s.albumIndex}
           albumFromGrid={s.albumFromGrid}
-          closingFlight={s.closingFlight}
-          onClearClosingFlight={s.clearClosingFlight}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
           profileTheme={profileTheme}
@@ -168,7 +95,11 @@ export default function App() {
           onGoHome={() => s.goTo('hub')}
         />
       ) : s.view === 'bookmarks' ? (
-        <Bookmarks currentAuthor={s.displayName} fantasies={s.fantasies} onOpenPath={s.handleOpenBookmarkPath} />
+        <Bookmarks
+          currentAuthor={s.displayName}
+          fantasies={s.fantasies}
+          onOpenPath={s.handleOpenBookmarkPath}
+        />
       ) : s.view !== 'feed' ? (
         <Manage
           mode={s.view}
@@ -202,7 +133,7 @@ export default function App() {
         />
       )}
 
-      {exitModal}
+      <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
     </div>
   );
 }
