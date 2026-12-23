@@ -3,9 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
     <title>Vite + React + TS</title>
     <script>
       (function () {
@@ -14,7 +11,10 @@
         var curScripts = Array.prototype.map
           .call(document.scripts, function (s) { return s.src; })
           .join('|');
-        fetch(window.location.pathname + window.location.search, { cache: 'reload' })
+        var sep = window.location.search ? '&' : '?';
+        fetch(window.location.pathname + window.location.search + sep + '__v=' + Date.now(), {
+          cache: 'no-store'
+        })
           .then(function (r) { return r.text(); })
           .then(function (html) {
             var doc = new DOMParser().parseFromString(html, 'text/html');
