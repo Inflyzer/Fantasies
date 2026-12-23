@@ -6,7 +6,7 @@
 *,
 *::before,
 *::after {
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
 button,
@@ -14,13 +14,17 @@ a,
 [role="button"] {
   outline: none !important;
   -webkit-focus-ring-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 button:focus,
 button:focus-visible,
+button:focus-within,
 a:focus,
 a:focus-visible {
   outline: none !important;
+  filter: none !important;
 }
 
 html,
