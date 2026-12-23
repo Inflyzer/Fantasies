@@ -17,32 +17,44 @@ export function resolveDisplayWords(words: string[], fantasies: Fantasy[]): stri
 
 export async function fetchFeedBranchStats(
   comboKey: string,
-  author?: string
-): Promise<{ total: number; unread: number }> {
-  const { count: totalCount } = await supabase
-    .from('branch_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('combo_key', comboKey);
+  author?: string,
+  needLikes = false
+): Promise<{ msgCount: number; unreadCount: number; likesCount: number; isLiked: boolean }> {
+  const [totalRes, subRes, likesRes] = await Promise.all([
+    supabase
+      .from('branch_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('combo_key', comboKey),
+    author
+      ? supabase
+          .from('chat_subs')
+          .select('last_read_seq')
+          .eq('author', author)
+          .eq('combo_key', comboKey)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    needLikes
+      ? supabase.from('branch_likes').select('author').eq('combo_key', comboKey)
+      : Promise.resolve({ data: null }),
+  ]);
 
-  const total = totalCount || 0;
-  if (!author || total === 0) return { total, unread: 0 };
+  const msgCount = totalRes.count || 0;
+  const likesList = likesRes.data || [];
+  const likesCount = likesList.length;
+  const isLiked = Boolean(author && likesList.some((l: any) => l.author === author));
 
-  const { data: sub } = await supabase
-    .from('chat_subs')
-    .select('last_read_seq')
-    .eq('author', author)
-    .eq('combo_key', comboKey)
-    .maybeSingle();
+  let unreadCount = 0;
+  if (author && msgCount > 0 && subRes.data) {
+    const { count } = await supabase
+      .from('branch_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('combo_key', comboKey)
+      .neq('author', author)
+      .gt('seq_id', Number(subRes.data.last_read_seq || 0));
+    unreadCount = count || 0;
+  }
 
-  if (!sub) return { total, unread: 0 };
-
-  const { count: unreadCount } = await supabase
-    .from('branch_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('combo_key', comboKey)
-    .gt('seq_id', Number(sub.last_read_seq || 0));
-
-  return { total, unread: unreadCount || 0 };
+  return { msgCount, unreadCount, likesCount, isLiked };
 }
 
 export async function fetchCardsLikes(
@@ -57,12 +69,12 @@ export async function fetchCardsLikes(
     .select('combo_key, author')
     .in('combo_key', keys);
 
-  (data || []).forEach((row: any) => {
+  for (const row of data || []) {
     const cur = map.get(row.combo_key) || { count: 0, liked: false };
     cur.count += 1;
     if (author && row.author === author) cur.liked = true;
     map.set(row.combo_key, cur);
-  });
+  }
 
   return map;
 }
