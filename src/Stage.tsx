@@ -1,6 +1,6 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { getActiveFlight, notifyFlightTargetMounted, savePhotoFlight } from './Flight';
+import { savePhotoFlight } from './Flight';
 import { MoonArt, SparkArt } from './Arts';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
@@ -62,15 +62,6 @@ export default function Stage({
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
 
-  useLayoutEffect(() => {
-    if (avatarBoxRef.current && avatarPhoto) {
-      notifyFlightTargetMounted(avatarPhoto.id, avatarBoxRef.current);
-    }
-    if (secondaryBoxRef.current && secondaryPhoto) {
-      notifyFlightTargetMounted(secondaryPhoto.id, secondaryBoxRef.current);
-    }
-  });
-
   const triggerUploadOrEmpty = () => {
     if (isOwner) {
       if (uploadingPct === null) fileInputRef.current?.click();
@@ -112,14 +103,6 @@ export default function Stage({
     e.target.value = '';
     if (raw.length > 0) onUpload(raw);
   };
-
-  const activeFlight = getActiveFlight();
-  const hideAvatarForFlight = Boolean(
-    activeFlight && avatarPhoto && activeFlight.photoId === avatarPhoto.id
-  );
-  const hideSecondaryForFlight = Boolean(
-    activeFlight && secondaryPhoto && activeFlight.photoId === secondaryPhoto.id
-  );
 
   return (
     <>
@@ -194,9 +177,7 @@ export default function Stage({
             ref={avatarBoxRef}
             data-flight-id={avatarPhoto?.id}
             data-flight-circle="1"
-            className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''} ${
-              hideAvatarForFlight ? 'flight-target-hidden' : ''
-            }`}
+            className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
             onClick={handleOpenAvatar}
           >
             {avatarUrl ? (
@@ -213,9 +194,7 @@ export default function Stage({
             type="button"
             data-flight-id={secondaryPhoto?.id}
             data-flight-circle="1"
-            className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''} ${
-              hideSecondaryForFlight ? 'flight-target-hidden' : ''
-            }`}
+            className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''}`}
             onClick={handleOpenSecondary}
             aria-label="Второе фото"
           >
