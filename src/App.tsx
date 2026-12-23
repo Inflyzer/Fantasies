@@ -102,7 +102,7 @@ export default function App() {
       ) : s.view !== 'feed' ? (
         <Manage
           mode={s.view}
-          currentAuthor={s.currentAuthor}
+          currentAuthor={s.displayName}
           myFantasies={s.myFantasies}
           prefixPath={s.branchPrefix}
           onDone={(stayInManage) => s.goTo(stayInManage ? 'manage' : 'feed', true)}

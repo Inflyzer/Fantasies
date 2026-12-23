@@ -17,8 +17,8 @@ export function useAppSession() {
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
   const [totalUnread, setTotalUnread] = useState(0);
 
-  const currentAuthor = user?.email?.split('@')[0] || '';
-  const displayName = user?.user_metadata?.display_name || currentAuthor;
+  const displayName =
+    user?.user_metadata?.display_name || user?.email?.split('@')[0] || '';
 
   const nav = useAppNavigation(displayName);
 
@@ -117,8 +117,8 @@ export function useAppSession() {
   }, [displayName, refreshTotalUnread]);
 
   const myFantasies = useMemo(
-    () => fantasies.filter((item) => item.author === currentAuthor),
-    [fantasies, currentAuthor]
+    () => fantasies.filter((item) => item.author.toLowerCase() === displayName.toLowerCase()),
+    [fantasies, displayName]
   );
 
   const goTo = (nextView: RouteView, reload = false) => {
@@ -151,7 +151,7 @@ export function useAppSession() {
 
   const handleDeleteAccount = async () => {
     if (!confirm('Точно удалить аккаунт, все фотографии и свои фантазии навсегда?')) return;
-    const remaining = fantasies.filter((item) => item.author !== currentAuthor);
+    const remaining = fantasies.filter((item) => item.author.toLowerCase() !== displayName.toLowerCase());
     await cleanupOrphanChats(remaining);
 
     const { data: myPhotos } = await supabase
@@ -181,7 +181,6 @@ export function useAppSession() {
     myAvatarUrl,
     setMyAvatarUrl,
     totalUnread,
-    currentAuthor,
     displayName,
     myFantasies,
     loadFantasies,
