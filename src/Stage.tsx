@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { savePhotoFlight } from './Flight';
 import { MoonArt, SparkArt } from './Arts';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
@@ -39,8 +38,6 @@ export default function Stage({
   onAlbumChange,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const avatarBoxRef = useRef<HTMLDivElement>(null);
-  const secondaryBoxRef = useRef<HTMLButtonElement>(null);
 
   const secondaryPhoto =
     photos.length === 0
@@ -75,7 +72,6 @@ export default function Stage({
       triggerUploadOrEmpty();
       return;
     }
-    savePhotoFlight(avatarPhoto.id, avatarPhoto.url, avatarBoxRef.current);
     onAlbumChange('carousel', resolvedAvatarIdx, false);
   };
 
@@ -85,7 +81,6 @@ export default function Stage({
       triggerUploadOrEmpty();
       return;
     }
-    savePhotoFlight(secondaryPhoto.id, secondaryPhoto.url, secondaryBoxRef.current);
     onAlbumChange('carousel', secondaryIndex, false);
   };
 
@@ -174,9 +169,6 @@ export default function Stage({
           )}
 
           <div
-            ref={avatarBoxRef}
-            data-flight-id={avatarPhoto?.id}
-            data-flight-circle="1"
             className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
             onClick={handleOpenAvatar}
           >
@@ -190,10 +182,7 @@ export default function Stage({
 
         {!loading && (
           <button
-            ref={secondaryBoxRef}
             type="button"
-            data-flight-id={secondaryPhoto?.id}
-            data-flight-circle="1"
             className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''}`}
             onClick={handleOpenSecondary}
             aria-label="Второе фото"

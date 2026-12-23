@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { savePhotoFlight } from './Flight';
 
 export type OriginRect = {
   left: number;
@@ -53,19 +52,11 @@ export function useAlbumFlow({
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
   const openFromTile = (idx: number) => {
-    const target = photos[idx];
-    if (target) {
-      savePhotoFlight(target.id, target.url);
-    }
     setSlideAnim('none');
     onStateChange('carousel', idx, true);
   };
 
   const closeToGrid = () => {
-    const cur = photos[currentIndex];
-    if (cur) {
-      savePhotoFlight(cur.id, cur.url);
-    }
     onStateChange('grid', 0, false);
   };
 

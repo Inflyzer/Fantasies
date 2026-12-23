@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
 import Album from './Album';
-import Glide from './Glide';
 import Stage, { type ProfileThemeId } from './Stage';
 
 interface Props {
@@ -158,8 +157,6 @@ export default function Profile({
           onStateChange={onAlbumChange}
         />
       )}
-
-      <Glide />
     </div>
   );
 }

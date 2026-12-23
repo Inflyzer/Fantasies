@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import { useAlbumFlow } from './Flow';
-import { savePhotoFlight } from './Flight';
-import { FLIGHT_MS } from './Glide';
 import Gallery from './Gallery';
 import Pane from './Pane';
 import './Trash.css';
@@ -32,19 +30,6 @@ export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
-  const [keepGridUnderneath, setKeepGridUnderneath] = useState(false);
-
-  const captureExitSortFlight = () => {
-    const cur = props.photos[props.currentIndex] || null;
-    if (cur && props.viewMode === 'carousel') {
-      savePhotoFlight(cur.id, cur.url);
-      return;
-    }
-    const first = props.photos[0] || null;
-    if (first) {
-      savePhotoFlight(first.id, first.url);
-    }
-  };
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
     for (const delPhoto of payload.deletedPhotos) {
@@ -57,8 +42,7 @@ export default function Album(props: Props) {
     props.profileAuthor,
     props.photos,
     props.loading,
-    handleApplyDraft,
-    captureExitSortFlight
+    handleApplyDraft
   );
   const flow = useAlbumFlow(props);
 
@@ -66,25 +50,13 @@ export default function Album(props: Props) {
     if (sort.sortMode === 'edit') setDragEnabled(true);
   }, [sort.sortMode]);
 
-  useEffect(() => {
-    if (props.viewMode === 'carousel' && props.cameFromGrid) {
-      setKeepGridUnderneath(true);
-      const t = window.setTimeout(() => setKeepGridUnderneath(false), FLIGHT_MS + 30);
-      return () => window.clearTimeout(t);
-    }
-    setKeepGridUnderneath(false);
-  }, [props.viewMode, props.cameFromGrid]);
-
   const handleStartEdit = () => {
     if (props.viewMode === 'carousel') {
       const cur = props.photos[props.currentIndex] || null;
-      if (cur) savePhotoFlight(cur.id, cur.url);
       setFocusPhotoId(cur ? cur.id : null);
       sort.startEditing('list');
       return;
     }
-    const first = props.photos[0] || null;
-    if (first) savePhotoFlight(first.id, first.url);
     setFocusPhotoId(null);
     setDragEnabled(true);
     sort.startEditing('edit');
@@ -111,8 +83,6 @@ export default function Album(props: Props) {
   const displayedCount = sort.reordering ? sort.draftPhotos.length : props.photos.length;
   const isCarouselActive = !sort.reordering && props.viewMode === 'carousel' && Boolean(activePhoto);
 
-  const showGallery = !isCarouselActive || keepGridUnderneath;
-
   const handleUpload = (files: File[]) =>
     props.onUpload(files, () => {
       if (!sort.reordering) props.onStateChange(props.viewMode, 0, props.cameFromGrid);
@@ -120,7 +90,7 @@ export default function Album(props: Props) {
 
   return (
     <div className="album-overlay" onClick={handleBackgroundClick}>
-      {showGallery && (
+      {!isCarouselActive && (
         <Gallery
           isOwner={props.isOwner}
           profileAuthor={props.profileAuthor}

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
 import { getBaseUrl, resetHistoryToMain } from './NavHistory';
-import { savePhotoFlight } from './Flight';
 
 interface SyncParams {
   initialRoute: ReturnType<typeof parseRouteFromLocation>;
@@ -104,13 +103,6 @@ export function useRouteSync({
       if (!e.state?.__inApp && isHubRef.current && nextIsZeroHub) {
         setExitConfirmOpen(true);
         return;
-      }
-
-      const stageEl = document.querySelector('.album-carousel-stage') as HTMLElement | null;
-      if (stageEl) {
-        const photoId = stageEl.getAttribute('data-flight-id');
-        const img = stageEl.querySelector('.slot-cur img') as HTMLImageElement | null;
-        savePhotoFlight(photoId, img?.currentSrc || img?.src);
       }
 
       isPopNavRef.current = true;
