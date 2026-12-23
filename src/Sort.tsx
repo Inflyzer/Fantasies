@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { savePhotoFlight } from './Flight';
 
 export type SortMode = 'edit' | 'list' | null;
 
@@ -17,7 +18,8 @@ export function useAlbumSort(
   profileAuthor: string,
   photos: UserPhoto[],
   loading: boolean,
-  onApplyDraft: (payload: AlbumDraftPayload) => Promise<boolean>
+  onApplyDraft: (payload: AlbumDraftPayload) => Promise<boolean>,
+  onBeforeExitSort?: () => void
 ) {
   const sortActiveKey = `album_sort_active_${profileAuthor}`;
   const draftStorageKey = `album_sort_draft_${profileAuthor}`;
@@ -43,6 +45,9 @@ export function useAlbumSort(
   draftRef.current = draftPhotos;
   const deletedRef = useRef(deletedIds);
   deletedRef.current = deletedIds;
+
+  const onBeforeExitRef = useRef(onBeforeExitSort);
+  onBeforeExitRef.current = onBeforeExitSort;
 
   useEffect(() => {
     if (!reordering) {
@@ -206,6 +211,7 @@ export function useAlbumSort(
           }
         }
       }
+      onBeforeExitRef.current?.();
       try {
         sessionStorage.removeItem(sortActiveKey);
         sessionStorage.removeItem(draftStorageKey);
@@ -238,6 +244,12 @@ export function useAlbumSort(
     if (nextMode === 'list') {
       const base = draftRef.current.length > 0 ? draftRef.current : photos;
       if (base.length <= 1) return;
+      const first = base[0];
+      if (first) savePhotoFlight(first.id, first.url);
+    } else {
+      const base = draftRef.current.length > 0 ? draftRef.current : photos;
+      const first = base[0];
+      if (first) savePhotoFlight(first.id, first.url);
     }
     try {
       sessionStorage.setItem(sortActiveKey, nextMode);
@@ -255,6 +267,7 @@ export function useAlbumSort(
   };
 
   const closeReordering = () => {
+    onBeforeExitRef.current?.();
     try {
       sessionStorage.removeItem(sortActiveKey);
       sessionStorage.removeItem(draftStorageKey);
