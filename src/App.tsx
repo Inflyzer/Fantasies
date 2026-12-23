@@ -145,6 +145,8 @@ export default function App() {
           albumMode={s.albumMode}
           albumIndex={s.albumIndex}
           albumFromGrid={s.albumFromGrid}
+          closingFlight={s.closingFlight}
+          onClearClosingFlight={s.clearClosingFlight}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
           profileTheme={profileTheme}
