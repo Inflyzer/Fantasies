@@ -5,6 +5,8 @@ import {
   findPhotoElement,
   getActiveFlight,
   getElementFlightRect,
+  hideFlightElements,
+  restoreAllFlightElements,
   subscribeLanding,
 } from './Flight';
 
@@ -14,16 +16,11 @@ export default function Glide() {
   useEffect(() => {
     let timerId = 0;
     let rafId = 0;
-    let hiddenTarget: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
       window.cancelAnimationFrame(rafId);
-
-      document.querySelectorAll('.flight-target-hidden').forEach((el) => {
-        el.classList.remove('flight-target-hidden');
-      });
-      hiddenTarget = null;
+      restoreAllFlightElements();
 
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
@@ -43,11 +40,8 @@ export default function Glide() {
       window.clearTimeout(timerId);
       window.cancelAnimationFrame(rafId);
 
-      if (hiddenTarget && hiddenTarget !== targetEl) {
-        hiddenTarget.classList.remove('flight-target-hidden');
-      }
-      hiddenTarget = targetEl;
-      targetEl.classList.add('flight-target-hidden');
+      hideFlightElements(photoId, flight.fromEl);
+      targetEl.style.visibility = 'hidden';
 
       ghost.innerHTML = `<img src="${flight.url}" alt="" />`;
       const ghostImg = ghost.querySelector('img') as HTMLImageElement | null;
@@ -104,6 +98,9 @@ export default function Glide() {
       checks += 1;
       if (checks < 10) {
         rafId = window.requestAnimationFrame(pollTarget);
+      } else {
+        clearActiveFlight();
+        finish();
       }
     };
 
