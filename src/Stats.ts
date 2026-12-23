@@ -1,80 +1,68 @@
 import { supabase } from './Db';
-import { type Fantasy } from './Edit';
+import { Chain, unpackFloors, norm } from './Tree';
 
-export function resolveDisplayWords(keyWords: string[], fantasies: Fantasy[]): string[] {
+export function resolveDisplayWords(words: string[], chains: Chain[]): string[] {
   const dict = new Map<string, string>();
-    for (const f of fantasies) {
-        for (const fl of f.steps) {
-              for (const w of fl) {
-                      const clean = w.trim();
-                              if (!dict.has(clean.toLowerCase())) dict.set(clean.toLowerCase(), clean);
-                                    }
-                                        }
-                                          }
-                                            return keyWords.map((w) => dict.get(w.toLowerCase()) || w);
-                                            }
+  for (const chain of chains) {
+    const floors = unpackFloors(chain.floors || []);
+    for (const floor of floors) {
+      for (const w of floor) {
+        const key = norm(w);
+        if (!dict.has(key)) dict.set(key, w);
+      }
+    }
+  }
+  return words.map((w) => dict.get(norm(w)) || w);
+}
 
-                                            export async function fetchFeedBranchStats(comboKey: string, author: string, needLikes: boolean) {
-                                              const [{ count }, { data: readRow }] = await Promise.all([
-                                                  supabase
-                                                        .from('branch_messages')
-                                                              .select('id', { count: 'exact', head: true })
-                                                                    .eq('combo_key', comboKey),
-                                                                        supabase
-                                                                              .from('chat_reads')
-                                                                                    .select('last_read_at')
-                                                                                          .eq('combo_key', comboKey)
-                                                                                                .eq('author', author)
-                                                                                                      .maybeSingle(),
-                                                                                                        ]);
+export async function fetchFeedBranchStats(
+  comboKey: string,
+  userId?: string
+): Promise<{ total: number; unread: number }> {
+  const { count: totalCount } = await supabase
+    .from('branch_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('combo_key', comboKey);
 
-                                                                                                          const lastReadIso = (readRow as any)?.last_read_at || '1970-01-01T00:00:00Z';
+  const total = totalCount || 0;
+  if (!userId || total === 0) return { total, unread: 0 };
 
-                                                                                                            const { count: unread } = await supabase
-                                                                                                                .from('branch_messages')
-                                                                                                                    .select('id', { count: 'exact', head: true })
-                                                                                                                        .eq('combo_key', comboKey)
-                                                                                                                            .neq('author', author)
-                                                                                                                                .gt('created_at', lastReadIso);
+  const { data: sub } = await supabase
+    .from('chat_subs')
+    .select('last_read_seq')
+    .eq('user_id', userId)
+    .eq('combo_key', comboKey)
+    .maybeSingle();
 
-                                                                                                                                  let likesCount = 0;
-                                                                                                                                    let isLiked = false;
+  if (!sub) return { total, unread: 0 };
 
-                                                                                                                                      if (needLikes) {
-                                                                                                                                          const { data: likes } = await supabase
-                                                                                                                                                .from('branch_likes')
-                                                                                                                                                      .select('author')
-                                                                                                                                                            .eq('combo_key', comboKey);
-                                                                                                                                                                const list = likes || [];
-                                                                                                                                                                    likesCount = list.length;
-                                                                                                                                                                        isLiked = list.some((l: any) => l.author === author);
-                                                                                                                                                                          }
+  const { count: unreadCount } = await supabase
+    .from('branch_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('combo_key', comboKey)
+    .gt('seq_id', Number(sub.last_read_seq || 0));
 
-                                                                                                                                                                            return {
-                                                                                                                                                                                msgCount: count || 0,
-                                                                                                                                                                                    unreadCount: unread || 0,
-                                                                                                                                                                                        likesCount,
-                                                                                                                                                                                            isLiked,
-                                                                                                                                                                                              };
-                                                                                                                                                                                              }
+  return { total, unread: unreadCount || 0 };
+}
 
-                                                                                                                                                                                              export async function fetchCardsLikes(comboKeys: string[], author: string) {
-                                                                                                                                                                                                const result = new Map<string, { count: number; liked: boolean }>();
-                                                                                                                                                                                                  if (comboKeys.length === 0) return result;
+export async function fetchCardsLikes(
+  keys: string[],
+  userId?: string
+): Promise<Map<string, { count: number; liked: boolean }>> {
+  const map = new Map<string, { count: number; liked: boolean }>();
+  if (keys.length === 0) return map;
 
-                                                                                                                                                                                                    const { data } = await supabase
-                                                                                                                                                                                                        .from('branch_likes')
-                                                                                                                                                                                                            .select('combo_key, author')
-                                                                                                                                                                                                                .in('combo_key', comboKeys);
+  const { data } = await supabase
+    .from('branch_likes')
+    .select('combo_key, user_id')
+    .in('combo_key', keys);
 
-                                                                                                                                                                                                                  for (const row of data || []) {
-                                                                                                                                                                                                                      const k = String(row.combo_key);
-                                                                                                                                                                                                                          const entry = result.get(k) || { count: 0, liked: false };
-                                                                                                                                                                                                                              entry.count += 1;
-                                                                                                                                                                                                                                  if (row.author === author) entry.liked = true;
-                                                                                                                                                                                                                                      result.set(k, entry);
-                                                                                                                                                                                                                                        }
+  (data || []).forEach((row: any) => {
+    const cur = map.get(row.combo_key) || { count: 0, liked: false };
+    cur.count += 1;
+    if (userId && row.user_id === userId) cur.liked = true;
+    map.set(row.combo_key, cur);
+  });
 
-                                                                                                                                                                                                                                          return result;
-                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                          
+  return map;
+}
