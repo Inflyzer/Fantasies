@@ -154,10 +154,8 @@ textarea {
   transition: background 0.2s;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .btn-ghost:hover:not(:disabled) {
-    background: var(--t-tint-hi);
-  }
+.btn-ghost:hover:not(:disabled) {
+  background: var(--t-tint);
 }
 
 .full-btn {
