@@ -60,7 +60,8 @@ export default function Glide() {
     ) => {
       const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
       const mountParent = themeScope || document.body;
-      const bgStyle = getComputedStyle(mountParent).getPropertyValue('--t-bg').trim() ||
+      const bgStyle =
+        getComputedStyle(mountParent).getPropertyValue('--t-bg').trim() ||
         'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
 
       let seal: HTMLElement | null = null;
@@ -152,6 +153,13 @@ export default function Glide() {
           fadedLayer = albumOverlay;
           albumOverlay.style.transition = 'none';
           albumOverlay.style.opacity = '0';
+        } else {
+          const profileBanner = document.querySelector('.profile-banner') as HTMLElement | null;
+          if (profileBanner) {
+            fadedLayer = profileBanner;
+            profileBanner.style.transition = 'none';
+            profileBanner.style.opacity = '0';
+          }
         }
       }
 
