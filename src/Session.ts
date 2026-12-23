@@ -99,26 +99,19 @@ export function useAppSession() {
 
     if (!subs || subs.length === 0) return setTotalUnread(0);
 
-    const readMap = new Map<string, number>();
-    const keys: string[] = [];
-    for (const s of subs as any[]) {
-      const k = String(s.combo_key);
-      keys.push(k);
-      readMap.set(k, Number(s.last_read_seq || 0));
-    }
+    const checks = await Promise.all(
+      (subs as any[]).map((s) =>
+        supabase
+          .from('branch_messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('combo_key', String(s.combo_key))
+          .neq('author', displayName)
+          .gt('seq_id', Number(s.last_read_seq || 0))
+      )
+    );
 
-    const { data: msgs } = await supabase
-      .from('branch_messages')
-      .select('combo_key, author, seq_id')
-      .in('combo_key', keys)
-      .neq('author', displayName);
-
-    let count = 0;
-    for (const m of msgs || []) {
-      const lastRead = readMap.get(String(m.combo_key)) ?? 0;
-      if (Number(m.seq_id || 0) > lastRead) count += 1;
-    }
-    setTotalUnread(count);
+    const total = checks.reduce((sum, res) => sum + (res.count || 0), 0);
+    setTotalUnread(total);
   }, [displayName]);
 
   useEffect(() => {

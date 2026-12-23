@@ -4,7 +4,6 @@ import { type Fantasy } from './Edit';
 import { norm, getComboKey, getCardsForPath } from './Tree';
 import { buildMenuShareUrl, shareLink } from './Link';
 import { resolveDisplayWords } from './Stats';
-import { markChatRead } from './Send';
 import { useFeedStats } from './Hook';
 import Chat from './Chat';
 import FeedCard from './Card';
@@ -118,14 +117,12 @@ export default function Feed({
         path={sharedChatWords}
         currentAuthor={currentAuthor}
         onRead={() => { setUnreadCount(0); onUnreadChanged?.(); }}
-        onClose={async () => {
-          await markChatRead(sharedChatKey, currentAuthor);
+        onClose={() => {
           setUnreadCount(0);
           onPathChange(sharedChatWords);
           onCloseSharedChat?.();
         }}
-        onGoHome={async () => {
-          await markChatRead(sharedChatKey, currentAuthor);
+        onGoHome={() => {
           setUnreadCount(0);
           updatePath([]);
         }}
@@ -167,11 +164,9 @@ export default function Feed({
         )}
         <button
           className="btn-ghost open-chat-btn"
-          onClick={async () => {
+          onClick={() => {
             setUnreadCount(0);
             onOpenChatKey?.(comboKey);
-            await markChatRead(comboKey, currentAuthor);
-            onUnreadChanged?.();
           }}
         >
           <span>{path.length === 0 ? 'Общий чат' : 'Чат'}</span>
