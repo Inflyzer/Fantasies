@@ -9,7 +9,7 @@ import {
   type PhotoFlight,
 } from './Flight';
 
-export const FLIGHT_MS = 900;
+export const FLIGHT_MS = 1250;
 
 export default function Glide() {
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -20,6 +20,7 @@ export default function Glide() {
     let hiddenTarget: HTMLElement | null = null;
     let fadedLayer: HTMLElement | null = null;
     let closingSnapshotEl: HTMLElement | null = null;
+    let closingSealEl: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -41,29 +42,51 @@ export default function Glide() {
         closingSnapshotEl = null;
       }
 
+      if (closingSealEl) {
+        closingSealEl.remove();
+        closingSealEl = null;
+      }
+
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
       }
     };
 
-    const spawnClosingSnapshot = (html: string, ease: string): HTMLElement | null => {
+    const spawnClosingLayers = (
+      html: string,
+      isCarouselExit: boolean,
+      ease: string
+    ) => {
       const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
       const mountParent = themeScope || document.body;
+      const bgStyle = getComputedStyle(mountParent).getPropertyValue('--t-bg').trim() ||
+        'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
+
+      let seal: HTMLElement | null = null;
+      if (isCarouselExit) {
+        seal = document.createElement('div');
+        seal.style.position = 'fixed';
+        seal.style.inset = '0';
+        seal.style.zIndex = '118';
+        seal.style.background = bgStyle;
+        seal.style.pointerEvents = 'none';
+        mountParent.appendChild(seal);
+      }
 
       const wrap = document.createElement('div');
       wrap.innerHTML = html;
       const clone = wrap.firstElementChild as HTMLElement | null;
-      if (!clone) return null;
+      if (clone) {
+        clone.style.pointerEvents = 'none';
+        clone.style.opacity = '1';
+        clone.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+        mountParent.appendChild(clone);
+        void clone.offsetWidth;
+        clone.style.opacity = '0';
+      }
 
-      clone.style.pointerEvents = 'none';
-      clone.style.opacity = '1';
-      clone.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
-
-      mountParent.appendChild(clone);
-      void clone.offsetWidth;
-      clone.style.opacity = '0';
-      return clone;
+      return { clone, seal };
     };
 
     const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
@@ -116,7 +139,14 @@ export default function Glide() {
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
       } else if (isClosing && flight.backdropHtml) {
-        closingSnapshotEl = spawnClosingSnapshot(flight.backdropHtml, ease);
+        const layers = spawnClosingLayers(
+          flight.backdropHtml,
+          Boolean(flight.isCarouselExit),
+          ease
+        );
+        closingSnapshotEl = layers.clone;
+        closingSealEl = layers.seal;
+
         const revealTarget = albumOverlay || (document.querySelector('.feed-container') as HTMLElement | null);
         if (revealTarget) {
           fadedLayer = revealTarget;

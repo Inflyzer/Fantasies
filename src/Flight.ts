@@ -12,6 +12,7 @@ export interface PhotoFlight {
   from: HeroRect;
   fromEl: HTMLElement | null;
   backdropHtml?: string;
+  isCarouselExit?: boolean;
 }
 
 type StartListener = (flight: PhotoFlight) => void;
@@ -98,13 +99,13 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
-function captureClosingSnapshot(el: HTMLElement): string | undefined {
+function captureClosingSnapshot(el: HTMLElement): { html?: string; isCarousel: boolean } {
   const carouselLayer = el.closest('.album-carousel-layer') as HTMLElement | null;
   if (carouselLayer) {
     const clone = carouselLayer.cloneNode(true) as HTMLElement;
     const curImg = clone.querySelector('.slot-cur img') as HTMLElement | null;
     if (curImg) curImg.style.opacity = '0';
-    return clone.outerHTML;
+    return { html: clone.outerHTML, isCarousel: true };
   }
 
   const albumOverlay = el.closest('.album-overlay') as HTMLElement | null;
@@ -116,10 +117,10 @@ function captureClosingSnapshot(el: HTMLElement): string | undefined {
         h.style.opacity = '0';
       }
     });
-    return clone.outerHTML;
+    return { html: clone.outerHTML, isCarousel: false };
   }
 
-  return undefined;
+  return { isCarousel: false };
 }
 
 export function savePhotoFlight(
@@ -131,12 +132,15 @@ export function savePhotoFlight(
   const el = explicitFromEl || findPhotoElement(photoId);
   if (!el) return;
 
+  const snap = captureClosingSnapshot(el);
+
   activeFlight = {
     photoId,
     url,
     from: getElementFlightRect(el),
     fromEl: el,
-    backdropHtml: captureClosingSnapshot(el),
+    backdropHtml: snap.html,
+    isCarouselExit: snap.isCarousel,
   };
 
   listeners.forEach((fn) => fn(activeFlight!));
