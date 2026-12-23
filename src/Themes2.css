@@ -1,183 +1,201 @@
-[class*="ptheme-"].page,
-[class*="ptheme-"] .album-overlay,
-[class*="ptheme-"] .chat-overlay {
+.page,
+.album-overlay,
+.chat-overlay {
   background: var(--t-bg);
 }
 
-[class*="ptheme-"] .header,
-[class*="ptheme-"] .fantasy-item,
-[class*="ptheme-"] .breadcrumbs,
-[class*="ptheme-"] .floor-card,
-[class*="ptheme-"] .chat-messages,
-[class*="ptheme-"] .album-empty-box,
-[class*="ptheme-"] .album-carousel-stage,
-[class*="ptheme-"] .photo-grid-item,
-[class*="ptheme-"] .photo-sort-arrow-btn,
-[class*="ptheme-"] .upload-progress-box,
-[class*="ptheme-"] .pending-gallery,
-[class*="ptheme-"] .album-no-changes {
+.header,
+.fantasy-item,
+.breadcrumbs,
+.floor-card,
+.chat-messages,
+.album-empty-box,
+.album-carousel-stage,
+.photo-grid-item,
+.photo-sort-arrow-btn,
+.upload-progress-box,
+.pending-gallery,
+.search-input {
   background: var(--t-card);
   border-color: var(--t-border);
 }
 
-[class*="ptheme-"] .btn-pink,
-[class*="ptheme-"] .profile-add-badge,
-[class*="ptheme-"] .profile-photo-badge,
-[class*="ptheme-"] .chat-send-btn,
-[class*="ptheme-"] .profile-big-avatar,
-[class*="ptheme-"] .upload-progress-fill,
-[class*="ptheme-"] .pending-bar-fill {
+.btn-pink,
+.profile-add-badge,
+.profile-photo-badge,
+.chat-send-btn,
+.profile-big-avatar,
+.upload-progress-fill,
+.pending-bar-fill {
   background: var(--t-grad);
   box-shadow: 0 6px 20px -4px var(--t-glow);
 }
 
-[class*="ptheme-"] .profile-big-avatar {
+.profile-big-avatar {
   border-color: var(--t-border-hi);
 }
 
-[class*="ptheme-"] .profile-big-avatar.is-placeholder,
-[class*="ptheme-"] .profile-secondary-circle.is-placeholder,
-[class*="ptheme-"] .chat-msg-avatar.is-placeholder {
+.profile-big-avatar.is-placeholder,
+.profile-secondary-circle.is-placeholder,
+.chat-msg-avatar.is-placeholder {
   background: var(--t-deep);
   border-color: var(--t-border);
   color: var(--t-accent);
 }
 
-[class*="ptheme-"] .profile-add-badge,
-[class*="ptheme-"] .profile-photo-badge,
-[class*="ptheme-"] .profile-secondary-circle {
+.profile-add-badge,
+.profile-photo-badge,
+.profile-secondary-circle {
   border-color: var(--t-solid);
 }
 
-[class*="ptheme-"] .profile-secondary-circle {
+.profile-secondary-circle {
   background: var(--t-solid);
   box-shadow: 0 0 0 1.5px var(--t-border-hi), 0 8px 20px rgba(0, 0, 0, 0.65);
 }
 
-/* Все обычные кнопки (включая стрелки сортировки фото) */
-[class*="ptheme-"] .btn-ghost,
-[class*="ptheme-"] .photo-sort-arrow-btn {
+.btn-ghost,
+.photo-sort-arrow-btn {
   background: var(--t-tint);
   border-color: var(--t-border);
   color: var(--t-text);
 }
 
-[class*="ptheme-"] .photo-sort-arrow-btn:active:not(:disabled) {
+.btn-ghost:hover:not(:disabled),
+.photo-sort-arrow-btn:active:not(:disabled),
+.card-like-btn.liked,
+.like-branch-btn.liked,
+.chat-top-like.liked,
+.room-like-btn.liked {
   background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
 }
 
-/* Боковые кнопки влево/вправо в карусели фото */
-[class*="ptheme-"] .album-side-nav {
+.word-card {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border);
+  box-shadow: 0 8px 20px -8px var(--t-glow);
+}
+
+.word-card:hover {
+  border-color: var(--t-border-hi);
+}
+
+.word-card.last,
+.final-chain-card,
+.fantasy-item.final-bookmark {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border-hi);
+}
+
+.album-side-nav {
   background: var(--t-grad-soft);
   border-color: var(--t-border-hi);
   box-shadow: 0 0 14px var(--t-glow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #fff;
 }
 
-/* Все 4 угловые кнопки на плитках фото и кружки номеров в сортировке */
-[class*="ptheme-"] .photo-tile-btn,
-[class*="ptheme-"] .photo-tile-btn.del,
-[class*="ptheme-"] .photo-sort-badge,
-[class*="ptheme-"] .photo-sort-thumb-wrap {
+.photo-tile-btn,
+.photo-tile-btn.del,
+.photo-sort-badge,
+.photo-sort-thumb-wrap {
   background: var(--t-deep);
   border-color: var(--t-border-hi);
   color: var(--t-text);
 }
 
-[class*="ptheme-"] .photo-tile-btn:active,
-[class*="ptheme-"] .photo-tile-btn.del:active {
+.photo-tile-btn:active,
+.photo-tile-btn.del:active {
   background: var(--t-grad);
   color: #fff;
 }
 
-[class*="ptheme-"] .photo-sort-row {
+.photo-sort-row {
   border-bottom-color: var(--t-border);
 }
 
-/* Все кнопки "Удалить" и опасные действия */
-[class*="ptheme-"] .profile-menu-danger,
-[class*="ptheme-"] .delete-item-btn,
-[class*="ptheme-"] .album-del-btn,
-[class*="ptheme-"] .room-hide-btn,
-[class*="ptheme-"] .msg-del-btn,
-[class*="ptheme-"] .remove-block-btn,
-[class*="ptheme-"] .pending-remove-btn {
+.profile-menu-danger,
+.delete-item-btn,
+.album-del-btn,
+.room-hide-btn,
+.msg-del-btn,
+.remove-block-btn,
+.pending-remove-btn {
   background: var(--t-danger-bg);
   border-color: var(--t-danger-border);
   color: var(--t-danger-text);
 }
 
-/* Поля ввода, чаты, корзина и конструктор */
-[class*="ptheme-"] .input,
-[class*="ptheme-"] .chat-input,
-[class*="ptheme-"] .pending-thumb {
+.input,
+.chat-input,
+.pending-thumb {
   background: var(--t-deep);
   border-color: var(--t-border);
   color: #fff;
 }
 
-[class*="ptheme-"] .input:focus,
-[class*="ptheme-"] .chat-input:focus {
+.input:focus,
+.chat-input:focus {
   border-color: var(--t-border-hi);
 }
 
-[class*="ptheme-"] .chat-msg {
+.chat-msg {
   background: var(--t-deep);
   border-color: var(--t-border);
 }
 
-[class*="ptheme-"] .chat-msg.mine {
+.chat-msg.mine {
   background: var(--t-grad-soft);
   border-color: var(--t-border-hi);
 }
 
-[class*="ptheme-"] .chat-attach-btn,
-[class*="ptheme-"] .chat-attachment-file,
-[class*="ptheme-"] .chat-edit-banner,
-[class*="ptheme-"] .basket-box,
-[class*="ptheme-"] .basket-chip,
-[class*="ptheme-"] .locked-block-pill,
-[class*="ptheme-"] .return-basket-btn,
-[class*="ptheme-"] .move-arrow-btn,
-[class*="ptheme-"] .crumb-subpill,
-[class*="ptheme-"] .card-meta-pill,
-[class*="ptheme-"] .room-stat-pill,
-[class*="ptheme-"] .room-share-btn,
-[class*="ptheme-"] .room-like-btn {
+.chat-attach-btn,
+.chat-attachment-file,
+.chat-edit-banner,
+.basket-box,
+.basket-chip,
+.locked-block-pill,
+.return-basket-btn,
+.move-arrow-btn,
+.crumb-subpill,
+.card-meta-pill,
+.room-stat-pill,
+.room-share-btn,
+.room-like-btn,
+.share-branch-btn,
+.bookmark-branch-btn,
+.like-branch-btn,
+.chat-top-share,
+.chat-top-like,
+.chat-home-btn {
   background: var(--t-tint);
   border-color: var(--t-border);
   color: var(--t-text);
 }
 
-[class*="ptheme-"] .final-chain-card,
-[class*="ptheme-"] .fantasy-item.final-bookmark {
-  background: var(--t-grad-soft);
-  border-color: var(--t-border-hi);
-}
-
-[class*="ptheme-"] .chat-room-footer,
-[class*="ptheme-"] .word-card-footer,
-[class*="ptheme-"] .profile-menu-divider {
+.chat-room-footer,
+.word-card-footer {
   border-color: var(--t-border);
-  background-color: transparent;
 }
 
-[class*="ptheme-"] .profile-menu-divider {
+.profile-menu-divider {
   background: var(--t-border);
 }
 
-[class*="ptheme-"] .empty-text,
-[class*="ptheme-"] .chat-room-preview,
-[class*="ptheme-"] .breadcrumbs,
-[class*="ptheme-"] .chat-msg-author,
-[class*="ptheme-"] .chat-msg-counter,
-[class*="ptheme-"] .floor-badge,
-[class*="ptheme-"] .basket-header,
-[class*="ptheme-"] .basket-hint,
-[class*="ptheme-"] .block-meta,
-[class*="ptheme-"] .grab-branch-btn,
-[class*="ptheme-"] .chat-sub-inline-btn,
-[class*="ptheme-"] .chat-sub-bar-btn,
-[class*="ptheme-"] .open-chat-btn {
+.empty-text,
+.chat-room-preview,
+.breadcrumbs,
+.chat-msg-author,
+.chat-msg-counter,
+.floor-badge,
+.basket-header,
+.basket-hint,
+.block-meta,
+.grab-branch-btn,
+.chat-sub-inline-btn,
+.open-chat-btn,
+.search-clear-btn,
+.msg-edit-btn,
+.chat-empty {
   color: var(--t-accent);
 }

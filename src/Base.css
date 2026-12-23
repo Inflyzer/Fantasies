@@ -3,11 +3,36 @@
 @import './Chat.css';
 @import './Profile.css';
 
+:root {
+  --c1: #ec4899;
+  --c2: #e11d48;
+  --c-ring: #f9a8d4;
+  --t-bg: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
+  --t-solid: #18040e;
+  --t-deep: rgba(19, 4, 12, 0.88);
+  --t-card: rgba(38, 10, 24, 0.8);
+  --t-grad: linear-gradient(135deg, #ec4899, #e11d48);
+  --t-grad-top: linear-gradient(180deg, #f472b6 0%, #ec4899 48%, #db2777 100%);
+  --t-grad-soft: linear-gradient(180deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.22));
+  --t-glow: rgba(236, 72, 153, 0.55);
+  --t-glow-hi: rgba(236, 72, 153, 0.9);
+  --t-inset-dark: rgba(131, 24, 67, 0.45);
+  --t-tint: rgba(244, 114, 182, 0.16);
+  --t-tint-hi: rgba(244, 114, 182, 0.32);
+  --t-border: rgba(244, 114, 182, 0.38);
+  --t-border-hi: rgba(251, 113, 133, 0.72);
+  --t-text: #fbcfe8;
+  --t-accent: #f472b6;
+  --t-danger-bg: rgba(225, 29, 72, 0.22);
+  --t-danger-border: rgba(251, 113, 133, 0.5);
+  --t-danger-text: #fda4af;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #020d08;
+  background-color: var(--t-solid);
   color: #ecfdf5;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-user-select: none;
@@ -23,7 +48,7 @@ textarea {
 
 .page {
   min-height: 100dvh;
-  background: radial-gradient(circle at top right, #064e3b, #031c14 55%, #020d08);
+  background: var(--t-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -40,19 +65,19 @@ textarea {
 .glass-box {
   width: 100%;
   max-width: 360px;
-  background: rgba(6, 40, 29, 0.72);
+  background: var(--t-card);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 185, 129, 0.28);
+  border: 1px solid var(--t-border);
   border-radius: 24px;
   padding: 24px;
-  box-shadow: 0 25px 50px -12px rgba(4, 120, 87, 0.3);
+  box-shadow: 0 25px 50px -12px var(--t-glow);
   box-sizing: border-box;
 }
 
 .box-title {
   text-align: center;
   margin: 0 0 20px;
-  color: #d1fae5;
+  color: #fff;
 }
 
 .input-wrapper {
@@ -64,8 +89,8 @@ textarea {
   padding: 12px 14px;
   margin-bottom: 12px;
   border-radius: 14px;
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  background: rgba(2, 20, 14, 0.78);
+  border: 1px solid var(--t-border);
+  background: var(--t-deep);
   color: #fff;
   font-size: 15px;
   outline: none;
@@ -74,7 +99,7 @@ textarea {
 }
 
 .input:focus {
-  border-color: rgba(52, 211, 153, 0.65);
+  border-color: var(--t-border-hi);
 }
 
 .password-input {
@@ -99,12 +124,12 @@ textarea {
   padding: 14px;
   border-radius: 14px;
   border: none;
-  background: linear-gradient(135deg, #10b981, #047857);
+  background: var(--t-grad);
   color: #fff;
   font-weight: 600;
   font-size: 16px;
   cursor: pointer;
-  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.45);
+  box-shadow: 0 10px 25px -5px var(--t-glow);
   transition: opacity 0.2s, transform 0.1s;
 }
 
@@ -121,16 +146,16 @@ textarea {
 .btn-ghost {
   padding: 8px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  background: rgba(16, 185, 129, 0.12);
-  color: #a7f3d0;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: var(--t-text);
   font-size: 13px;
   cursor: pointer;
   transition: background 0.2s;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(16, 185, 129, 0.22);
+  background: var(--t-tint-hi);
 }
 
 .full-btn {
@@ -146,7 +171,7 @@ textarea {
 }
 
 .error-text {
-  color: #fda4af;
+  color: var(--t-danger-text);
   font-size: 13px;
   margin: 14px 0 0;
   text-align: center;
@@ -156,15 +181,14 @@ textarea {
   text-align: center;
   margin-top: 22px;
   font-size: 14px;
-  color: #a7f3d0;
+  color: var(--t-text);
 }
 
 .auth-switch b {
-  color: #34d399;
+  color: var(--t-accent);
   cursor: pointer;
 }
 
-/* Header (для внутренних экранов) */
 .header {
   position: relative;
   width: 100%;
@@ -173,10 +197,10 @@ textarea {
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  background: rgba(6, 40, 29, 0.68);
+  background: var(--t-card);
   border-radius: 16px;
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  box-shadow: 0 8px 24px rgba(2, 18, 12, 0.5);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   box-sizing: border-box;
 }
 
@@ -191,7 +215,7 @@ textarea {
 .avatar,
 .hub-profile-avatar {
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: var(--t-grad);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,22 +226,22 @@ textarea {
 .avatar {
   width: 40px;
   height: 40px;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 14px var(--t-glow);
 }
 
 .hub-profile-avatar {
   width: 44px;
   height: 44px;
-  border: 1.5px solid rgba(52, 211, 153, 0.55);
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
+  border: 1.5px solid var(--t-border-hi);
+  box-shadow: 0 4px 16px var(--t-glow);
 }
 
 .avatar.is-placeholder,
 .hub-profile-avatar.is-placeholder {
-  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
-  border: 1.5px solid rgba(105, 240, 174, 0.35);
+  background: var(--t-deep);
+  border: 1.5px solid var(--t-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.45);
-  color: #69f0ae;
+  color: var(--t-accent);
 }
 
 .avatar-img {
@@ -232,7 +256,6 @@ textarea {
   color: #ffffff;
 }
 
-/* Бейджи непрочитанных сообщений */
 .avatar-wrap {
   position: relative;
   display: inline-flex;
@@ -246,12 +269,11 @@ textarea {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #10b981;
-  border: 2px solid #031c14;
-  box-shadow: 0 0 8px #10b981;
+  background: var(--c1);
+  border: 2px solid var(--t-solid);
+  box-shadow: 0 0 8px var(--c1);
 }
 
-/* Главное меню с 4 категориями */
 .hub-container {
   width: 100%;
   max-width: 400px;
@@ -267,7 +289,7 @@ textarea {
   font-size: 26px;
   font-weight: 800;
   letter-spacing: 0.2px;
-  text-shadow: 0 4px 18px rgba(4, 120, 87, 0.55);
+  text-shadow: 0 4px 18px var(--t-glow);
 }
 
 .hub-grid {
@@ -328,12 +350,11 @@ textarea {
   line-height: 1.35;
 }
 
-/* Плашка подтверждения выхода */
 .exit-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(2, 13, 8, 0.85);
+  background: rgba(0, 0, 0, 0.82);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
