@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { savePhotoFlight } from './Flight';
+import { notifyFlightTargetMounted, savePhotoFlight } from './Flight';
 import { MoonArt, SparkArt } from './Arts';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
@@ -39,6 +39,8 @@ export default function Stage({
   onAlbumChange,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarBoxRef = useRef<HTMLDivElement>(null);
+  const secondaryBoxRef = useRef<HTMLButtonElement>(null);
 
   const secondaryPhoto =
     photos.length === 0
@@ -59,6 +61,15 @@ export default function Stage({
   const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
+
+  useLayoutEffect(() => {
+    if (avatarBoxRef.current && avatarPhoto) {
+      notifyFlightTargetMounted(avatarPhoto.id, avatarBoxRef.current);
+    }
+    if (secondaryBoxRef.current && secondaryPhoto) {
+      notifyFlightTargetMounted(secondaryPhoto.id, secondaryBoxRef.current);
+    }
+  });
 
   const triggerUploadOrEmpty = () => {
     if (isOwner) {
@@ -172,6 +183,7 @@ export default function Stage({
           )}
 
           <div
+            ref={avatarBoxRef}
             data-flight-id={avatarPhoto?.id}
             data-flight-circle="1"
             className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
@@ -187,6 +199,7 @@ export default function Stage({
 
         {!loading && (
           <button
+            ref={secondaryBoxRef}
             type="button"
             data-flight-id={secondaryPhoto?.id}
             data-flight-circle="1"
