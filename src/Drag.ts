@@ -35,7 +35,8 @@ export function useGridDrag({
   const suppressClickRef = useRef(false);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
-  const rafIdRef = useRef<number>(0);
+  const lastTargetIdRef = useRef<string | null>(null);
+  const lastSwapAtRef = useRef<number>(0);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -97,22 +98,46 @@ export function useGridDrag({
     const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
     const targetId = tile?.getAttribute('data-photo-id');
 
-    if (!targetId || targetId === activeId) return;
+    if (!targetId || targetId === activeId) {
+      lastTargetIdRef.current = null;
+      return;
+    }
+
+    const now = performance.now();
+    if (targetId === lastTargetIdRef.current && now - lastSwapAtRef.current < 240) {
+      return;
+    }
+
+    const rect = tile!.getBoundingClientRect();
+    const insetX = rect.width * 0.16;
+    const insetY = rect.height * 0.16;
+    if (
+      clientX < rect.left + insetX ||
+      clientX > rect.right - insetX ||
+      clientY < rect.top + insetY ||
+      clientY > rect.bottom - insetY
+    ) {
+      return;
+    }
 
     const list =
       draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
     const fromIdx = list.findIndex((p) => p.id === activeId);
     const toIdx = list.findIndex((p) => p.id === targetId);
 
-    const next = moveArrayItem(list, fromIdx, toIdx);
-    if (next === list) return;
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+    lastTargetIdRef.current = targetId;
+    lastSwapAtRef.current = now;
 
     captureRects();
-    onDraftChangeRef.current(next);
+    onDraftChangeRef.current(moveArrayItem(list, fromIdx, toIdx));
   };
 
   useEffect(() => {
     if (!draggingId) return;
+
+    let rafId = 0;
 
     const autoScrollLoop = () => {
       const pos = pointerPosRef.current;
@@ -140,13 +165,11 @@ export function useGridDrag({
           }
         }
       }
-      rafIdRef.current = window.requestAnimationFrame(autoScrollLoop);
+      rafId = window.requestAnimationFrame(autoScrollLoop);
     };
 
-    rafIdRef.current = window.requestAnimationFrame(autoScrollLoop);
-    return () => {
-      window.cancelAnimationFrame(rafIdRef.current);
-    };
+    rafId = window.requestAnimationFrame(autoScrollLoop);
+    return () => window.cancelAnimationFrame(rafId);
   }, [draggingId]);
 
   useEffect(() => {
@@ -214,6 +237,7 @@ export function useGridDrag({
       startPosRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
+      lastTargetIdRef.current = null;
 
       if (draggingIdRef.current) {
         draggingIdRef.current = null;
