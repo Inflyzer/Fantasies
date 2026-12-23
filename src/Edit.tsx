@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from './Db';
+import { useHistoryGuard } from './Route';
 import FloorBuilder, { type BlockItem } from './Form';
 import MyList from './List';
 
@@ -47,9 +48,6 @@ export default function Manage({
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const editingIdRef = useRef(editingId);
-  editingIdRef.current = editingId;
-
   useEffect(() => {
     if (mode === 'create' && !editingId) {
       setBasket([...prefixPath]);
@@ -57,21 +55,12 @@ export default function Manage({
     }
   }, [mode, prefixPath, editingId]);
 
-  useEffect(() => {
-    if (!editingId) return;
-    window.history.pushState({ __inApp: true, __editFantasy: true }, '', window.location.href);
-
-    const handlePop = (e: PopStateEvent) => {
-      if (!editingIdRef.current) return;
-      e.stopImmediatePropagation();
-      setEditingId(null);
-      setBasket([]);
-      setFloors([[{ text: '', locked: false }]]);
-    };
-
-    window.addEventListener('popstate', handlePop, true);
-    return () => window.removeEventListener('popstate', handlePop, true);
-  }, [editingId]);
+  useHistoryGuard(Boolean(editingId), '__editFantasy', () => {
+    setEditingId(null);
+    setBasket([]);
+    setFloors([[{ text: '', locked: false }]]);
+    return true;
+  });
 
   const startEdit = (item: Fantasy) => {
     setEditingId(item.id);

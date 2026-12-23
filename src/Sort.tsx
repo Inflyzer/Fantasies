@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { useHistoryGuard } from './Route';
 
 export type SortMode = 'edit' | 'list' | null;
 
@@ -36,13 +37,18 @@ export function useAlbumSort(
   const [historyStack, setHistoryStack] = useState<DraftSnapshot[]>([]);
 
   const reordering = sortMode !== null;
-  const reorderingRef = useRef(reordering);
-  reorderingRef.current = reordering;
 
   const draftRef = useRef(draftPhotos);
   draftRef.current = draftPhotos;
   const deletedRef = useRef(deletedIds);
   deletedRef.current = deletedIds;
+
+  const clearStorage = () => {
+    try {
+      sessionStorage.removeItem(sortActiveKey);
+      sessionStorage.removeItem(draftStorageKey);
+    } catch {}
+  };
 
   useEffect(() => {
     if (!reordering) {
@@ -55,10 +61,7 @@ export function useAlbumSort(
     if (!reordering || loading) return;
 
     if (photos.length === 0) {
-      try {
-        sessionStorage.removeItem(sortActiveKey);
-        sessionStorage.removeItem(draftStorageKey);
-      } catch {}
+      clearStorage();
       setSortMode(null);
       setDraftPhotos([]);
       setDeletedIds([]);
@@ -169,9 +172,6 @@ export function useAlbumSort(
 
   const canUndo = reordering && historyStack.length > 0;
 
-  const hasOrderChangedRef = useRef(hasOrderChanged);
-  hasOrderChangedRef.current = hasOrderChanged;
-
   const getPayload = (): AlbumDraftPayload => {
     const delSet = new Set(deletedRef.current);
     const deletedPhotos = photos.filter((p) => delSet.has(p.id));
@@ -181,44 +181,18 @@ export function useAlbumSort(
     return { ordered, deletedPhotos };
   };
 
-  const getPayloadRef = useRef(getPayload);
-  getPayloadRef.current = getPayload;
-
-  const onApplyRef = useRef(onApplyDraft);
-  onApplyRef.current = onApplyDraft;
-
-  useEffect(() => {
-    if (!reordering) return;
-
-    if (!window.history.state?.__albumSort) {
-      window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
+  useHistoryGuard(reordering, '__albumSort', async () => {
+    if (hasOrderChanged && confirm('Сохранить изменения?')) {
+      const ok = await onApplyDraft(getPayload());
+      if (!ok) return false;
     }
-
-    const handlePop = async (e: PopStateEvent) => {
-      if (!reorderingRef.current) return;
-      e.stopImmediatePropagation();
-      if (hasOrderChangedRef.current) {
-        if (confirm('Сохранить изменения?')) {
-          const ok = await onApplyRef.current(getPayloadRef.current());
-          if (!ok) {
-            window.history.pushState({ __inApp: true, __albumSort: true }, '', window.location.href);
-            return;
-          }
-        }
-      }
-      try {
-        sessionStorage.removeItem(sortActiveKey);
-        sessionStorage.removeItem(draftStorageKey);
-      } catch {}
-      setSortMode(null);
-      setDraftPhotos([]);
-      setDeletedIds([]);
-      setHistoryStack([]);
-    };
-
-    window.addEventListener('popstate', handlePop, true);
-    return () => window.removeEventListener('popstate', handlePop, true);
-  }, [reordering, sortActiveKey, draftStorageKey]);
+    clearStorage();
+    setSortMode(null);
+    setDraftPhotos([]);
+    setDeletedIds([]);
+    setHistoryStack([]);
+    return true;
+  });
 
   const startEditing = (initialMode: 'edit' | 'list' = 'edit') => {
     if (photos.length === 0) return;
@@ -255,10 +229,7 @@ export function useAlbumSort(
   };
 
   const closeReordering = () => {
-    try {
-      sessionStorage.removeItem(sortActiveKey);
-      sessionStorage.removeItem(draftStorageKey);
-    } catch {}
+    clearStorage();
     setSortMode(null);
     setDraftPhotos([]);
     setDeletedIds([]);

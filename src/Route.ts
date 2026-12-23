@@ -26,6 +26,38 @@ function resetHistoryToMain() {
   window.history.pushState({ __inApp: true }, '', base);
 }
 
+export function useHistoryGuard(
+  active: boolean,
+  flagKey: string,
+  onBack: () => boolean | Promise<boolean>
+) {
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+
+  useEffect(() => {
+    if (!active) return;
+
+    if (!window.history.state?.[flagKey]) {
+      window.history.pushState({ __inApp: true, [flagKey]: true }, '', window.location.href);
+    }
+
+    const handlePop = async (e: PopStateEvent) => {
+      if (!activeRef.current) return;
+      e.stopImmediatePropagation();
+      const allowClose = await onBackRef.current();
+      if (!allowClose) {
+        window.history.pushState({ __inApp: true, [flagKey]: true }, '', window.location.href);
+      }
+    };
+
+    window.addEventListener('popstate', handlePop, true);
+    return () => window.removeEventListener('popstate', handlePop, true);
+  }, [active, flagKey]);
+}
+
 export function useRouteSync({
   initialRoute,
   view,
