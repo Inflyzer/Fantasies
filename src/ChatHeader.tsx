@@ -15,21 +15,31 @@ interface Props {
 }
 
 export default function ChatHeader({
-  path, isSubscribed, subLoading, likesCount, isLiked, likeDisabled,
-  onBack, onGoHome, onToggleSub, onToggleLike,
+  path,
+  isSubscribed,
+  subLoading,
+  likesCount,
+  isLiked,
+  likeDisabled,
+  onBack,
+  onGoHome,
+  onToggleSub,
+  onToggleLike,
 }: Props) {
   const { isCopied, triggerShare } = useShareCopy();
-
-  const handleShareChat = () => {
-    const title = path.length === 0 ? 'Общий чат' : `Чат: ${path.join(' + ')}`;
-    triggerShare(buildChatShareUrl(path), title);
-  };
 
   if (path.length === 0) {
     return (
       <div className="chat-top-bar">
-        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>← Назад</button>
-        <div className="breadcrumbs" style={{ flex: 1 }}>Общий чат</div>
+        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>
+          ← Назад
+        </button>
+        <div className="breadcrumbs" style={{ flex: 1 }}>
+          Общий чат
+        </div>
+        <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">
+          ⌂
+        </button>
       </div>
     );
   }
@@ -38,13 +48,21 @@ export default function ChatHeader({
     <>
       <div className="breadcrumbs breadcrumbs-pills">
         <div className="crumb-pills-list">
-          {path.map((step, idx) => <span key={idx} className="crumb-subpill">{step}</span>)}
+          {path.map((step, idx) => (
+            <span key={idx} className="crumb-subpill">
+              {step}
+            </span>
+          ))}
         </div>
       </div>
 
       <div className="chat-top-bar">
-        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>← Назад</button>
-        <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">⌂</button>
+        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>
+          ← Назад
+        </button>
+        <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">
+          ⌂
+        </button>
         <button
           type="button"
           className={`btn-ghost chat-sub-inline-btn ${isSubscribed ? 'subscribed' : ''}`}
@@ -53,10 +71,20 @@ export default function ChatHeader({
         >
           {subLoading ? '...' : isSubscribed ? '🔕' : '🔔'}
         </button>
-        <button type="button" className="btn-ghost chat-top-share" onClick={handleShareChat} title="Поделиться чатом">
+        <button
+          type="button"
+          className="btn-ghost chat-top-share"
+          onClick={() => triggerShare(buildChatShareUrl(path), `Чат: ${path.join(' + ')}`)}
+          title="Поделиться чатом"
+        >
           {isCopied() ? '✓' : '↗'}
         </button>
-        <button type="button" className={`btn-ghost chat-top-like ${isLiked ? 'liked' : ''}`} onClick={onToggleLike} disabled={likeDisabled}>
+        <button
+          type="button"
+          className={`btn-ghost chat-top-like ${isLiked ? 'liked' : ''}`}
+          onClick={onToggleLike}
+          disabled={likeDisabled}
+        >
           {isLiked ? '❤️' : '🤍'} {likesCount}
         </button>
       </div>
