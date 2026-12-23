@@ -3,36 +3,11 @@
 @import './Chat.css';
 @import './Profile.css';
 
-:root {
-  --c1: #ec4899;
-  --c2: #e11d48;
-  --c-ring: #f9a8d4;
-  --t-bg: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
-  --t-solid: #18040e;
-  --t-deep: rgba(19, 4, 12, 0.88);
-  --t-card: rgba(38, 10, 24, 0.8);
-  --t-grad: linear-gradient(135deg, #ec4899, #e11d48);
-  --t-grad-top: linear-gradient(180deg, #f472b6 0%, #ec4899 48%, #db2777 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.22));
-  --t-glow: rgba(236, 72, 153, 0.55);
-  --t-glow-hi: rgba(236, 72, 153, 0.9);
-  --t-inset-dark: rgba(131, 24, 67, 0.45);
-  --t-tint: rgba(244, 114, 182, 0.16);
-  --t-tint-hi: rgba(244, 114, 182, 0.32);
-  --t-border: rgba(244, 114, 182, 0.38);
-  --t-border-hi: rgba(251, 113, 133, 0.72);
-  --t-text: #fbcfe8;
-  --t-accent: #f472b6;
-  --t-danger-bg: rgba(225, 29, 72, 0.22);
-  --t-danger-border: rgba(251, 113, 133, 0.5);
-  --t-danger-text: #fda4af;
-}
-
 html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--t-solid);
+  background-color: var(--t-solid, #01120a);
   color: #ecfdf5;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-user-select: none;
@@ -114,6 +89,7 @@ textarea {
   transform: translateY(-50%);
   background: none;
   border: none;
+  color: var(--t-accent);
   cursor: pointer;
   padding: 4px;
   display: flex;

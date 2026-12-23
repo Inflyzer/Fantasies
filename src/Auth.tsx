@@ -21,7 +21,7 @@ function PasswordInput({ value, placeholder, show, onToggle, onChange, marginBot
         onChange={(e) => onChange(e.target.value)}
       />
       <button type="button" className="eye-btn" onClick={onToggle} aria-label="Показать пароль">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           {show ? (
             <>
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -56,7 +56,7 @@ function formatAuthError(message: string): string {
   return 'Ошибка авторизации: ' + message;
 }
 
-export default function Auth() {
+export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?: string }) {
   const [isReg, setIsReg] = useState(false);
   const [nick, setNick] = useState('');
   const [pass, setPass] = useState('');
@@ -95,7 +95,7 @@ export default function Auth() {
   };
 
   return (
-    <div className="page">
+    <div className={`page ${themeClass}`}>
       <form className="glass-box" onSubmit={handleSubmit}>
         <h2 className="box-title">{isReg ? 'Регистрация' : 'Вход'}</h2>
 
