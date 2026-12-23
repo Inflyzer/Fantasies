@@ -26,6 +26,18 @@ export function useAppNavigation(displayName: string) {
 
   const isHub = view === 'hub';
 
+  const resetRouteFields = useCallback((nextView: RouteView, nextProfile: string | null = null) => {
+    setExitConfirmOpen(false);
+    setView(nextView);
+    setPath([]);
+    setSharedChatKey(null);
+    setProfileAuthor(nextProfile);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
+    setBranchPrefix([]);
+  }, []);
+
   const applyPopRoute = useCallback((next: ReturnType<typeof parseRouteFromLocation>) => {
     setExitConfirmOpen(false);
     setView(next.view);
@@ -60,48 +72,18 @@ export function useAppNavigation(displayName: string) {
   useEffect(() => {
     const onOpenProfile = (e: Event) => {
       const author = (e as CustomEvent<string>).detail;
-      if (!author) return;
-      setExitConfirmOpen(false);
-      setView('profile');
-      setProfileAuthor(author);
-      setAlbumMode(null);
-      setAlbumIndex(0);
-      setAlbumFromGrid(false);
+      if (author) resetRouteFields('profile', author);
     };
 
     window.addEventListener('app:open-profile', onOpenProfile);
     return () => window.removeEventListener('app:open-profile', onOpenProfile);
-  }, []);
+  }, [resetRouteFields]);
 
   const handleStayInApp = () => {
     if (!window.history.state?.__inApp) {
       window.history.pushState({ __inApp: true }, '', window.location.href);
     }
     setExitConfirmOpen(false);
-  };
-
-  const goHub = () => {
-    setExitConfirmOpen(false);
-    setView('hub');
-    setPath([]);
-    setSharedChatKey(null);
-    setProfileAuthor(null);
-    setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
-    setBranchPrefix([]);
-  };
-
-  const goCategoryRoot = () => {
-    setExitConfirmOpen(false);
-    setView('feed');
-    setPath([]);
-    setSharedChatKey(null);
-    setProfileAuthor(null);
-    setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
-    setBranchPrefix([]);
   };
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
@@ -121,8 +103,9 @@ export function useAppNavigation(displayName: string) {
   };
 
   const resetToView = (nextView: RouteView) => {
-    if (nextView === 'hub') return goHub();
-    if (nextView === 'feed') return goCategoryRoot();
+    if (nextView === 'hub' || nextView === 'feed') {
+      return resetRouteFields(nextView, null);
+    }
 
     setExitConfirmOpen(false);
 
@@ -132,28 +115,20 @@ export function useAppNavigation(displayName: string) {
         (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
 
       if (isAlreadyMyPage) {
-        if (albumMode !== null) {
-          window.history.back();
-        }
+        if (albumMode !== null) window.history.back();
         return;
       }
     }
 
-    setView(nextView);
-    setPath([]);
-    setSharedChatKey(null);
-    setBranchPrefix([]);
-    setProfileAuthor(nextView === 'profile' ? displayName : null);
-    setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
+    resetRouteFields(nextView, nextView === 'profile' ? displayName : null);
   };
 
   return {
     view,
     setView,
     path,
-    setPath: (nextPath: string[]) => (nextPath.length === 0 ? goCategoryRoot() : setPath(nextPath)),
+    setPath: (nextPath: string[]) =>
+      nextPath.length === 0 ? resetRouteFields('feed') : setPath(nextPath),
     sharedChatKey,
     setSharedChatKey,
     openBookmarkBranch: (words: string[]) => {
@@ -170,11 +145,8 @@ export function useAppNavigation(displayName: string) {
     activeProfileAuthor,
     setProfileAuthor,
     albumMode,
-    setAlbumMode: (mode: 'grid' | 'carousel' | null) => updateAlbum(mode, albumIndex, albumFromGrid),
     albumIndex,
-    setAlbumIndex: (idx: number) => updateAlbum(albumMode, idx, albumFromGrid),
     albumFromGrid,
-    setAlbumFromGrid: (fromGrid: boolean) => updateAlbum(albumMode, albumIndex, fromGrid),
     updateAlbum,
     branchPrefix,
     setBranchPrefix,

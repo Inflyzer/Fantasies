@@ -3,8 +3,7 @@ import { type Fantasy } from './Edit';
 import { getComboKey } from './Tree';
 
 export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
-  const valid = new Set<string>();
-  valid.add('__GLOBAL__');
+  const valid = new Set<string>(['__GLOBAL__']);
 
   for (const f of fantasies) {
     const floors = f.steps || [];
@@ -45,14 +44,12 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
     const [{ data: msgs }, { data: subs }, { data: likes }] = await Promise.all([
       supabase.from('branch_messages').select('combo_key, file_url, attachments'),
       supabase.from('chat_subs').select('combo_key'),
-      supabase.from('branch_likes').select('combo_key')
+      supabase.from('branch_likes').select('combo_key'),
     ]);
 
-    const activeSubKeys = new Set<string>();
-    (subs || []).forEach((s: any) => activeSubKeys.add(s.combo_key));
-
+    const activeSubKeys = new Set<string>((subs || []).map((s: any) => s.combo_key));
     const orphanKeys = new Set<string>();
-    const filesToDelete: string[] = [];
+    const filesToDelete = new Set<string>();
 
     const extractPath = (url?: string | null) => {
       if (!url) return;
@@ -60,37 +57,38 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
       const idx = url.indexOf(marker);
       if (idx !== -1) {
         const p = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
-        if (p) filesToDelete.push(p);
+        if (p) filesToDelete.add(p);
       }
     };
 
-    (msgs || []).forEach((m: any) => {
+    for (const m of msgs || []) {
       if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
         orphanKeys.add(m.combo_key);
         extractPath(m.file_url);
         if (Array.isArray(m.attachments)) {
-          m.attachments.forEach((a: any) => extractPath(a?.url));
+          for (const a of m.attachments) extractPath(a?.url);
         }
       }
-    });
+    }
 
-    (likes || []).forEach((l: any) => {
+    for (const l of likes || []) {
       if (!validKeys.has(l.combo_key) && !activeSubKeys.has(l.combo_key)) {
         orphanKeys.add(l.combo_key);
       }
-    });
+    }
 
     if (orphanKeys.size === 0) return;
 
     const keysArr = Array.from(orphanKeys);
+    const filesArr = Array.from(filesToDelete);
 
-    if (filesToDelete.length > 0) {
-      await supabase.storage.from('chat-files').remove(filesToDelete);
+    if (filesArr.length > 0) {
+      await supabase.storage.from('chat-files').remove(filesArr);
     }
 
     await Promise.all([
       supabase.from('branch_messages').delete().in('combo_key', keysArr),
-      supabase.from('branch_likes').delete().in('combo_key', keysArr)
+      supabase.from('branch_likes').delete().in('combo_key', keysArr),
     ]);
   } catch (e) {
     console.warn('cleanupOrphanChats error:', e);

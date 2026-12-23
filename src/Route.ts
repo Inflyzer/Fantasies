@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
-import { getBaseUrl, resetHistoryToMain } from './NavHistory';
 
 interface SyncParams {
   initialRoute: ReturnType<typeof parseRouteFromLocation>;
@@ -15,6 +14,16 @@ interface SyncParams {
   pendingReplaceRef: React.MutableRefObject<boolean>;
   setExitConfirmOpen: (open: boolean) => void;
   applyPopRoute: (next: ReturnType<typeof parseRouteFromLocation>) => void;
+}
+
+function getBaseUrl(): string {
+  return window.location.pathname + window.location.search;
+}
+
+function resetHistoryToMain() {
+  const base = getBaseUrl();
+  window.history.replaceState(null, '', base);
+  window.history.pushState({ __inApp: true }, '', base);
 }
 
 export function useRouteSync({
