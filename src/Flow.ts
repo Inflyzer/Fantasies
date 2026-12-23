@@ -1,5 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
+
+export interface OriginRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  isCircle?: boolean;
+}
+
+export interface ClosingFlight {
+  url: string;
+  from: OriginRect;
+  to: OriginRect;
+}
 
 interface UseAlbumFlowParams {
   isOwner: boolean;
@@ -12,6 +26,26 @@ interface UseAlbumFlowParams {
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
+}
+
+function measureHeroOrigin(idx: number): OriginRect | null {
+  const candidates = Array.from(
+    document.querySelectorAll(`[data-hero-photo-idx="${idx}"]`)
+  ) as HTMLElement[];
+  const target = candidates[candidates.length - 1] || candidates[0];
+  if (!target) return null;
+  const r = target.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  return { left: r.left, top: r.top, width: r.width, height: r.height, isCircle: true };
+}
+
+function measureGridTileOrigin(photoId?: string): OriginRect | null {
+  if (!photoId) return null;
+  const el = document.querySelector(`[data-photo-id="${photoId}"]`) as HTMLElement | null;
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  return { left: r.left, top: r.top, width: r.width, height: r.height, isCircle: false };
 }
 
 export function useAlbumFlow({
@@ -28,11 +62,60 @@ export function useAlbumFlow({
 }: UseAlbumFlowParams) {
   const [deletingAll, setDeletingAll] = useState(false);
   const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
-  const [carouselOpening, setCarouselOpening] = useState(false);
+  const [openingOrigin, setOpeningOrigin] = useState<OriginRect | null>(null);
+  const [closingFlight, setClosingFlight] = useState<ClosingFlight | null>(null);
+
+  const stageElRef = useRef<HTMLDivElement | null>(null);
+  const prevModeRef = useRef<'grid' | 'carousel'>(viewMode);
+  const prevIdxRef = useRef<number>(currentIndex);
+  const wasFromGridRef = useRef<boolean>(cameFromGrid);
+  const closingToGridRef = useRef<boolean>(false);
+
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+  const cameFromGridRef = useRef(cameFromGrid);
+  cameFromGridRef.current = cameFromGrid;
+
+  const setStageRef = (el: HTMLDivElement | null) => {
+    stageElRef.current = el;
+  };
+
+  useLayoutEffect(() => {
+    if (viewMode === 'carousel' && openingOrigin === null && prevModeRef.current !== 'carousel') {
+      const origin = measureHeroOrigin(currentIndex);
+      if (origin) {
+        setOpeningOrigin(origin);
+      }
+    }
+
+    if (viewMode === 'grid' && prevModeRef.current === 'carousel' && closingToGridRef.current) {
+      closingToGridRef.current = false;
+      const fromRect = (window as any).__albumLastStageRect as OriginRect | undefined;
+      delete (window as any).__albumLastStageRect;
+
+      const targetPhoto = photos[prevIdxRef.current];
+      const toRect = measureGridTileOrigin(targetPhoto?.id);
+      if (fromRect && toRect && targetPhoto) {
+        setClosingFlight({
+          url: targetPhoto.url,
+          from: fromRect,
+          to: toRect,
+        });
+      }
+    }
+
+    prevModeRef.current = viewMode;
+    prevIdxRef.current = currentIndex;
+    wasFromGridRef.current = cameFromGrid;
+  }, [viewMode, currentIndex, cameFromGrid, openingOrigin, photos]);
 
   useEffect(() => {
     if (viewMode !== 'carousel') {
-      setCarouselOpening(false);
+      setOpeningOrigin(null);
       setSlideAnim('none');
     }
   }, [viewMode]);
@@ -46,15 +129,73 @@ export function useAlbumFlow({
     }
   }, [loading, photos.length, currentIndex, viewMode, cameFromGrid, onStateChange]);
 
-  const openFromTile = (idx: number) => {
+  const captureCurrentStageRect = (): OriginRect | null => {
+    const el = stageElRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height, isCircle: false };
+  };
+
+  const openFromTile = (idx: number, originRect: OriginRect | null) => {
     setSlideAnim('none');
-    setCarouselOpening(true);
+    setClosingFlight(null);
+    setOpeningOrigin(originRect ? { ...originRect, isCircle: false } : null);
     onStateChange('carousel', idx, true);
   };
 
   const closeToGrid = () => {
+    const fromRect = captureCurrentStageRect();
+    if (fromRect) {
+      (window as any).__albumLastStageRect = fromRect;
+    }
+    closingToGridRef.current = true;
     onStateChange('grid', 0, false);
   };
+
+  const closeWithAnimation = () => {
+    if (closingFlight) return;
+
+    if (viewMode === 'carousel') {
+      if (cameFromGrid) {
+        closeToGrid();
+        return;
+      }
+
+      const photo = photos[currentIndex];
+      const fromRect = captureCurrentStageRect();
+      const toRect = measureHeroOrigin(currentIndex);
+
+      if (photo && fromRect && toRect) {
+        setClosingFlight({
+          url: photo.url,
+          from: fromRect,
+          to: toRect,
+        });
+        window.setTimeout(() => {
+          window.history.back();
+        }, 235);
+        return;
+      }
+    }
+
+    window.history.back();
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      if (viewModeRef.current !== 'carousel') return;
+      if (cameFromGridRef.current) {
+        const fromRect = captureCurrentStageRect();
+        if (fromRect) {
+          (window as any).__albumLastStageRect = fromRect;
+        }
+        closingToGridRef.current = true;
+      }
+    };
+    window.addEventListener('popstate', onPop, true);
+    return () => window.removeEventListener('popstate', onPop, true);
+  }, []);
 
   const makeFirst = async () => {
     if (!isOwner || savingOrder || photos.length <= 1 || currentIndex === 0) return;
@@ -65,7 +206,7 @@ export function useAlbumFlow({
     next.unshift(picked);
     const ok = await onSaveOrder(next);
     if (ok) {
-      setCarouselOpening(false);
+      setOpeningOrigin(null);
       setSlideAnim('prev');
       onStateChange('carousel', 0, cameFromGrid);
     }
@@ -84,20 +225,20 @@ export function useAlbumFlow({
 
   const goPrev = () => {
     if (photos.length <= 1) return;
-    setCarouselOpening(false);
+    setOpeningOrigin(null);
     setSlideAnim('prev');
     onStateChange('carousel', currentIndex === 0 ? photos.length - 1 : currentIndex - 1, cameFromGrid);
   };
 
   const goNext = () => {
     if (photos.length <= 1) return;
-    setCarouselOpening(false);
+    setOpeningOrigin(null);
     setSlideAnim('next');
     onStateChange('carousel', currentIndex === photos.length - 1 ? 0 : currentIndex + 1, cameFromGrid);
   };
 
   const goFirst = () => {
-    setCarouselOpening(false);
+    setOpeningOrigin(null);
     setSlideAnim('prev');
     onStateChange('carousel', 0, cameFromGrid);
   };
@@ -105,9 +246,13 @@ export function useAlbumFlow({
   return {
     deletingAll,
     slideAnim,
-    carouselOpening,
+    openingOrigin,
+    closingFlight,
+    clearClosingFlight: () => setClosingFlight(null),
+    setStageRef,
     openFromTile,
     closeToGrid,
+    closeWithAnimation,
     makeFirst,
     deleteAll,
     goPrev,
