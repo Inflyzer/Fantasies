@@ -67,7 +67,6 @@
 .fantasy-item.final-bookmark {
   background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
   border-color: rgba(251, 113, 133, 0.65);
-  box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.45);
 }
 
 .final-chain-card {
@@ -76,11 +75,16 @@
   border-radius: 14px;
   border-style: solid;
   border-width: 1px;
+  box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.45);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   box-sizing: border-box;
+}
+
+.fantasy-item.final-bookmark {
+  box-shadow: 0 10px 25px -8px rgba(225, 29, 72, 0.35);
 }
 
 .void-empty-state {
@@ -101,14 +105,26 @@
   width: 100%;
 }
 
-.grab-branch-btn {
+.grab-branch-btn,
+.share-branch-btn,
+.bookmark-branch-btn,
+.like-branch-btn {
   padding: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  border-color: rgba(244, 114, 182, 0.35);
+  color: #fbcfe8;
+  flex-shrink: 0;
+}
+
+.grab-branch-btn {
   border-style: dashed;
   border-color: rgba(244, 114, 182, 0.5);
   color: #f472b6;
-  font-weight: 700;
-  font-size: 13px;
-  flex-shrink: 0;
+}
+
+.share-branch-btn {
+  font-size: 14px;
 }
 
 .branch-top-actions .open-chat-btn {
@@ -116,25 +132,10 @@
   min-width: 0;
   padding: 10px 8px;
   font-size: 13px;
-}
-
-.share-branch-btn,
-.bookmark-branch-btn,
-.like-branch-btn {
-  padding: 10px;
-  font-weight: 700;
-  border-color: rgba(244, 114, 182, 0.35);
-  color: #fbcfe8;
-  flex-shrink: 0;
-}
-
-.share-branch-btn,
-.bookmark-branch-btn {
-  font-size: 14px;
-}
-
-.like-branch-btn {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .bookmark-branch-btn.bookmarked {
@@ -313,12 +314,12 @@
 .chat-top-share {
   width: 38px;
   padding: 0 !important;
+  line-height: 1;
   color: #fbcfe8;
 }
 
 .chat-home-btn {
   font-size: 17px;
-  line-height: 1;
 }
 
 .chat-top-share {
@@ -347,14 +348,6 @@
   border-color: rgba(244, 114, 182, 0.35);
   color: #fbcfe8;
   gap: 4px;
-}
-
-.chat-room-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
 }
 
 .chat-room-preview {
@@ -410,7 +403,6 @@
 
 .chat-room-footer .room-stat-pill {
   flex: 1;
-  justify-content: center;
   background: rgba(244, 114, 182, 0.08);
   border: 1px solid rgba(244, 114, 182, 0.22);
   color: #fbcfe8;
@@ -421,19 +413,20 @@
   cursor: pointer;
 }
 
-.chat-room-footer .room-hide-btn {
+.chat-room-footer .room-hide-btn,
+.chat-room-footer .room-share-btn {
   flex: 0 0 36px;
   width: 36px;
   padding: 0;
+}
+
+.chat-room-footer .room-hide-btn {
   background: rgba(225, 29, 72, 0.16);
   border: 1px solid rgba(225, 29, 72, 0.38);
   color: #fda4af;
 }
 
 .chat-room-footer .room-share-btn {
-  flex: 0 0 36px;
-  width: 36px;
-  padding: 0;
   background: rgba(244, 114, 182, 0.14);
   border: 1px solid rgba(244, 114, 182, 0.32);
   color: #fbcfe8;
