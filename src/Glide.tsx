@@ -19,7 +19,7 @@ export default function Glide() {
     let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
     let fadedLayer: HTMLElement | null = null;
-    let closingBackdrop: HTMLElement | null = null;
+    let closingSnapshotEl: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -36,9 +36,9 @@ export default function Glide() {
         fadedLayer = null;
       }
 
-      if (closingBackdrop) {
-        closingBackdrop.remove();
-        closingBackdrop = null;
+      if (closingSnapshotEl) {
+        closingSnapshotEl.remove();
+        closingSnapshotEl = null;
       }
 
       if (ghostRef.current) {
@@ -47,29 +47,23 @@ export default function Glide() {
       }
     };
 
-    const spawnClosingBackdrop = (
-      isCarouselClose: boolean,
-      ease: string
-    ): HTMLElement => {
-      const el = document.createElement('div');
-      const scope =
-        document.querySelector('[class*="ptheme-"]') || document.body;
-      const computedBg = getComputedStyle(scope).getPropertyValue('--t-bg').trim();
-      const fallbackBg =
-        'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
+    const spawnClosingSnapshot = (html: string, ease: string): HTMLElement | null => {
+      const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
+      const mountParent = themeScope || document.body;
 
-      el.style.position = 'fixed';
-      el.style.inset = '0';
-      el.style.zIndex = isCarouselClose ? '125' : '115';
-      el.style.background = computedBg || fallbackBg;
-      el.style.opacity = '1';
-      el.style.pointerEvents = 'none';
-      el.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+      const wrap = document.createElement('div');
+      wrap.innerHTML = html;
+      const clone = wrap.firstElementChild as HTMLElement | null;
+      if (!clone) return null;
 
-      document.body.appendChild(el);
-      void el.offsetWidth;
-      el.style.opacity = '0';
-      return el;
+      clone.style.pointerEvents = 'none';
+      clone.style.opacity = '1';
+      clone.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+
+      mountParent.appendChild(clone);
+      void clone.offsetWidth;
+      clone.style.opacity = '0';
+      return clone;
     };
 
     const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
@@ -107,11 +101,7 @@ export default function Glide() {
       const openingFromProfile = Boolean(flight.from.isCircle);
       const openingFromTile =
         !flight.from.isCircle && targetEl.classList.contains('album-carousel-stage');
-      const closingToProfile = Boolean(toRect.isCircle) && !openingFromProfile;
-      const closingToTile =
-        !toRect.isCircle &&
-        !targetEl.classList.contains('album-carousel-stage') &&
-        Boolean(targetEl.closest('.photo-grid-item'));
+      const isClosing = !openingFromProfile && !openingFromTile && Boolean(flight.backdropHtml);
 
       const albumOverlay = document.querySelector('.album-overlay') as HTMLElement | null;
       const carouselLayer = document.querySelector('.album-carousel-layer') as HTMLElement | null;
@@ -125,10 +115,8 @@ export default function Glide() {
         fadedLayer = carouselLayer;
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
-      } else if (closingToProfile) {
-        closingBackdrop = spawnClosingBackdrop(false, ease);
-      } else if (closingToTile) {
-        closingBackdrop = spawnClosingBackdrop(true, ease);
+      } else if (isClosing && flight.backdropHtml) {
+        closingSnapshotEl = spawnClosingSnapshot(flight.backdropHtml, ease);
       }
 
       ghost.style.display = 'block';

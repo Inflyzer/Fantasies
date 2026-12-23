@@ -11,6 +11,7 @@ export interface PhotoFlight {
   url: string;
   from: HeroRect;
   fromEl: HTMLElement | null;
+  backdropHtml?: string;
 }
 
 type StartListener = (flight: PhotoFlight) => void;
@@ -97,6 +98,30 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
+function captureClosingSnapshot(el: HTMLElement): string | undefined {
+  const carouselLayer = el.closest('.album-carousel-layer') as HTMLElement | null;
+  if (carouselLayer) {
+    const clone = carouselLayer.cloneNode(true) as HTMLElement;
+    const curImg = clone.querySelector('.slot-cur img') as HTMLElement | null;
+    if (curImg) curImg.style.opacity = '0';
+    return clone.outerHTML;
+  }
+
+  const albumOverlay = el.closest('.album-overlay') as HTMLElement | null;
+  if (albumOverlay) {
+    const clone = albumOverlay.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll(`[data-flight-id]`).forEach((node) => {
+      const h = node as HTMLElement;
+      if (h.getAttribute('data-flight-id') === el.getAttribute('data-flight-id')) {
+        h.style.opacity = '0';
+      }
+    });
+    return clone.outerHTML;
+  }
+
+  return undefined;
+}
+
 export function savePhotoFlight(
   photoId?: string | null,
   url?: string | null,
@@ -111,6 +136,7 @@ export function savePhotoFlight(
     url,
     from: getElementFlightRect(el),
     fromEl: el,
+    backdropHtml: captureClosingSnapshot(el),
   };
 
   listeners.forEach((fn) => fn(activeFlight!));
