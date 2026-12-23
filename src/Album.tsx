@@ -28,7 +28,6 @@ interface Props {
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
-  onFlightStep?: (stepKey: string) => void;
 }
 
 export default function Album(props: Props) {
@@ -36,11 +35,15 @@ export default function Album(props: Props) {
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
 
-  const captureActiveCarouselFlight = () => {
-    if (props.viewMode !== 'carousel') return;
+  const captureExitSortFlight = () => {
     const cur = props.photos[props.currentIndex] || null;
-    if (cur) {
+    if (cur && props.viewMode === 'carousel') {
       savePhotoFlight(cur.id, cur.url);
+      return;
+    }
+    const first = props.photos[0] || null;
+    if (first) {
+      savePhotoFlight(first.id, first.url);
     }
   };
 
@@ -56,15 +59,9 @@ export default function Album(props: Props) {
     props.photos,
     props.loading,
     handleApplyDraft,
-    captureActiveCarouselFlight
+    captureExitSortFlight
   );
   const flow = useAlbumFlow(props);
-
-  useEffect(() => {
-    props.onFlightStep?.(
-      `${props.viewMode}_${props.currentIndex}_${sort.sortMode || 'none'}_${props.photos.length}`
-    );
-  }, [props.viewMode, props.currentIndex, sort.sortMode, props.photos.length]);
 
   useEffect(() => {
     if (sort.sortMode === 'edit') setDragEnabled(true);
@@ -78,6 +75,8 @@ export default function Album(props: Props) {
       sort.startEditing('list');
       return;
     }
+    const first = props.photos[0] || null;
+    if (first) savePhotoFlight(first.id, first.url);
     setFocusPhotoId(null);
     setDragEnabled(true);
     sort.startEditing('edit');
