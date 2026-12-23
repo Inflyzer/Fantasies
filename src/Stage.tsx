@@ -48,6 +48,13 @@ export default function Stage({
         : null
       : photos[0];
 
+  const secondaryIndex = secondaryPhoto
+    ? Math.max(
+        0,
+        photos.findIndex((p) => p.id === secondaryPhoto.id)
+      )
+    : 0;
+
   const triggerUploadOrEmpty = () => {
     if (isOwner) {
       if (uploadingPct === null) fileInputRef.current?.click();
@@ -71,7 +78,7 @@ export default function Stage({
       triggerUploadOrEmpty();
       return;
     }
-    onAlbumChange('carousel', 0, false);
+    onAlbumChange('carousel', secondaryIndex, false);
   };
 
   const handleOpenGrid = (e: React.MouseEvent) => {
@@ -88,6 +95,9 @@ export default function Stage({
     e.target.value = '';
     if (raw.length > 0) onUpload(raw);
   };
+
+  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
+  const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
 
   return (
     <>
@@ -159,6 +169,7 @@ export default function Stage({
           )}
 
           <div
+            data-hero-photo-idx={photos.length > 0 ? resolvedAvatarIdx : undefined}
             className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
             onClick={handleOpenAvatar}
           >
@@ -173,6 +184,7 @@ export default function Stage({
         {!loading && (
           <button
             type="button"
+            data-hero-photo-idx={secondaryPhoto ? secondaryIndex : undefined}
             className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''}`}
             onClick={handleOpenSecondary}
             aria-label="Второе фото"
