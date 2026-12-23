@@ -22,6 +22,8 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
+  closingFlight?: ClosingFlight | null;
+  onClearClosingFlight?: () => void;
   onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
@@ -85,7 +87,11 @@ export default function Album(props: Props) {
   };
 
   const sort = useAlbumSort(props.profileAuthor, props.photos, props.loading, handleApplyDraft);
-  const flow = useAlbumFlow({ ...props, reordering: sort.reordering });
+  const flow = useAlbumFlow({
+    ...props,
+    externalClosingFlight: props.closingFlight,
+    onClearExternalClosing: props.onClearClosingFlight,
+  });
 
   useEffect(() => {
     if (sort.sortMode === 'edit') setDragEnabled(true);
