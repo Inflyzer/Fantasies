@@ -6,7 +6,6 @@ import {
   getActiveFlight,
   getElementFlightRect,
   subscribeFlightStart,
-  subscribeLanding,
   type PhotoFlight,
 } from './Flight';
 
@@ -23,7 +22,7 @@ export default function Glide() {
       window.cancelAnimationFrame(rafId);
 
       if (hiddenTarget) {
-        hiddenTarget.style.visibility = '';
+        hiddenTarget.style.opacity = '';
         hiddenTarget = null;
       }
 
@@ -33,23 +32,17 @@ export default function Glide() {
       }
     };
 
-    const launchToTarget = (photoId: string, targetEl: HTMLElement) => {
-      const flight = getActiveFlight();
+    const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
       const ghost = ghostRef.current;
-      if (!flight || flight.photoId !== photoId || !ghost) return;
-      if (targetEl === flight.fromEl) return;
+      if (!ghost) return;
 
       const rawRect = targetEl.getBoundingClientRect();
       if (rawRect.width <= 0 || rawRect.height <= 0) return;
 
-      window.clearTimeout(timerId);
-      window.cancelAnimationFrame(rafId);
+      finish();
 
-      if (hiddenTarget && hiddenTarget !== targetEl) {
-        hiddenTarget.style.visibility = '';
-      }
       hiddenTarget = targetEl;
-      targetEl.style.visibility = 'hidden';
+      targetEl.style.opacity = '0';
 
       ghost.innerHTML = `<img src="${flight.url}" alt="" />`;
       const ghostImg = ghost.querySelector('img') as HTMLImageElement | null;
@@ -92,43 +85,40 @@ export default function Glide() {
       timerId = window.setTimeout(finish, 265);
     };
 
-    const startPolling = (flight: PhotoFlight) => {
+    const startSearch = (flight: PhotoFlight) => {
       window.cancelAnimationFrame(rafId);
-      let checks = 0;
+      let attempts = 0;
 
-      const poll = () => {
+      const tick = () => {
         const cur = getActiveFlight();
         if (!cur || cur.photoId !== flight.photoId) return;
 
         const target = findPhotoElement(cur.photoId, cur.fromEl);
         if (target) {
-          launchToTarget(cur.photoId, target);
+          launchToTarget(cur, target);
           return;
         }
 
-        checks += 1;
-        if (checks < 12) {
-          rafId = window.requestAnimationFrame(poll);
+        attempts += 1;
+        if (attempts < 15) {
+          rafId = window.requestAnimationFrame(tick);
         } else {
           clearActiveFlight();
-          finish();
         }
       };
 
-      poll();
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    const unsubStart = subscribeFlightStart(startPolling);
-    const unsubLand = subscribeLanding(launchToTarget);
+    const unsub = subscribeFlightStart(startSearch);
 
-    const existing = getActiveFlight();
-    if (existing) {
-      startPolling(existing);
+    const pending = getActiveFlight();
+    if (pending) {
+      startSearch(pending);
     }
 
     return () => {
-      unsubStart();
-      unsubLand();
+      unsub();
       finish();
     };
   }, []);
