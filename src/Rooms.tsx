@@ -163,7 +163,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   return (
     <div className="feed-container">
       <div className="nav-actions">
-        <button type="button" className="btn-ghost nav-btn" onClick={onGoHome}>← В меню</button>
+        <button type="button" className="btn-ghost nav-btn" onClick={onGoHome}>← В главное меню</button>
       </div>
       <div className="breadcrumbs">Мои чаты</div>
       {loading ? (
