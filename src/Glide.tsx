@@ -12,25 +12,46 @@ export default function Glide() {
   useEffect(() => {
     let rafId = 0;
     let timerId = 0;
-    let hiddenTarget: HTMLElement | null = null;
+    let hiddenTargets: HTMLElement[] = [];
+
+    const showTargets = () => {
+      hiddenTargets.forEach((el) => {
+        el.style.opacity = '';
+      });
+      hiddenTargets = [];
+    };
 
     const cleanup = () => {
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
-      if (hiddenTarget) {
-        hiddenTarget.style.opacity = '';
-        hiddenTarget = null;
-      }
+      showTargets();
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
       }
     };
 
+    const hideMatchingElements = (photoId: string, skipEl?: HTMLElement | null) => {
+      const all = Array.from(
+        document.querySelectorAll(`[data-flight-id="${photoId}"]`)
+      ) as HTMLElement[];
+      all.forEach((el) => {
+        if (el !== skipEl && !hiddenTargets.includes(el)) {
+          el.style.opacity = '0';
+          hiddenTargets.push(el);
+        }
+      });
+    };
+
     const runAnimation = (flight: PhotoFlight) => {
       cleanup();
       const el = ghostRef.current;
       if (!el) return;
+
+      const sourceCandidates = Array.from(
+        document.querySelectorAll(`[data-flight-id="${flight.photoId}"]`)
+      ) as HTMLElement[];
+      const sourceEl = sourceCandidates[sourceCandidates.length - 1] || null;
 
       el.innerHTML = `<img src="${flight.url}" alt="" />`;
       el.style.display = 'block';
@@ -45,8 +66,9 @@ export default function Glide() {
 
       const tryLand = () => {
         attempts += 1;
-        const to = findPhotoRectOnScreen(flight.photoId);
+        hideMatchingElements(flight.photoId, sourceEl);
 
+        const to = findPhotoRectOnScreen(flight.photoId);
         const isDifferentSpot =
           to &&
           (Math.abs(flight.from.left - to.left) > 3 ||
@@ -55,7 +77,7 @@ export default function Glide() {
             Math.abs(flight.from.height - to.height) > 3);
 
         if (!isDifferentSpot) {
-          if (attempts < 12) {
+          if (attempts < 15) {
             rafId = window.requestAnimationFrame(tryLand);
           } else {
             cleanup();
@@ -64,14 +86,7 @@ export default function Glide() {
         }
 
         consumeFlight();
-
-        const candidates = Array.from(
-          document.querySelectorAll(`[data-flight-id="${flight.photoId}"]`)
-        ) as HTMLElement[];
-        hiddenTarget = candidates[candidates.length - 1] || null;
-        if (hiddenTarget) {
-          hiddenTarget.style.opacity = '0';
-        }
+        hideMatchingElements(flight.photoId, null);
 
         void el.offsetWidth;
 
@@ -86,7 +101,7 @@ export default function Glide() {
         timerId = window.setTimeout(cleanup, 270);
       };
 
-      rafId = window.requestAnimationFrame(tryLand);
+      tryLand();
     };
 
     const unsub = subscribeFlight(runAnimation);
