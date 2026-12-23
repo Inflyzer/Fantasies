@@ -15,6 +15,7 @@ interface Props {
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onToggleSortView: () => void;
+  onBack: () => void;
 }
 
 export default function Top({
@@ -30,6 +31,7 @@ export default function Top({
   onStartEdit,
   onCancelEdit,
   onToggleSortView,
+  onBack,
 }: Props) {
   const isEditGrid = sortMode === 'edit';
   const isListView = sortMode === 'list';
@@ -66,7 +68,7 @@ export default function Top({
         <button
           type="button"
           className="btn-ghost album-top-back"
-          onClick={() => window.history.back()}
+          onClick={onBack}
           aria-label="Назад"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
