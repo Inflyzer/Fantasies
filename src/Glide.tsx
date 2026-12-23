@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import {
   clearActiveFlight,
+  computeContainedRect,
   findPhotoElement,
   getActiveFlight,
+  getElementFlightRect,
   subscribeLanding,
 } from './Flight';
 
@@ -11,10 +13,12 @@ export default function Glide() {
 
   useEffect(() => {
     let timerId = 0;
+    let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
+      window.cancelAnimationFrame(rafId);
       if (hiddenTarget) {
         hiddenTarget.classList.remove('flight-target-hidden');
         hiddenTarget = null;
@@ -31,8 +35,21 @@ export default function Glide() {
       if (!flight || flight.photoId !== photoId || !ghost) return;
       if (targetEl === flight.fromEl) return;
 
-      const toRect = targetEl.getBoundingClientRect();
-      if (toRect.width <= 0 || toRect.height <= 0) return;
+      const rawRect = targetEl.getBoundingClientRect();
+      if (rawRect.width <= 0 || rawRect.height <= 0) return;
+
+      finish();
+
+      hiddenTarget = targetEl;
+      targetEl.classList.add('flight-target-hidden');
+
+      ghost.innerHTML = `<img src="${flight.url}" alt="" />`;
+      const ghostImg = ghost.querySelector('img') as HTMLImageElement | null;
+
+      let toRect = getElementFlightRect(targetEl);
+      if (targetEl.classList.contains('album-carousel-stage') && ghostImg) {
+        toRect = computeContainedRect(rawRect, ghostImg);
+      }
 
       const sameSpot =
         Math.abs(flight.from.left - toRect.left) < 3 &&
@@ -41,16 +58,11 @@ export default function Glide() {
         Math.abs(flight.from.height - toRect.height) < 3;
 
       clearActiveFlight();
-      if (sameSpot) return;
+      if (sameSpot) {
+        finish();
+        return;
+      }
 
-      finish();
-
-      hiddenTarget = targetEl;
-      targetEl.classList.add('flight-target-hidden');
-
-      const toIsCircle = targetEl.getAttribute('data-flight-circle') === '1';
-
-      ghost.innerHTML = `<img src="${flight.url}" alt="" />`;
       ghost.style.display = 'block';
       ghost.style.transition = 'none';
       ghost.style.left = `${flight.from.left}px`;
@@ -67,20 +79,29 @@ export default function Glide() {
       ghost.style.top = `${toRect.top}px`;
       ghost.style.width = `${toRect.width}px`;
       ghost.style.height = `${toRect.height}px`;
-      ghost.style.borderRadius = toIsCircle ? '50%' : '14px';
+      ghost.style.borderRadius = toRect.isCircle ? '50%' : '12px';
 
       timerId = window.setTimeout(finish, 265);
     };
 
     const unsub = subscribeLanding(launchToTarget);
 
-    const existing = getActiveFlight();
-    if (existing) {
+    let checks = 0;
+    const pollTarget = () => {
+      const existing = getActiveFlight();
+      if (!existing) return;
       const target = findPhotoElement(existing.photoId, existing.fromEl);
       if (target) {
         launchToTarget(existing.photoId, target);
+        return;
       }
-    }
+      checks += 1;
+      if (checks < 10) {
+        rafId = window.requestAnimationFrame(pollTarget);
+      }
+    };
+
+    pollTarget();
 
     return () => {
       unsub();
