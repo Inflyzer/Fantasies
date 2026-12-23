@@ -117,6 +117,12 @@ export default function Glide() {
         carouselLayer.style.opacity = '0';
       } else if (isClosing && flight.backdropHtml) {
         closingSnapshotEl = spawnClosingSnapshot(flight.backdropHtml, ease);
+        const revealTarget = albumOverlay || (document.querySelector('.feed-container') as HTMLElement | null);
+        if (revealTarget) {
+          fadedLayer = revealTarget;
+          revealTarget.style.transition = 'none';
+          revealTarget.style.opacity = '0';
+        }
       }
 
       ghost.style.display = 'block';
