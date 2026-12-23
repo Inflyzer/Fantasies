@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
 import { getBaseUrl, resetHistoryToMain } from './NavHistory';
-import { measureHeroCircle, measureStageRect, type ClosingFlight } from './Flight';
+import { savePhotoFlight } from './Flight';
 
 interface SyncParams {
   initialRoute: ReturnType<typeof parseRouteFromLocation>;
@@ -12,11 +12,9 @@ interface SyncParams {
   albumMode: 'grid' | 'carousel' | null;
   albumIndex: number;
   albumFromGrid: boolean;
-  closingFlight: ClosingFlight | null;
   isHub: boolean;
   pendingReplaceRef: React.MutableRefObject<boolean>;
   setExitConfirmOpen: (open: boolean) => void;
-  setClosingFlight: (flight: ClosingFlight | null) => void;
   applyPopRoute: (next: ReturnType<typeof parseRouteFromLocation>) => void;
 }
 
@@ -29,11 +27,9 @@ export function useRouteSync({
   albumMode,
   albumIndex,
   albumFromGrid,
-  closingFlight,
   isHub,
   pendingReplaceRef,
   setExitConfirmOpen,
-  setClosingFlight,
   applyPopRoute,
 }: SyncParams) {
   const isPopNavRef = useRef(false);
@@ -41,21 +37,6 @@ export function useRouteSync({
 
   const isHubRef = useRef(isHub);
   isHubRef.current = isHub;
-
-  const albumStateRef = useRef({
-    view,
-    albumMode,
-    albumIndex,
-    albumFromGrid,
-    closingFlight,
-  });
-  albumStateRef.current = {
-    view,
-    albumMode,
-    albumIndex,
-    albumFromGrid,
-    closingFlight,
-  };
 
   useEffect(() => {
     if (bootDoneRef.current) return;
@@ -74,8 +55,6 @@ export function useRouteSync({
   }, [initialRoute]);
 
   useEffect(() => {
-    if (closingFlight) return;
-
     if (isPopNavRef.current) {
       isPopNavRef.current = false;
       return;
@@ -114,7 +93,6 @@ export function useRouteSync({
     albumMode,
     albumIndex,
     albumFromGrid,
-    closingFlight,
     pendingReplaceRef,
   ]);
 
@@ -128,41 +106,11 @@ export function useRouteSync({
         return;
       }
 
-      const cur = albumStateRef.current;
-
-      if (cur.view === 'profile' && cur.albumMode === 'carousel' && !cur.closingFlight) {
-        const fromRect = measureStageRect();
-        const activeImg = document.querySelector(
-          '.album-slide-pane.slot-cur img'
-        ) as HTMLImageElement | null;
-        const url = activeImg?.currentSrc || activeImg?.src || '';
-
-        if (cur.albumFromGrid && next.albumMode === 'grid') {
-          if (fromRect && url) {
-            (window as any).__albumGridReturn = {
-              url,
-              from: fromRect,
-              index: cur.albumIndex,
-            };
-          }
-          isPopNavRef.current = true;
-          applyPopRoute(next);
-          return;
-        }
-
-        if (!cur.albumFromGrid && !next.albumMode) {
-          const toRect = measureHeroCircle(cur.albumIndex);
-          if (fromRect && toRect && url) {
-            setClosingFlight({ url, from: fromRect, to: toRect });
-
-            window.setTimeout(() => {
-              isPopNavRef.current = true;
-              setClosingFlight(null);
-              applyPopRoute(next);
-            }, 240);
-            return;
-          }
-        }
+      const stageEl = document.querySelector('.album-carousel-stage') as HTMLElement | null;
+      if (stageEl) {
+        const photoId = stageEl.getAttribute('data-flight-id');
+        const img = stageEl.querySelector('.slot-cur img') as HTMLImageElement | null;
+        savePhotoFlight(photoId, img?.currentSrc || img?.src);
       }
 
       isPopNavRef.current = true;
@@ -171,5 +119,5 @@ export function useRouteSync({
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [setExitConfirmOpen, setClosingFlight, applyPopRoute]);
+  }, [setExitConfirmOpen, applyPopRoute]);
 }
