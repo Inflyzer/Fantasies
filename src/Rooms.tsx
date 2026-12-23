@@ -4,6 +4,7 @@ import { type Fantasy } from './Edit';
 import { isPathPossible } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { shareLink, buildChatShareUrl } from './Link';
+import BranchChat from './Chat';
 
 export interface ChatRoomItem {
   comboKey: string;
@@ -102,32 +103,32 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
 }
 
 interface Props {
-  author: string;
+  currentAuthor: string;
   fantasies: Fantasy[];
-  onBack: () => void;
-  onOpenChat: (path: string[], displayPath: string[]) => void;
-  onSelectBranch: (path: string[]) => void;
+  onUnreadChanged: () => void;
+  onGoHome: () => void;
 }
 
-export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelectBranch }: Props) {
+export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
   const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openPath, setOpenPath] = useState<string[] | null>(null);
 
   const load = useCallback(async () => {
-    const data = await fetchMyRooms(author, fantasies);
+    const data = await fetchMyRooms(currentAuthor, fantasies);
     setRooms(data);
     setLoading(false);
-  }, [author, fantasies]);
+  }, [currentAuthor, fantasies]);
 
   useEffect(() => {
     load();
     const channel = supabase
-      .channel(`my-chats-${author}`)
+      .channel(`my-chats-${currentAuthor}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${author}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${currentAuthor}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [author, load]);
+  }, [currentAuthor, load]);
 
   const toggleLike = async (room: ChatRoomItem) => {
     setRooms((prev) =>
@@ -138,21 +139,22 @@ export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelec
       )
     );
     if (room.likedByMe) {
-      await supabase.from('branch_likes').delete().eq('author', author).eq('combo_key', room.comboKey);
+      await supabase.from('branch_likes').delete().eq('author', currentAuthor).eq('combo_key', room.comboKey);
     } else {
-      await supabase.from('branch_likes').insert({ author, combo_key: room.comboKey });
+      await supabase.from('branch_likes').insert({ author: currentAuthor, combo_key: room.comboKey });
     }
   };
 
   const unsubscribe = async (room: ChatRoomItem) => {
     setRooms((prev) => prev.filter((r) => r.comboKey !== room.comboKey));
-    await supabase.from('chat_subs').delete().eq('author', author).eq('combo_key', room.comboKey);
+    await supabase.from('chat_subs').delete().eq('author', currentAuthor).eq('combo_key', room.comboKey);
+    onUnreadChanged();
   };
 
   return (
     <div className="feed-container">
       <div className="feed-top-nav">
-        <button className="btn-back" onClick={onBack}>← В меню</button>
+        <button className="btn-back" onClick={onGoHome}>← В меню</button>
       </div>
       <h2 className="manage-title">Мои чаты</h2>
       {loading ? (
@@ -163,7 +165,7 @@ export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelec
         <div className="rooms-list">
           {rooms.map((r) => (
             <div key={r.comboKey} className="room-card">
-              <div className="room-card-top" onClick={() => onOpenChat(r.path, r.displayPath)}>
+              <div className="room-card-top" onClick={() => setOpenPath(r.displayPath)}>
                 <div className="room-title-row">
                   {r.isGlobal ? (
                     <span className="room-global-badge">🌐 Общий чат</span>
@@ -179,10 +181,7 @@ export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelec
                 <div className="room-last-msg">{r.lastText}</div>
               </div>
               <div className="room-card-actions">
-                <button className="room-action-btn" onClick={() => onOpenChat(r.path, r.displayPath)}>💬 Чат</button>
-                {!r.isGlobal && r.isValid && (
-                  <button className="room-action-btn" onClick={() => onSelectBranch(r.path)}>🌿 Ветка</button>
-                )}
+                <button className="room-action-btn" onClick={() => setOpenPath(r.displayPath)}>💬 Чат</button>
                 <button
                   className={`room-action-btn ${r.likedByMe ? 'liked' : ''}`}
                   onClick={() => toggleLike(r)}
@@ -202,6 +201,19 @@ export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelec
             </div>
           ))}
         </div>
+      )}
+
+      {openPath !== null && (
+        <BranchChat
+          path={openPath}
+          currentAuthor={currentAuthor}
+          onClose={() => {
+            setOpenPath(null);
+            load();
+            onUnreadChanged();
+          }}
+          onUnreadChanged={onUnreadChanged}
+        />
       )}
     </div>
   );
