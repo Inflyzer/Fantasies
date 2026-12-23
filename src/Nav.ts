@@ -33,9 +33,11 @@ export function useAppNavigation(displayName: string) {
     setView(next.view);
     setPath(next.path);
     setSharedChatKey(next.chatKey);
-    setProfileAuthor((prev) =>
-      next.view === 'profile' ? next.profileAuthor || prev : next.profileAuthor
-    );
+    if (next.view === 'profile') {
+      if (next.profileAuthor) setProfileAuthor(next.profileAuthor);
+    } else {
+      setProfileAuthor(null);
+    }
     setAlbumMode(next.albumMode ?? null);
     setAlbumIndex(next.albumIndex ?? 0);
     setAlbumFromGrid(next.albumFromGrid ?? false);
