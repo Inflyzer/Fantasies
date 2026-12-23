@@ -203,6 +203,15 @@ textarea {
   overflow: hidden;
 }
 
+.avatar.is-placeholder,
+.hub-profile-avatar.is-placeholder {
+  background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
+  border: 1.5px solid rgba(105, 240, 174, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #69f0ae;
+  box-sizing: border-box;
+}
+
 .avatar-img {
   width: 100%;
   height: 100%;

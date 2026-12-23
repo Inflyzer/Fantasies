@@ -1,5 +1,6 @@
 import React from 'react';
 import { type RouteView } from './Link';
+import { SparkArt } from './Arts';
 
 const CATEGORIES = [
   {
@@ -51,11 +52,11 @@ export default function Hub({
 
       <div className="hub-card theme-profile" onClick={() => onGoTo('profile')}>
         <div className="avatar-wrap">
-          <div className="hub-profile-avatar">
+          <div className={`hub-profile-avatar ${!myAvatarUrl ? 'is-placeholder' : ''}`}>
             {myAvatarUrl ? (
               <img src={myAvatarUrl} alt="Моя страница" className="avatar-img" />
             ) : (
-              displayName[0]?.toUpperCase()
+              <SparkArt />
             )}
           </div>
           {totalUnread > 0 && <span className="avatar-unread-dot" />}

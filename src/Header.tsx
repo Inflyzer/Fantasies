@@ -1,5 +1,6 @@
 import React from 'react';
 import { type RouteView } from './Link';
+import { SparkArt } from './Arts';
 
 interface Props {
   displayName: string;
@@ -18,11 +19,11 @@ export default function AppHeader({
     <div className="header">
       <div className="profile-trigger" onClick={() => onGoTo('profile')}>
         <div className="avatar-wrap">
-          <div className="avatar">
+          <div className={`avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
             {avatarUrl ? (
               <img src={avatarUrl} alt={displayName} className="avatar-img" />
             ) : (
-              displayName[0]?.toUpperCase()
+              <SparkArt />
             )}
           </div>
           {totalUnread > 0 && <span className="avatar-unread-dot" />}
