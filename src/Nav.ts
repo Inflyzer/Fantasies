@@ -26,28 +26,12 @@ export function useAppNavigation(displayName: string) {
 
   const isHub = view === 'hub';
 
-  const resetRouteFields = useCallback((nextView: RouteView, nextProfile: string | null = null) => {
-    setExitConfirmOpen(false);
-    setView(nextView);
-    setPath([]);
-    setSharedChatKey(null);
-    setProfileAuthor(nextProfile);
-    setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
-    setBranchPrefix([]);
-  }, []);
-
   const applyPopRoute = useCallback((next: ReturnType<typeof parseRouteFromLocation>) => {
     setExitConfirmOpen(false);
     setView(next.view);
     setPath(next.path);
     setSharedChatKey(next.chatKey);
-    if (next.view === 'profile') {
-      if (next.profileAuthor) setProfileAuthor(next.profileAuthor);
-    } else {
-      setProfileAuthor(null);
-    }
+    setProfileAuthor(next.view === 'profile' ? next.profileAuthor : null);
     setAlbumMode(next.albumMode ?? null);
     setAlbumIndex(next.albumIndex ?? 0);
     setAlbumFromGrid(next.albumFromGrid ?? false);
@@ -72,18 +56,50 @@ export function useAppNavigation(displayName: string) {
   useEffect(() => {
     const onOpenProfile = (e: Event) => {
       const author = (e as CustomEvent<string>).detail;
-      if (author) resetRouteFields('profile', author);
+      if (!author) return;
+      setExitConfirmOpen(false);
+      setView('profile');
+      setProfileAuthor(author);
+      setAlbumMode(null);
+      setAlbumIndex(0);
+      setAlbumFromGrid(false);
     };
 
     window.addEventListener('app:open-profile', onOpenProfile);
     return () => window.removeEventListener('app:open-profile', onOpenProfile);
-  }, [resetRouteFields]);
+  }, []);
 
   const handleStayInApp = () => {
     if (!window.history.state?.__inApp) {
       window.history.pushState({ __inApp: true }, '', window.location.href);
     }
     setExitConfirmOpen(false);
+  };
+
+  const resetToView = (nextView: RouteView) => {
+    setExitConfirmOpen(false);
+
+    if (nextView === 'profile') {
+      const isAlreadyMyPage =
+        view === 'profile' &&
+        (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
+
+      if (isAlreadyMyPage) {
+        if (albumMode !== null) {
+          window.history.back();
+        }
+        return;
+      }
+    }
+
+    setView(nextView);
+    setPath([]);
+    setSharedChatKey(null);
+    setBranchPrefix([]);
+    setProfileAuthor(nextView === 'profile' ? displayName : null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
   };
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
@@ -102,33 +118,11 @@ export function useAppNavigation(displayName: string) {
     setAlbumFromGrid(fromGrid);
   };
 
-  const resetToView = (nextView: RouteView) => {
-    if (nextView === 'hub' || nextView === 'feed') {
-      return resetRouteFields(nextView, null);
-    }
-
-    setExitConfirmOpen(false);
-
-    if (nextView === 'profile') {
-      const isAlreadyMyPage =
-        view === 'profile' &&
-        (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
-
-      if (isAlreadyMyPage) {
-        if (albumMode !== null) window.history.back();
-        return;
-      }
-    }
-
-    resetRouteFields(nextView, nextView === 'profile' ? displayName : null);
-  };
-
   return {
     view,
-    setView,
     path,
     setPath: (nextPath: string[]) =>
-      nextPath.length === 0 ? resetRouteFields('feed') : setPath(nextPath),
+      nextPath.length === 0 ? resetToView('feed') : setPath(nextPath),
     sharedChatKey,
     setSharedChatKey,
     openBookmarkBranch: (words: string[]) => {
@@ -143,13 +137,11 @@ export function useAppNavigation(displayName: string) {
       setView('create');
     },
     activeProfileAuthor,
-    setProfileAuthor,
     albumMode,
     albumIndex,
     albumFromGrid,
     updateAlbum,
     branchPrefix,
-    setBranchPrefix,
     exitConfirmOpen,
     handleStayInApp,
     resetToView,
