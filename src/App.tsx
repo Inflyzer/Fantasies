@@ -43,7 +43,6 @@ export default function App() {
     return (
       <div className="page page-app">
         <Hub
-          displayName={s.displayName}
           myAvatarUrl={s.myAvatarUrl}
           totalUnread={s.totalUnread}
           onGoTo={(next) => s.goTo(next)}
@@ -104,7 +103,6 @@ export default function App() {
         <Manage
           mode={s.view}
           currentAuthor={s.currentAuthor}
-          allFantasies={s.fantasies}
           myFantasies={s.myFantasies}
           prefixPath={s.branchPrefix}
           onDone={(stayInManage) => s.goTo(stayInManage ? 'manage' : 'feed', true)}

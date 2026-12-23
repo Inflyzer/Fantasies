@@ -164,7 +164,6 @@ textarea {
   cursor: pointer;
 }
 
-/* Header & Menu (для внутренних экранов) */
 .header {
   position: relative;
   width: 100%;
@@ -224,12 +223,6 @@ textarea {
   color: #ffffff;
 }
 
-.profile-arrow {
-  font-size: 11px;
-  color: #34d399;
-}
-
-/* Бейджи непрочитанных сообщений */
 .avatar-wrap {
   position: relative;
   display: inline-flex;
@@ -248,7 +241,6 @@ textarea {
   box-shadow: 0 0 8px #10b981;
 }
 
-/* Главное меню с 4 категориями */
 .hub-container {
   width: 100%;
   max-width: 400px;
@@ -341,7 +333,6 @@ textarea {
   line-height: 1.35;
 }
 
-/* Плашка подтверждения выхода */
 .exit-modal-backdrop {
   position: fixed;
   inset: 0;

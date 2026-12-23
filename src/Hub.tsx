@@ -34,14 +34,12 @@ const CATEGORIES = [
 ];
 
 interface Props {
-  displayName: string;
   myAvatarUrl: string | null;
   totalUnread: number;
   onGoTo: (next: RouteView) => void;
 }
 
 export default function Hub({
-  displayName,
   myAvatarUrl,
   totalUnread,
   onGoTo,

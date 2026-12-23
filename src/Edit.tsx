@@ -12,7 +12,6 @@ export interface Fantasy {
 interface Props {
   mode: 'create' | 'manage';
   currentAuthor: string;
-  allFantasies: Fantasy[];
   myFantasies: Fantasy[];
   prefixPath?: string[];
   onDone: (stayInManage?: boolean) => void;
