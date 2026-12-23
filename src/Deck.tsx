@@ -21,7 +21,8 @@ export default function Deck({
 
   const touchStartX = useRef<number | null>(null);
   const lastTouchX = useRef<number>(0);
-  const swipeDoneRef = useRef(false);
+  const dragOffsetRef = useRef<number>(0);
+  const swipeDirRef = useRef<'next' | 'prev' | null>(null);
   const busyRef = useRef(false);
   const busyTimerRef = useRef<number | null>(null);
 
@@ -51,9 +52,11 @@ export default function Deck({
     const width = stageRef.current?.clientWidth || 340;
     const step = width + 16;
 
-    if (swipeDoneRef.current) {
-      const startX = swipeDoneRef.current === 'next' ? step : -step;
-      swipeDoneRef.current = false;
+    if (swipeDirRef.current) {
+      const dir = swipeDirRef.current;
+      const startX = dir === 'next' ? step + dragOffsetRef.current : -step + dragOffsetRef.current;
+      swipeDirRef.current = null;
+      dragOffsetRef.current = 0;
 
       track.style.transition = 'none';
       track.style.transform = `translate3d(${startX}px, 0, 0)`;
@@ -94,6 +97,7 @@ export default function Deck({
     const x = e.touches[0].clientX;
     touchStartX.current = x;
     lastTouchX.current = x;
+    dragOffsetRef.current = 0;
 
     const track = trackRef.current;
     if (track) {
@@ -106,6 +110,7 @@ export default function Deck({
     const x = e.touches[0].clientX;
     lastTouchX.current = x;
     const diff = x - touchStartX.current;
+    dragOffsetRef.current = diff;
 
     const track = trackRef.current;
     if (track) {
@@ -125,11 +130,13 @@ export default function Deck({
     if (Math.abs(diff) > threshold && total > 1) {
       busyRef.current = true;
       const goNextSlide = diff < 0;
-      swipeDoneRef.current = goNextSlide ? 'next' : 'prev';
+      swipeDirRef.current = goNextSlide ? 'next' : 'prev';
+      dragOffsetRef.current = diff;
 
       if (goNextSlide) onNext();
       else onPrev();
     } else if (track) {
+      dragOffsetRef.current = 0;
       track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = 'translate3d(0px, 0, 0)';
     }
@@ -146,12 +153,12 @@ export default function Deck({
     >
       <div ref={trackRef} className="album-carousel-track">
         {prevPhoto && (
-          <div className="album-slide-pane slot-prev">
+          <div key={prevPhoto.id} className="album-slide-pane slot-prev">
             <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
           </div>
         )}
 
-        <div className="album-slide-pane slot-cur">
+        <div key={currentPhoto.id} className="album-slide-pane slot-cur">
           <img
             src={currentPhoto.url}
             alt=""
@@ -161,7 +168,7 @@ export default function Deck({
         </div>
 
         {nextPhoto && (
-          <div className="album-slide-pane slot-next">
+          <div key={nextPhoto.id} className="album-slide-pane slot-next">
             <img src={nextPhoto.url} alt="" className="album-carousel-img" draggable={false} />
           </div>
         )}
