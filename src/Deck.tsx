@@ -133,7 +133,6 @@ export default function Deck({
   return (
     <div
       ref={stageRef}
-      data-flight-id={currentPhoto.id}
       className="album-carousel-stage"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

@@ -57,7 +57,6 @@ export default function Sortlist({
               </span>
 
               <div
-                data-flight-id={photo.id}
                 className={`photo-sort-thumb-wrap clickable ${isAvatar ? 'is-avatar' : ''}`}
                 onClick={() => onToggleAvatar(photo)}
               >

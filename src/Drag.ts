@@ -34,6 +34,7 @@ export function useGridDrag({
   const suppressClickRef = useRef(false);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const rafIdRef = useRef<number>(0);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -112,12 +113,11 @@ export function useGridDrag({
   };
 
   useEffect(() => {
-    let rafId = 0;
+    if (!draggingId) return;
 
     const autoScrollLoop = () => {
-      const activeId = draggingIdRef.current;
       const pos = pointerPosRef.current;
-      if (activeId && pos) {
+      if (draggingIdRef.current && pos) {
         const scroller = document.querySelector('.album-grid-scroll') as HTMLElement | null;
         if (scroller) {
           const rect = scroller.getBoundingClientRect();
@@ -141,10 +141,17 @@ export function useGridDrag({
           }
         }
       }
-      rafId = window.requestAnimationFrame(autoScrollLoop);
+      rafIdRef.current = window.requestAnimationFrame(autoScrollLoop);
     };
 
-    rafId = window.requestAnimationFrame(autoScrollLoop);
+    rafIdRef.current = window.requestAnimationFrame(autoScrollLoop);
+    return () => {
+      window.cancelAnimationFrame(rafIdRef.current);
+    };
+  }, [draggingId]);
+
+  useEffect(() => {
+    if (!canDrag) return;
 
     const startFloating = (photo: UserPhoto) => {
       const el = activeTileElRef.current;
@@ -227,14 +234,13 @@ export function useGridDrag({
     document.addEventListener('mouseup', handleEnd);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleEnd);
       document.removeEventListener('touchcancel', handleEnd);
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleEnd);
     };
-  }, []);
+  }, [canDrag]);
 
   const beginTouch = (
     clientX: number,

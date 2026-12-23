@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
-export type OriginRect = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-};
-
 interface UseAlbumFlowParams {
   isOwner: boolean;
   photos: UserPhoto[];

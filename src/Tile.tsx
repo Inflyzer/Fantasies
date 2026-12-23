@@ -47,7 +47,6 @@ export default function Tile({
   return (
     <div
       data-photo-id={photo.id}
-      data-flight-id={photo.id}
       className={`photo-grid-item ${isAvatar ? 'is-avatar' : ''} ${
         quickDeleteMode ? 'is-reordering is-quick-delete-mode' : ''
       } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}

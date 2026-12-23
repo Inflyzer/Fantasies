@@ -3,7 +3,6 @@ import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
-import { type OriginRect } from './Flow';
 import Tile from './Tile';
 
 interface Props {
@@ -17,7 +16,7 @@ interface Props {
   draftPhotos: UserPhoto[];
   deletingId: string | null;
   settingAvatar: boolean;
-  onSelectPhoto: (idx: number, originRect: OriginRect | null) => void;
+  onSelectPhoto: (idx: number) => void;
   onMarkDelete: (photo: UserPhoto) => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
@@ -153,7 +152,7 @@ export default function Grid({
                 handleAnimatedQuickDelete(photo);
                 return;
               }
-              onSelectPhoto(idx, null);
+              onSelectPhoto(idx);
             }}
             onSetAvatar={() => {
               if (suppressClickRef.current) return;
