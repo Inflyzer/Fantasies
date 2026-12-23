@@ -97,6 +97,27 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
+export function hideFlightElements(photoId: string, skipEl?: HTMLElement | null) {
+  if (!photoId) return;
+  const all = Array.from(
+    document.querySelectorAll(`[data-flight-id="${photoId}"]`)
+  ) as HTMLElement[];
+
+  all.forEach((el) => {
+    if (el === skipEl) return;
+    el.style.visibility = 'hidden';
+  });
+}
+
+export function restoreAllFlightElements() {
+  const all = Array.from(document.querySelectorAll('[data-flight-id]')) as HTMLElement[];
+  all.forEach((el) => {
+    if (el.style.visibility === 'hidden') {
+      el.style.visibility = '';
+    }
+  });
+}
+
 export function savePhotoFlight(
   photoId?: string | null,
   url?: string | null,
@@ -106,6 +127,8 @@ export function savePhotoFlight(
   const el = explicitFromEl || findPhotoElement(photoId);
   if (!el) return;
 
+  restoreAllFlightElements();
+
   activeFlight = {
     photoId,
     url,
@@ -113,12 +136,7 @@ export function savePhotoFlight(
     fromEl: el,
   };
 
-  if (el.classList.contains('album-carousel-stage')) {
-    const profileCircles = Array.from(
-      document.querySelectorAll(`.profile-banner [data-flight-id="${photoId}"]`)
-    ) as HTMLElement[];
-    profileCircles.forEach((circle) => circle.classList.add('flight-target-hidden'));
-  }
+  hideFlightElements(photoId, el);
 }
 
 export function getActiveFlight(): PhotoFlight | null {
@@ -133,6 +151,8 @@ export function notifyFlightTargetMounted(photoId: string, el: HTMLElement) {
   if (!activeFlight || activeFlight.photoId !== photoId) return;
   if (el === activeFlight.fromEl) return;
   if (!isElementVisibleLayer(el)) return;
+
+  el.style.visibility = 'hidden';
   landListeners.forEach((fn) => fn(photoId, el));
 }
 
