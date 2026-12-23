@@ -46,9 +46,10 @@ export function savePhotoFlight(photoId?: string | null, url?: string | null) {
   } as PhotoFlight;
 }
 
-export function consumePhotoFlight(): PhotoFlight | null {
-  const flight = (window as any).__activePhotoFlight as PhotoFlight | undefined;
-  if (!flight) return null;
+export function peekPhotoFlight(): PhotoFlight | null {
+  return ((window as any).__activePhotoFlight as PhotoFlight | undefined) || null;
+}
+
+export function clearPhotoFlight() {
   delete (window as any).__activePhotoFlight;
-  return flight;
 }
