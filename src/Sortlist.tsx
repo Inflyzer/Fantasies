@@ -1,6 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { notifyFlightTargetMounted } from './Flight';
 import { IconTrash } from './Icons';
 
 interface Props {
@@ -24,23 +23,14 @@ export default function Sortlist({
   const scrolledOnceRef = useRef(false);
 
   useLayoutEffect(() => {
-    if (!scrollRef.current) return;
-
-    if (!scrolledOnceRef.current && focusPhotoId) {
-      const targetRow = scrollRef.current.querySelector(
-        `[data-sort-photo-id="${focusPhotoId}"]`
-      ) as HTMLElement | null;
-      if (targetRow) {
-        scrolledOnceRef.current = true;
-        targetRow.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
-      }
+    if (scrolledOnceRef.current || !focusPhotoId || !scrollRef.current) return;
+    const targetRow = scrollRef.current.querySelector(
+      `[data-sort-photo-id="${focusPhotoId}"]`
+    ) as HTMLElement | null;
+    if (targetRow) {
+      scrolledOnceRef.current = true;
+      targetRow.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
     }
-
-    const flightTargets = scrollRef.current.querySelectorAll('[data-flight-id]');
-    flightTargets.forEach((el) => {
-      const id = el.getAttribute('data-flight-id');
-      if (id) notifyFlightTargetMounted(id, el as HTMLElement);
-    });
   }, [focusPhotoId, draftPhotos.length]);
 
   const moveDraft = (fromIdx: number, toIdx: number) => {
