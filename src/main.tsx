@@ -5,28 +5,34 @@ import './Base.css';
 import './Themes.css';
 import './Themes2.css';
 
-const releaseButton = (target: EventTarget | null) => {
-  const el = target instanceof HTMLElement ? target.closest('button, a, [role="button"]') : null;
-  if (el instanceof HTMLElement) {
-    el.blur();
-    el.style.pointerEvents = 'none';
-    window.requestAnimationFrame(() => {
-      el.style.pointerEvents = '';
-    });
-  }
+const killFocus = () => {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
     active.blur();
   }
 };
 
-document.addEventListener('touchend', (e) => releaseButton(e.target), { passive: true, capture: true });
-document.addEventListener('click', (e) => window.setTimeout(() => releaseButton(e.target), 0), true);
+document.addEventListener(
+  'touchend',
+  () => {
+    killFocus();
+    window.setTimeout(killFocus, 60);
+  },
+  { passive: true, capture: true }
+);
+
+document.addEventListener(
+  'click',
+  () => {
+    killFocus();
+    window.setTimeout(killFocus, 60);
+  },
+  true
+);
+
 window.addEventListener('focus', () => {
-  const active = document.activeElement;
-  if (active instanceof HTMLElement && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
-    active.blur();
-  }
+  killFocus();
+  window.setTimeout(killFocus, 60);
 });
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

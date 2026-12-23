@@ -13,7 +13,7 @@ button,
 a,
 [role="button"] {
   outline: none !important;
-  -webkit-focus-ring-color: transparent;
+  -webkit-focus-ring-color: transparent !important;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -154,8 +154,12 @@ textarea {
   transition: background 0.2s;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background: var(--t-tint);
+.btn-ghost:hover:not(:disabled),
+.btn-ghost:focus:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  background: var(--t-tint) !important;
+  border-color: var(--t-border) !important;
+  box-shadow: none !important;
 }
 
 .full-btn {
