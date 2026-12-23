@@ -21,6 +21,7 @@ interface UseAlbumFlowParams {
   viewMode: 'grid' | 'carousel';
   currentIndex: number;
   cameFromGrid: boolean;
+  reordering: boolean;
   loading: boolean;
   savingOrder: boolean;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
@@ -54,6 +55,7 @@ export function useAlbumFlow({
   viewMode,
   currentIndex,
   cameFromGrid,
+  reordering,
   loading,
   savingOrder,
   onDelete,
@@ -68,8 +70,8 @@ export function useAlbumFlow({
   const stageElRef = useRef<HTMLDivElement | null>(null);
   const prevModeRef = useRef<'grid' | 'carousel'>(viewMode);
   const prevIdxRef = useRef<number>(currentIndex);
-  const wasFromGridRef = useRef<boolean>(cameFromGrid);
   const closingToGridRef = useRef<boolean>(false);
+  const bypassPopInterceptRef = useRef<boolean>(false);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -79,6 +81,10 @@ export function useAlbumFlow({
   viewModeRef.current = viewMode;
   const cameFromGridRef = useRef(cameFromGrid);
   cameFromGridRef.current = cameFromGrid;
+  const reorderingRef = useRef(reordering);
+  reorderingRef.current = reordering;
+  const closingFlightRef = useRef(closingFlight);
+  closingFlightRef.current = closingFlight;
 
   const setStageRef = (el: HTMLDivElement | null) => {
     stageElRef.current = el;
@@ -110,8 +116,7 @@ export function useAlbumFlow({
 
     prevModeRef.current = viewMode;
     prevIdxRef.current = currentIndex;
-    wasFromGridRef.current = cameFromGrid;
-  }, [viewMode, currentIndex, cameFromGrid, openingOrigin, photos]);
+  }, [viewMode, currentIndex, openingOrigin, photos]);
 
   useEffect(() => {
     if (viewMode !== 'carousel') {
@@ -153,8 +158,30 @@ export function useAlbumFlow({
     onStateChange('grid', 0, false);
   };
 
+  const startHeroClosingAndBack = () => {
+    const curPhotos = photosRef.current;
+    const curIdx = currentIndexRef.current;
+    const photo = curPhotos[curIdx];
+    const fromRect = captureCurrentStageRect();
+    const toRect = measureHeroOrigin(curIdx);
+
+    if (photo && fromRect && toRect) {
+      setClosingFlight({
+        url: photo.url,
+        from: fromRect,
+        to: toRect,
+      });
+      window.setTimeout(() => {
+        bypassPopInterceptRef.current = true;
+        window.history.back();
+      }, 235);
+      return true;
+    }
+    return false;
+  };
+
   const closeWithAnimation = () => {
-    if (closingFlight) return;
+    if (closingFlightRef.current) return;
 
     if (viewMode === 'carousel') {
       if (cameFromGrid) {
@@ -162,37 +189,61 @@ export function useAlbumFlow({
         return;
       }
 
-      const photo = photos[currentIndex];
-      const fromRect = captureCurrentStageRect();
-      const toRect = measureHeroOrigin(currentIndex);
-
-      if (photo && fromRect && toRect) {
-        setClosingFlight({
-          url: photo.url,
-          from: fromRect,
-          to: toRect,
-        });
-        window.setTimeout(() => {
-          window.history.back();
-        }, 235);
+      if (startHeroClosingAndBack()) {
         return;
       }
     }
 
+    bypassPopInterceptRef.current = true;
     window.history.back();
   };
 
   useEffect(() => {
-    const onPop = () => {
+    const onPop = (e: PopStateEvent) => {
+      if (bypassPopInterceptRef.current) {
+        bypassPopInterceptRef.current = false;
+        return;
+      }
+
+      if (reorderingRef.current) return;
       if (viewModeRef.current !== 'carousel') return;
+
       if (cameFromGridRef.current) {
         const fromRect = captureCurrentStageRect();
         if (fromRect) {
           (window as any).__albumLastStageRect = fromRect;
         }
         closingToGridRef.current = true;
+        return;
+      }
+
+      if (closingFlightRef.current) {
+        e.stopImmediatePropagation();
+        window.history.pushState({ __inApp: true }, '', window.location.href);
+        return;
+      }
+
+      const curPhotos = photosRef.current;
+      const curIdx = currentIndexRef.current;
+      const photo = curPhotos[curIdx];
+      const fromRect = captureCurrentStageRect();
+      const toRect = measureHeroOrigin(curIdx);
+
+      if (photo && fromRect && toRect) {
+        e.stopImmediatePropagation();
+        window.history.pushState({ __inApp: true }, '', window.location.href);
+        setClosingFlight({
+          url: photo.url,
+          from: fromRect,
+          to: toRect,
+        });
+        window.setTimeout(() => {
+          bypassPopInterceptRef.current = true;
+          window.history.back();
+        }, 235);
       }
     };
+
     window.addEventListener('popstate', onPop, true);
     return () => window.removeEventListener('popstate', onPop, true);
   }, []);
