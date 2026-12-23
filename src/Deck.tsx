@@ -10,12 +10,6 @@ interface Props {
   onNext: () => void;
 }
 
-interface SlideSnapshot {
-  key: string;
-  url: string;
-  dir: 'next' | 'prev';
-}
-
 export default function Deck({
   photos,
   currentIndex,
@@ -25,90 +19,118 @@ export default function Deck({
   onNext,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+
   const touchStartX = useRef<number | null>(null);
   const lastTouchX = useRef<number>(0);
+  const swipeDoneRef = useRef(false);
 
-  const [dragX, setDragX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [leaving, setLeaving] = useState<SlideSnapshot | null>(null);
-  const [enteringDir, setEnteringDir] = useState<'none' | 'next' | 'prev'>('none');
+  const [dragOffset, setDragOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
+  const prevIndexRef = useRef(currentIndex);
+  const prevPhotoIdRef = useRef(photos[currentIndex]?.id || '');
+
+  const total = photos.length;
   const currentPhoto = photos[currentIndex] || null;
-  const prevRenderedRef = useRef<{ index: number; photo: UserPhoto | null }>({
-    index: currentIndex,
-    photo: currentPhoto,
-  });
+  const prevPhoto = total > 1 ? photos[(currentIndex - 1 + total) % total] : null;
+  const nextPhoto = total > 1 ? photos[(currentIndex + 1) % total] : null;
 
   useEffect(() => {
-    const prev = prevRenderedRef.current;
-    if (!currentPhoto) {
-      prevRenderedRef.current = { index: currentIndex, photo: null };
+    const prevIdx = prevIndexRef.current;
+    const prevId = prevPhotoIdRef.current;
+    const curId = currentPhoto?.id || '';
+
+    prevIndexRef.current = currentIndex;
+    prevPhotoIdRef.current = curId;
+
+    if (!currentPhoto || (prevIdx === currentIndex && prevId === curId)) return;
+
+    if (swipeDoneRef.current) {
+      swipeDoneRef.current = false;
+      const track = trackRef.current;
+      if (track) {
+        track.style.transition = 'none';
+        track.style.transform = 'translate3d(0px, 0, 0)';
+      }
+      setDragOffset(0);
       return;
     }
 
-    if (prev.photo && (prev.index !== currentIndex || prev.photo.id !== currentPhoto.id)) {
-      const dir: 'next' | 'prev' =
-        slideAnim !== 'none'
-          ? slideAnim
-          : currentIndex > prev.index
-          ? 'next'
-          : 'prev';
+    const dir: 'next' | 'prev' =
+      slideAnim !== 'none'
+        ? slideAnim
+        : currentIndex > prevIdx
+        ? 'next'
+        : 'prev';
 
-      setLeaving({
-        key: `${prev.photo.id}-${prev.index}-${Date.now()}`,
-        url: prev.photo.url,
-        dir,
-      });
-      setEnteringDir(dir);
+    const track = trackRef.current;
+    const width = stageRef.current?.clientWidth || 340;
+    if (!track) return;
 
-      const timer = window.setTimeout(() => {
-        setLeaving(null);
-        setEnteringDir('none');
-      }, 280);
+    const startX = dir === 'next' ? width + 16 : -(width + 16);
+    track.style.transition = 'none';
+    track.style.transform = `translate3d(${startX}px, 0, 0)`;
 
-      prevRenderedRef.current = { index: currentIndex, photo: currentPhoto };
-      return () => window.clearTimeout(timer);
-    }
+    void track.offsetWidth;
 
-    prevRenderedRef.current = { index: currentIndex, photo: currentPhoto };
+    track.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    track.style.transform = 'translate3d(0px, 0, 0)';
   }, [currentIndex, currentPhoto, slideAnim]);
 
   if (!currentPhoto) return null;
-
-  const total = photos.length;
-  const prevPhoto = total > 1 ? photos[(currentIndex - 1 + total) % total] : null;
-  const nextPhoto = total > 1 ? photos[(currentIndex + 1) % total] : null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (total <= 1) return;
     const x = e.touches[0].clientX;
     touchStartX.current = x;
     lastTouchX.current = x;
-    setIsDragging(true);
-    setLeaving(null);
-    setEnteringDir('none');
+    setDragging(true);
+    setDragOffset(0);
+
+    const track = trackRef.current;
+    if (track) {
+      track.style.transition = 'none';
+    }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
     const x = e.touches[0].clientX;
     lastTouchX.current = x;
-    setDragX(x - touchStartX.current);
+    setDragOffset(x - touchStartX.current);
   };
 
   const handleTouchEnd = () => {
     if (touchStartX.current === null) return;
-    const diff = touchStartX.current - lastTouchX.current;
+    const diff = lastTouchX.current - touchStartX.current;
     touchStartX.current = null;
-    setIsDragging(false);
-    setDragX(0);
+    setDragging(false);
 
-    const width = stageRef.current?.clientWidth || 320;
-    const threshold = Math.min(60, width * 0.18);
+    const track = trackRef.current;
+    const width = stageRef.current?.clientWidth || 340;
+    const threshold = Math.min(55, width * 0.16);
 
-    if (Math.abs(diff) > threshold) {
-      if (diff > 0) onNext();
-      else onPrev();
+    if (Math.abs(diff) > threshold && total > 1) {
+      const goNextSlide = diff < 0;
+      const targetX = goNextSlide ? -(width + 16) : width + 16;
+
+      if (track) {
+        track.style.transition = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transform = `translate3d(${targetX}px, 0, 0)`;
+      }
+
+      window.setTimeout(() => {
+        swipeDoneRef.current = true;
+        if (goNextSlide) onNext();
+        else onPrev();
+      }, 210);
+    } else {
+      setDragOffset(0);
+      if (track) {
+        track.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transform = 'translate3d(0px, 0, 0)';
+      }
     }
   };
 
@@ -121,60 +143,35 @@ export default function Deck({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
-      {isDragging && prevPhoto && dragX > 0 && (
-        <div
-          className="album-slide-pane is-neighbor"
-          style={{
-            transform: `translate3d(calc(-100% - 14px + ${dragX}px), 0, 0)`,
-          }}
-        >
-          <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
-        </div>
-      )}
-
-      {isDragging && nextPhoto && dragX < 0 && (
-        <div
-          className="album-slide-pane is-neighbor"
-          style={{
-            transform: `translate3d(calc(100% + 14px + ${dragX}px), 0, 0)`,
-          }}
-        >
-          <img src={nextPhoto.url} alt="" className="album-carousel-img" draggable={false} />
-        </div>
-      )}
-
-      {!isDragging && leaving && (
-        <div
-          key={leaving.key}
-          className={`album-slide-pane leave-${leaving.dir}`}
-        >
-          <img src={leaving.url} alt="" className="album-carousel-img" draggable={false} />
-        </div>
-      )}
-
       <div
-        key={`${currentPhoto.id}-${currentIndex}`}
-        className={`album-slide-pane ${
-          isDragging
-            ? 'is-dragging'
-            : enteringDir !== 'none'
-            ? `enter-${enteringDir}`
-            : ''
-        }`}
+        ref={trackRef}
+        className="album-carousel-track"
         style={
-          isDragging
-            ? { transform: `translate3d(${dragX}px, 0, 0)` }
-            : dragX === 0 && enteringDir === 'none'
-            ? { transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' }
+          dragging
+            ? { transform: `translate3d(${dragOffset}px, 0, 0)`, transition: 'none' }
             : undefined
         }
       >
-        <img
-          src={currentPhoto.url}
-          alt=""
-          className="album-carousel-img"
-          draggable={false}
-        />
+        {prevPhoto && (
+          <div className="album-slide-pane slot-prev">
+            <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+          </div>
+        )}
+
+        <div className="album-slide-pane slot-cur">
+          <img
+            src={currentPhoto.url}
+            alt=""
+            className="album-carousel-img"
+            draggable={false}
+          />
+        </div>
+
+        {nextPhoto && (
+          <div className="album-slide-pane slot-next">
+            <img src={nextPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+          </div>
+        )}
       </div>
     </div>
   );
