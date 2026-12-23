@@ -1,6 +1,5 @@
 @import './Themes.css';
 
-/* Аватар в шапке приложения и профиле */
 .avatar {
   overflow: hidden;
 }
@@ -12,7 +11,6 @@
   display: block;
 }
 
-/* Личная страница (без рамки, крупный аватар) */
 .profile-banner {
   position: relative;
   width: 100%;
@@ -23,7 +21,6 @@
   box-sizing: border-box;
 }
 
-/* Значок "Поделиться" в правом верхнем углу — строго на одном уровне с верхом аватарки */
 .profile-top-share {
   position: absolute;
   top: 8px;
@@ -53,7 +50,6 @@
   width: 100%;
 }
 
-/* Полка на всю ширину кнопок (100%), крайние элементы выровнены по краям кнопок */
 .profile-cascade-stage {
   position: relative;
   width: 100%;
@@ -62,7 +58,6 @@
   justify-content: center;
 }
 
-/* Якорь вокруг большой аватарки */
 .profile-avatar-anchor {
   position: relative;
   display: inline-flex;
@@ -71,8 +66,9 @@
   flex-shrink: 0;
 }
 
-/* "Циркуль и нитка": ставим в центр (50%, 50%), отматываем нитку 104px и крутим на угол */
 .profile-theme-dot {
+  --dot-angle: 0deg;
+  --dot-scale: 1;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -85,43 +81,14 @@
   border: 1.5px solid rgba(255, 255, 255, 0.48);
   cursor: pointer;
   z-index: 4;
+  transform: rotate(var(--dot-angle)) translate(104px) rotate(calc(-1 * var(--dot-angle))) scale(var(--dot-scale));
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   box-sizing: border-box;
 }
 
-.profile-theme-dot.arc-dot-0 {
-  transform: rotate(-132deg) translate(104px) rotate(132deg);
-}
-.profile-theme-dot.arc-dot-1 {
-  transform: rotate(-145.5deg) translate(104px) rotate(145.5deg);
-}
-.profile-theme-dot.arc-dot-2 {
-  transform: rotate(-159deg) translate(104px) rotate(159deg);
-}
-.profile-theme-dot.arc-dot-3 {
-  transform: rotate(-172.5deg) translate(104px) rotate(172.5deg);
-}
-.profile-theme-dot.arc-dot-4 {
-  transform: rotate(-186deg) translate(104px) rotate(186deg);
-}
-
 .profile-theme-dot.active {
+  --dot-scale: 1.22;
   border: 2.5px solid #ffffff;
-}
-.profile-theme-dot.arc-dot-0.active {
-  transform: rotate(-132deg) translate(104px) rotate(132deg) scale(1.22);
-}
-.profile-theme-dot.arc-dot-1.active {
-  transform: rotate(-145.5deg) translate(104px) rotate(145.5deg) scale(1.22);
-}
-.profile-theme-dot.arc-dot-2.active {
-  transform: rotate(-159deg) translate(104px) rotate(159deg) scale(1.22);
-}
-.profile-theme-dot.arc-dot-3.active {
-  transform: rotate(-172.5deg) translate(104px) rotate(172.5deg) scale(1.22);
-}
-.profile-theme-dot.arc-dot-4.active {
-  transform: rotate(-186deg) translate(104px) rotate(186deg) scale(1.22);
 }
 
 .profile-big-avatar {
@@ -142,7 +109,6 @@
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
-/* Спокойная нейтральная заглушка */
 .profile-big-avatar.is-placeholder {
   background: radial-gradient(circle at 30% 25%, #0c4a33, #042116 72%);
   border: 1.5px solid rgba(105, 240, 174, 0.35);
@@ -171,7 +137,6 @@
   display: block;
 }
 
-/* Облачко личных сообщений строго по левому краю кнопок */
 .profile-dm-bubble {
   position: absolute;
   bottom: 0;
@@ -187,7 +152,6 @@
   z-index: 2;
 }
 
-/* Плюсик привязан к самой аватарке и всегда перекрывает её левый край */
 .profile-add-badge {
   position: absolute;
   bottom: 0;
@@ -223,7 +187,6 @@
   font-weight: 800;
 }
 
-/* Средний кругляшок между аватаркой и правым счётчиком */
 .profile-secondary-circle {
   position: absolute;
   bottom: 0;
@@ -258,7 +221,6 @@
   display: block;
 }
 
-/* Счётчик фото строго по правому краю кнопок */
 .profile-photo-badge {
   position: absolute;
   bottom: 0;
@@ -306,7 +268,6 @@
   font-size: 13px;
 }
 
-/* Кнопки управления на своей странице */
 .profile-owner-menu {
   display: flex;
   flex-direction: column;

@@ -135,11 +135,13 @@ export default function Stage({
           {isOwner &&
             THEME_IDS.map((sw, idx) => {
               const active = sw.id === profileTheme;
+              const angle = -132 - idx * 13.5;
               return (
                 <button
                   key={sw.id}
                   type="button"
-                  className={`profile-theme-dot swatch-${sw.id} arc-dot-${idx} ${active ? 'active' : ''}`}
+                  style={{ '--dot-angle': `${angle}deg` } as React.CSSProperties}
+                  className={`profile-theme-dot swatch-${sw.id} ${active ? 'active' : ''}`}
                   onClick={() => onSelectTheme(sw.id)}
                   aria-label={sw.label}
                 />
