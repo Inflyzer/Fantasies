@@ -9,13 +9,17 @@ import {
   type PhotoFlight,
 } from './Flight';
 
+const FLIGHT_MS = 380;
+
 export default function Glide() {
   const ghostRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let timerId = 0;
     let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
+    let hiddenOverlay: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -26,6 +30,18 @@ export default function Glide() {
         hiddenTarget = null;
       }
 
+      if (hiddenOverlay) {
+        hiddenOverlay.style.transition = '';
+        hiddenOverlay.style.opacity = '';
+        hiddenOverlay = null;
+      }
+
+      if (backdropRef.current) {
+        backdropRef.current.style.transition = 'none';
+        backdropRef.current.style.opacity = '0';
+        backdropRef.current.style.display = 'none';
+      }
+
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
@@ -34,7 +50,8 @@ export default function Glide() {
 
     const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
       const ghost = ghostRef.current;
-      if (!ghost) return;
+      const backdrop = backdropRef.current;
+      if (!ghost || !backdrop) return;
 
       const rawRect = targetEl.getBoundingClientRect();
       if (rawRect.width <= 0 || rawRect.height <= 0) return;
@@ -64,6 +81,22 @@ export default function Glide() {
         return;
       }
 
+      const openingFromProfile = Boolean(flight.from.isCircle);
+      const closingToProfile = Boolean(toRect.isCircle);
+      const albumOverlay = document.querySelector('.album-overlay') as HTMLElement | null;
+
+      if (openingFromProfile && albumOverlay) {
+        hiddenOverlay = albumOverlay;
+        albumOverlay.style.transition = 'none';
+        albumOverlay.style.opacity = '0';
+      }
+
+      if (openingFromProfile || closingToProfile) {
+        backdrop.style.display = 'block';
+        backdrop.style.transition = 'none';
+        backdrop.style.opacity = openingFromProfile ? '0' : '0.88';
+      }
+
       ghost.style.display = 'block';
       ghost.style.transition = 'none';
       ghost.style.left = `${flight.from.left}px`;
@@ -74,15 +107,28 @@ export default function Glide() {
 
       void ghost.offsetWidth;
 
-      ghost.style.transition =
-        'left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+      if (openingFromProfile) {
+        backdrop.style.transition = `opacity ${FLIGHT_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        backdrop.style.opacity = '0.92';
+
+        if (hiddenOverlay) {
+          hiddenOverlay.style.transition = `opacity ${Math.round(FLIGHT_MS * 0.45)}ms ease ${Math.round(FLIGHT_MS * 0.55)}ms`;
+          hiddenOverlay.style.opacity = '1';
+        }
+      } else if (closingToProfile) {
+        backdrop.style.transition = `opacity ${FLIGHT_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        backdrop.style.opacity = '0';
+      }
+
+      const ease = `cubic-bezier(0.22, 1, 0.36, 1)`;
+      ghost.style.transition = `left ${FLIGHT_MS}ms ${ease}, top ${FLIGHT_MS}ms ${ease}, width ${FLIGHT_MS}ms ${ease}, height ${FLIGHT_MS}ms ${ease}, border-radius ${FLIGHT_MS}ms ${ease}`;
       ghost.style.left = `${toRect.left}px`;
       ghost.style.top = `${toRect.top}px`;
       ghost.style.width = `${toRect.width}px`;
       ghost.style.height = `${toRect.height}px`;
       ghost.style.borderRadius = toRect.isCircle ? '50%' : '12px';
 
-      timerId = window.setTimeout(finish, 265);
+      timerId = window.setTimeout(finish, FLIGHT_MS + 15);
     };
 
     const startSearch = (flight: PhotoFlight) => {
@@ -123,5 +169,10 @@ export default function Glide() {
     };
   }, []);
 
-  return <div ref={ghostRef} className="album-closing-ghost" style={{ display: 'none' }} />;
+  return (
+    <>
+      <div ref={backdropRef} className="album-flight-backdrop" style={{ display: 'none' }} />
+      <div ref={ghostRef} className="album-closing-ghost" style={{ display: 'none' }} />
+    </>
+  );
 }
