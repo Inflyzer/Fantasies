@@ -1,231 +1,99 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from './Db';
-import { type Fantasy } from './Edit';
-import { buildChatShareUrl, shareLink } from './Link';
+import { Chain, isPathPossible } from './Tree';
 import { resolveDisplayWords } from './Stats';
-import { fetchMyRooms, type RoomPreview } from './Inbox';
-import Chat from './Chat';
 
-interface Props {
-  currentAuthor: string;
-  fantasies: Fantasy[];
-  onUnreadChanged?: () => void;
-  onGoHome: () => void;
+export interface ChatRoomItem {
+  comboKey: string;
+  path: string[];
+  displayPath: string[];
+  isGlobal: boolean;
+  lastText: string;
+  lastTime: string;
+  unreadCount: number;
+  likesCount: number;
+  likedByMe: boolean;
+  isValid: boolean;
 }
 
-function getRoomKeyFromHash(): string | null {
-  const raw = window.location.hash.replace(/^#/, '');
-  const p = new URLSearchParams(raw);
-  return p.get('v') === 'chats' ? p.get('c') : null;
-}
+export async function fetchMyRooms(userId: string, chains: Chain[]): Promise<ChatRoomItem[]> {
+  const { data: subs } = await supabase
+    .from('chat_subs')
+    .select('combo_key, path, last_read_seq')
+    .eq('user_id', userId);
 
-export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
-  const [rooms, setRooms] = useState<RoomPreview[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeKey, setActiveKey] = useState<string | null>(getRoomKeyFromHash);
-  const [likingKey, setLikingKey] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  if (!subs || subs.length === 0) return [];
 
-  const loadRooms = useCallback(async () => {
-    const list = await fetchMyRooms(currentAuthor, fantasies);
-    setRooms(list);
-    setLoading(false);
-  }, [currentAuthor, fantasies]);
+  const keys = subs.map((s) => s.combo_key);
 
-  useEffect(() => {
-    setLoading(true);
-    loadRooms();
-  }, [loadRooms]);
+  const [{ data: msgs }, { data: likes }] = await Promise.all([
+    supabase
+      .from('branch_messages')
+      .select('seq_id, combo_key, text, file_type, created_at')
+      .in('combo_key', keys)
+      .order('seq_id', { ascending: false }),
+    supabase.from('branch_likes').select('combo_key, user_id').in('combo_key', keys)
+  ]);
 
-  // Следим за изменением адреса (возврат кнопкой Назад со страницы собеседника или закрытие чата)
-  useEffect(() => {
-    const syncFromHash = () => {
-      const nextKey = getRoomKeyFromHash();
-      setActiveKey(nextKey);
-      if (nextKey === null) {
-        loadRooms();
-        onUnreadChanged?.();
+  const likesMap = new Map<string, { count: number; liked: boolean }>();
+  (likes || []).forEach((l: any) => {
+    const cur = likesMap.get(l.combo_key) || { count: 0, liked: false };
+    cur.count += 1;
+    if (l.user_id === userId) cur.liked = true;
+    likesMap.set(l.combo_key, cur);
+  });
+
+  const msgsByKey = new Map<string, any[]>();
+  (msgs || []).forEach((m: any) => {
+    const arr = msgsByKey.get(m.combo_key) || [];
+    arr.push(m);
+    msgsByKey.set(m.combo_key, arr);
+  });
+
+  const items: ChatRoomItem[] = subs.map((s: any) => {
+    const isGlobal = s.combo_key === '__GLOBAL__';
+    const roomMsgs = msgsByKey.get(s.combo_key) || [];
+    const lastMsg = roomMsgs[0];
+    const lastReadSeq = Number(s.last_read_seq || 0);
+
+    let unreadCount = 0;
+    for (const m of roomMsgs) {
+      if (Number(m.seq_id || 0) > lastReadSeq) unreadCount += 1;
+      else break;
+    }
+
+    let lastText = 'Нет сообщений';
+    if (lastMsg) {
+      if (lastMsg.text && lastMsg.text.trim()) {
+        lastText = lastMsg.text.trim();
+      } else if (lastMsg.file_type) {
+        if (lastMsg.file_type.startsWith('image/')) lastText = '📷 Фото';
+        else if (lastMsg.file_type.startsWith('video/')) lastText = '🎬 Видео';
+        else if (lastMsg.file_type.startsWith('audio/')) lastText = '🎵 Аудио';
+        else lastText = '📎 Файл';
       }
+    }
+
+    const likeInfo = likesMap.get(s.combo_key) || { count: 0, liked: false };
+    const pathArr = s.path || [];
+
+    return {
+      comboKey: s.combo_key,
+      path: pathArr,
+      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, chains),
+      isGlobal,
+      lastText,
+      lastTime: lastMsg?.created_at || '',
+      unreadCount,
+      likesCount: likeInfo.count,
+      likedByMe: likeInfo.liked,
+      isValid: isGlobal ? true : isPathPossible(pathArr, chains)
     };
-    window.addEventListener('popstate', syncFromHash);
-    return () => window.removeEventListener('popstate', syncFromHash);
-  }, [loadRooms, onUnreadChanged]);
+  });
 
-  const openRoom = (comboKey: string) => {
-    const base = window.location.pathname + window.location.search;
-    window.history.pushState(
-      { __inApp: true },
-      '',
-      `${base}#v=chats&c=${encodeURIComponent(comboKey)}`
-    );
-    setActiveKey(comboKey);
-  };
+  items.sort((a, b) => {
+    if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
+    return (b.lastTime || '').localeCompare(a.lastTime || '');
+  });
 
-  const closeRoom = () => {
-    if (getRoomKeyFromHash() !== null) {
-      window.history.back();
-      return;
-    }
-    setActiveKey(null);
-    loadRooms();
-    onUnreadChanged?.();
-  };
-
-  useEffect(() => {
-    const channel = supabase
-      .channel(`my_chats_${currentAuthor}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, () => loadRooms())
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [currentAuthor, loadRooms]);
-
-  const activeWords = useMemo(() => {
-    if (!activeKey || activeKey === '__GLOBAL__') return [];
-    const found = rooms.find((r) => r.comboKey === activeKey);
-    if (found) return found.words;
-    return resolveDisplayWords(activeKey.split('|||').filter(Boolean), fantasies);
-  }, [activeKey, rooms, fantasies]);
-
-  const handleToggleLike = async (e: React.MouseEvent, room: RoomPreview) => {
-    e.stopPropagation();
-    if (room.comboKey === '__GLOBAL__' || likingKey === room.comboKey) return;
-    setLikingKey(room.comboKey);
-
-    const nextLiked = !room.isLiked;
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.comboKey === room.comboKey
-          ? { ...r, isLiked: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
-          : r
-      )
-    );
-
-    if (nextLiked) {
-      await supabase.from('branch_likes').upsert([{ combo_key: room.comboKey, author: currentAuthor }]);
-    } else {
-      await supabase.from('branch_likes').delete().eq('combo_key', room.comboKey).eq('author', currentAuthor);
-    }
-    setLikingKey(null);
-  };
-
-  const handleShareRoom = (e: React.MouseEvent, room: RoomPreview) => {
-    e.stopPropagation();
-    const url = buildChatShareUrl(room.words);
-    const title = room.comboKey === '__GLOBAL__' ? 'Общий чат' : `Чат: ${room.words.join(' + ')}`;
-    shareLink(url, title, () => {
-      setCopiedKey(room.comboKey);
-      setTimeout(() => setCopiedKey((prev) => (prev === room.comboKey ? null : prev)), 2000);
-    });
-  };
-
-  const handleUnsubscribe = async (e: React.MouseEvent, comboKey: string) => {
-    e.stopPropagation();
-    if (!confirm('Удалить этот чат из списка «Мои чаты»?')) return;
-
-    const { error } = await supabase.from('chat_subs').delete().eq('combo_key', comboKey).eq('author', currentAuthor);
-    if (error) alert('Ошибка: ' + error.message);
-    else {
-      setRooms((prev) => prev.filter((r) => r.comboKey !== comboKey));
-      onUnreadChanged?.();
-    }
-  };
-
-  if (activeKey !== null) {
-    return (
-      <Chat
-        path={activeWords}
-        currentAuthor={currentAuthor}
-        onRead={onUnreadChanged}
-        onClose={closeRoom}
-        onGoHome={() => {
-          setActiveKey(null);
-          onUnreadChanged?.();
-          onGoHome();
-        }}
-      />
-    );
-  }
-
-  return (
-    <div className="feed-container">
-      <div className="breadcrumbs">Мои чаты</div>
-
-      {loading ? (
-        <p className="empty-text">Загружаем чаты...</p>
-      ) : rooms.length === 0 ? (
-        <p className="empty-text">Ты пока не подписан ни на один чат.</p>
-      ) : (
-        rooms.map((r) => (
-          <div
-            key={r.comboKey}
-            className={`fantasy-item chat-room-card ${r.unreadCount > 0 ? 'has-unread' : ''}`}
-            onClick={() => openRoom(r.comboKey)}
-          >
-            <div className="chat-room-top">
-              {r.comboKey === '__GLOBAL__' ? (
-                <span className="crumb-subpill final-subpill">Общий чат</span>
-              ) : (
-                <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-                  {r.words.map((w, i) => (
-                    <span key={i} className="crumb-subpill">{w}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {r.count === 0 ? (
-              <div className="chat-room-empty-hint">Сообщений пока нет — напиши первым</div>
-            ) : (
-              <div className="chat-room-preview">
-                <span className="chat-room-preview-text">
-                  <b>{r.lastAuthor === currentAuthor ? 'Вы' : r.lastAuthor}:</b> {r.lastText}
-                </span>
-                <span className="chat-room-time">{r.lastTime}</span>
-              </div>
-            )}
-
-            <div className="chat-room-footer">
-              <div className="room-stat-pill">
-                <span>💬 {r.count}</span>
-                {r.unreadCount > 0 && <span className="unread-pill">+{r.unreadCount}</span>}
-              </div>
-
-              <button
-                type="button"
-                className="room-action-btn room-hide-btn"
-                onClick={(e) => handleUnsubscribe(e, r.comboKey)}
-                title="Удалить чат"
-              >
-                ✕
-              </button>
-
-              <button
-                type="button"
-                className="room-action-btn room-share-btn"
-                onClick={(e) => handleShareRoom(e, r)}
-                title="Поделиться чатом"
-              >
-                {copiedKey === r.comboKey ? '✓' : '↗'}
-              </button>
-
-              {r.comboKey !== '__GLOBAL__' && (
-                <button
-                  type="button"
-                  className={`room-action-btn room-like-btn ${r.isLiked ? 'liked' : ''}`}
-                  onClick={(e) => handleToggleLike(e, r)}
-                  disabled={likingKey === r.comboKey}
-                  title="Лайкнуть ветку"
-                >
-                  {r.isLiked ? '❤️' : '🤍'} {r.likesCount}
-                </button>
-              )}
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  return items;
 }
