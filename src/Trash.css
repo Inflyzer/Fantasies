@@ -122,6 +122,17 @@
   transform: scale(0.95);
 }
 
+.album-carousel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: var(--t-bg, radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208));
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px env(safe-area-inset-bottom, 12px);
+  box-sizing: border-box;
+}
+
 .album-closing-ghost {
   position: fixed;
   z-index: 350;
