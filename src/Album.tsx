@@ -85,7 +85,7 @@ export default function Album(props: Props) {
   };
 
   const sort = useAlbumSort(props.profileAuthor, props.photos, props.loading, handleApplyDraft);
-  const flow = useAlbumFlow(props);
+  const flow = useAlbumFlow({ ...props, reordering: sort.reordering });
 
   useEffect(() => {
     if (sort.sortMode === 'edit') setDragEnabled(true);
