@@ -34,6 +34,7 @@ export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
+  const [dimmedMode, setDimmedMode] = useState(false);
 
   const captureExitSortFlight = () => {
     const cur = props.photos[props.currentIndex] || null;
@@ -67,7 +68,13 @@ export default function Album(props: Props) {
     if (sort.sortMode === 'edit') setDragEnabled(true);
   }, [sort.sortMode]);
 
+  const triggerDimPulse = () => {
+    setDimmedMode(true);
+    window.setTimeout(() => setDimmedMode(false), 380);
+  };
+
   const handleStartEdit = () => {
+    triggerDimPulse();
     if (props.viewMode === 'carousel') {
       const cur = props.photos[props.currentIndex] || null;
       if (cur) savePhotoFlight(cur.id, cur.url);
@@ -83,6 +90,7 @@ export default function Album(props: Props) {
   };
 
   const handleToggleSortView = () => {
+    triggerDimPulse();
     if (sort.sortMode === 'list') {
       sort.switchSortView('edit');
     } else {
@@ -104,7 +112,10 @@ export default function Album(props: Props) {
   const isCarouselActive = !sort.reordering && props.viewMode === 'carousel' && Boolean(activePhoto);
 
   return (
-    <div className="album-overlay" onClick={handleBackgroundClick}>
+    <div
+      className={`album-overlay ${dimmedMode ? 'is-flight-dimmed' : ''}`}
+      onClick={handleBackgroundClick}
+    >
       <div className="album-inner">
         <Top
           isOwner={props.isOwner}
@@ -117,9 +128,15 @@ export default function Album(props: Props) {
           reordering={sort.reordering}
           savingOrder={props.savingOrder || flow.deletingAll}
           onStartEdit={handleStartEdit}
-          onCancelEdit={sort.closeReordering}
+          onCancelEdit={() => {
+            triggerDimPulse();
+            sort.closeReordering();
+          }}
           onToggleSortView={handleToggleSortView}
-          onBack={() => window.history.back()}
+          onBack={() => {
+            triggerDimPulse();
+            window.history.back();
+          }}
         />
 
         {props.loading ? (
@@ -161,7 +178,10 @@ export default function Album(props: Props) {
             draftPhotos={sort.draftPhotos}
             deletingId={props.deletingId}
             settingAvatar={props.settingAvatar}
-            onSelectPhoto={(idx) => flow.openFromTile(idx)}
+            onSelectPhoto={(idx) => {
+              triggerDimPulse();
+              flow.openFromTile(idx);
+            }}
             onMarkDelete={sort.markDraftDeleted}
             onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
             onDelete={(photo) => props.onDelete(photo, false)}
@@ -193,7 +213,10 @@ export default function Album(props: Props) {
           onNext={flow.goNext}
           onGoFirst={flow.goFirst}
           onMakeFirst={flow.makeFirst}
-          onShowGrid={flow.closeToGrid}
+          onShowGrid={() => {
+            triggerDimPulse();
+            flow.closeToGrid();
+          }}
           onToggleDrag={() => setDragEnabled((v) => !v)}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
