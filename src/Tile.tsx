@@ -16,7 +16,7 @@ interface Props {
   isDragging: boolean;
   onTouchStart: (e: React.TouchEvent) => void;
   onMouseDown: (e: React.MouseEvent) => void;
-  onClick: () => void;
+  onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   onSetAvatar: () => void;
   onDelete: () => void;
   onDownload: () => void;
