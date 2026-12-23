@@ -70,7 +70,7 @@ export default function Deck({
 
     void track.offsetWidth;
 
-    track.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    track.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
     track.style.transform = 'translate3d(0px, 0, 0)';
   }, [currentIndex, currentPhoto, slideAnim]);
 
@@ -115,7 +115,7 @@ export default function Deck({
       const targetX = goNextSlide ? -(width + 16) : width + 16;
 
       if (track) {
-        track.style.transition = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
         track.style.transform = `translate3d(${targetX}px, 0, 0)`;
       }
 
@@ -123,9 +123,9 @@ export default function Deck({
         swipeDoneRef.current = true;
         if (goNextSlide) onNext();
         else onPrev();
-      }, 215);
+      }, 325);
     } else if (track) {
-      track.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = 'translate3d(0px, 0, 0)';
     }
   };
