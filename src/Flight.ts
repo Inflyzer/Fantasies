@@ -71,6 +71,14 @@ export function getElementFlightRect(el: HTMLElement): HeroRect {
   };
 }
 
+export function isElementVisibleLayer(el: HTMLElement): boolean {
+  const albumOverlay = document.querySelector('.album-overlay');
+  if (albumOverlay) {
+    return albumOverlay.contains(el);
+  }
+  return true;
+}
+
 export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): HTMLElement | null {
   if (!photoId) return null;
   const all = Array.from(
@@ -80,6 +88,7 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   for (let i = all.length - 1; i >= 0; i--) {
     const el = all[i];
     if (el === skipEl) continue;
+    if (!isElementVisibleLayer(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
       return el;
@@ -88,9 +97,13 @@ export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): 
   return null;
 }
 
-export function savePhotoFlight(photoId?: string | null, url?: string | null) {
+export function savePhotoFlight(
+  photoId?: string | null,
+  url?: string | null,
+  explicitFromEl?: HTMLElement | null
+) {
   if (!photoId || !url) return;
-  const el = findPhotoElement(photoId);
+  const el = explicitFromEl || findPhotoElement(photoId);
   if (!el) return;
 
   activeFlight = {
@@ -112,6 +125,7 @@ export function clearActiveFlight() {
 export function notifyFlightTargetMounted(photoId: string, el: HTMLElement) {
   if (!activeFlight || activeFlight.photoId !== photoId) return;
   if (el === activeFlight.fromEl) return;
+  if (!isElementVisibleLayer(el)) return;
   landListeners.forEach((fn) => fn(photoId, el));
 }
 
