@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { savePhotoFlight } from './Flight';
 import { MoonArt, SparkArt } from './Arts';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
@@ -55,6 +56,10 @@ export default function Stage({
       )
     : 0;
 
+  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
+  const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
+  const avatarPhoto = photos[resolvedAvatarIdx] || null;
+
   const triggerUploadOrEmpty = () => {
     if (isOwner) {
       if (uploadingPct === null) fileInputRef.current?.click();
@@ -64,12 +69,12 @@ export default function Stage({
   };
 
   const handleOpenAvatar = () => {
-    if (photos.length === 0) {
+    if (photos.length === 0 || !avatarPhoto) {
       triggerUploadOrEmpty();
       return;
     }
-    const foundIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
-    onAlbumChange('carousel', foundIdx !== -1 ? foundIdx : 0, false);
+    savePhotoFlight(avatarPhoto.id, avatarPhoto.url);
+    onAlbumChange('carousel', resolvedAvatarIdx, false);
   };
 
   const handleOpenSecondary = (e: React.MouseEvent) => {
@@ -78,6 +83,7 @@ export default function Stage({
       triggerUploadOrEmpty();
       return;
     }
+    savePhotoFlight(secondaryPhoto.id, secondaryPhoto.url);
     onAlbumChange('carousel', secondaryIndex, false);
   };
 
@@ -95,9 +101,6 @@ export default function Stage({
     e.target.value = '';
     if (raw.length > 0) onUpload(raw);
   };
-
-  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
-  const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
 
   return (
     <>
@@ -169,7 +172,8 @@ export default function Stage({
           )}
 
           <div
-            data-hero-photo-idx={photos.length > 0 ? resolvedAvatarIdx : undefined}
+            data-flight-id={avatarPhoto?.id}
+            data-flight-circle="1"
             className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
             onClick={handleOpenAvatar}
           >
@@ -184,7 +188,8 @@ export default function Stage({
         {!loading && (
           <button
             type="button"
-            data-hero-photo-idx={secondaryPhoto ? secondaryIndex : undefined}
+            data-flight-id={secondaryPhoto?.id}
+            data-flight-circle="1"
             className={`profile-secondary-circle ${!secondaryPhoto ? 'is-placeholder' : ''}`}
             onClick={handleOpenSecondary}
             aria-label="Второе фото"
