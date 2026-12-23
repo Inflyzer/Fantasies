@@ -3,7 +3,6 @@ import { buildMenuShareUrl, useShareCopy } from './Link';
 
 export interface FeedCardItem {
   text: string;
-  hasNext: boolean;
   cardComboKey: string;
   nextCount: number;
   targetPath: string[];

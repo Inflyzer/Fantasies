@@ -61,20 +61,15 @@
   background: rgba(251, 113, 133, 0.25);
   border-color: rgba(251, 113, 133, 0.55);
   color: #fff;
-}
-
-.final-chain-card,
-.fantasy-item.final-bookmark {
-  background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
-  border-color: rgba(251, 113, 133, 0.65);
+  font-size: 13px;
 }
 
 .final-chain-card {
   width: 100%;
   padding: 8px 10px;
   border-radius: 14px;
-  border-style: solid;
-  border-width: 1px;
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
+  border: 1px solid rgba(251, 113, 133, 0.65);
   box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.45);
   display: flex;
   flex-direction: column;
@@ -84,6 +79,8 @@
 }
 
 .fantasy-item.final-bookmark {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.2));
+  border-color: rgba(251, 113, 133, 0.65);
   box-shadow: 0 10px 25px -8px rgba(225, 29, 72, 0.35);
 }
 
@@ -123,7 +120,8 @@
   color: #f472b6;
 }
 
-.share-branch-btn {
+.share-branch-btn,
+.bookmark-branch-btn {
   font-size: 14px;
 }
 
@@ -138,14 +136,33 @@
   gap: 6px;
 }
 
-.bookmark-branch-btn.bookmarked {
+.chat-total-muted {
+  opacity: 0.65;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.unread-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c1, #10b981);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bookmark-branch-btn.bookmarked,
+.card-bookmark-btn.bookmarked {
   background: rgba(251, 191, 36, 0.22);
   border-color: rgba(251, 191, 36, 0.75);
   color: #fde68a;
 }
 
 .like-branch-btn.liked,
-.chat-top-like.liked {
+.card-like-btn.liked,
+.chat-top-like.liked,
+.chat-room-footer .room-like-btn.liked {
   background: rgba(236, 72, 153, 0.28);
   border-color: rgba(251, 113, 133, 0.75);
   color: #fff;
@@ -268,18 +285,6 @@
   transform: scale(0.94);
 }
 
-.card-bookmark-btn.bookmarked {
-  background: rgba(251, 191, 36, 0.24);
-  border-color: rgba(251, 191, 36, 0.8);
-  color: #fde68a;
-}
-
-.card-like-btn.liked {
-  background: rgba(236, 72, 153, 0.32);
-  border-color: rgba(251, 113, 133, 0.8);
-  color: #fff;
-}
-
 .empty-text {
   text-align: center;
   color: #fbcfe8;
@@ -314,18 +319,18 @@
 .chat-top-share {
   width: 38px;
   padding: 0 !important;
-  line-height: 1;
+  font-weight: 700;
+  border-color: rgba(244, 114, 182, 0.35);
   color: #fbcfe8;
 }
 
 .chat-home-btn {
   font-size: 17px;
+  line-height: 1;
 }
 
 .chat-top-share {
-  font-weight: 700;
   font-size: 14px;
-  border-color: rgba(244, 114, 182, 0.35);
 }
 
 .chat-sub-inline-btn {
@@ -348,6 +353,14 @@
   border-color: rgba(244, 114, 182, 0.35);
   color: #fbcfe8;
   gap: 4px;
+}
+
+.chat-room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 
 .chat-room-preview {
@@ -403,6 +416,7 @@
 
 .chat-room-footer .room-stat-pill {
   flex: 1;
+  justify-content: center;
   background: rgba(244, 114, 182, 0.08);
   border: 1px solid rgba(244, 114, 182, 0.22);
   color: #fbcfe8;
@@ -440,10 +454,4 @@
   background: rgba(244, 114, 182, 0.14);
   border: 1px solid rgba(244, 114, 182, 0.32);
   color: #fbcfe8;
-}
-
-.chat-room-footer .room-like-btn.liked {
-  background: rgba(236, 72, 153, 0.3);
-  border-color: rgba(251, 113, 133, 0.75);
-  color: #fff;
 }

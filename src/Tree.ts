@@ -17,7 +17,7 @@ export const unpackFloors = (steps: unknown): string[][] => {
   );
 };
 
-function matchFloorsState(floors: string[][], pickedNorm: Set<string>) {
+function getAllowedNormForPath(floors: string[][], pickedNorm: Set<string>): { allowedNorm: Set<string>; activeFloorIdx: number } | null {
   if (floors.length === 0) return null;
 
   let activeFloorIdx = -1;
@@ -41,7 +41,7 @@ function matchFloorsState(floors: string[][], pickedNorm: Set<string>) {
     if (!allowedNorm.has(p)) return null;
   }
 
-  return { activeFloorIdx };
+  return { allowedNorm, activeFloorIdx };
 }
 
 export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): boolean {
@@ -49,32 +49,22 @@ export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): bool
   const pickedNorm = new Set(targetPath.map(norm));
   if (pickedNorm.size !== targetPath.length) return false;
 
-  return fantasies.some((f) => matchFloorsState(f.steps, pickedNorm) !== null);
+  return fantasies.some((f) => getAllowedNormForPath(f.steps, pickedNorm) !== null);
 }
 
 export function getCardsForPath(fantasies: Fantasy[], targetPath: string[]) {
-  const map = new Map<string, { text: string; hasNext: boolean }>();
+  const map = new Map<string, { text: string }>();
   const pickedNorm = new Set(targetPath.map(norm));
-
   if (pickedNorm.size !== targetPath.length) return [];
 
   for (const f of fantasies) {
-    const match = matchFloorsState(f.steps, pickedNorm);
-    if (!match || match.activeFloorIdx === -1) continue;
+    const res = getAllowedNormForPath(f.steps, pickedNorm);
+    if (!res || res.activeFloorIdx === -1) continue;
 
-    const floors = f.steps;
-    const remaining = floors[match.activeFloorIdx].filter((w) => !pickedNorm.has(norm(w)));
-    const totalBlocksInChain = floors.reduce((sum, fl) => sum + fl.length, 0);
-    const hasNext = pickedNorm.size + 1 < totalBlocksInChain;
-
-    for (const text of remaining) {
+    for (const text of f.steps[res.activeFloorIdx]) {
       const key = norm(text);
-      if (!key) continue;
-      const existing = map.get(key);
-      if (!existing) {
-        map.set(key, { text, hasNext });
-      } else if (hasNext) {
-        existing.hasNext = true;
+      if (key && !pickedNorm.has(key) && !map.has(key)) {
+        map.set(key, { text });
       }
     }
   }
