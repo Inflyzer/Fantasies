@@ -62,7 +62,7 @@ export default function Glide() {
       const themeScope = document.querySelector('[class*="ptheme-"]') as HTMLElement | null;
       const mountParent = themeScope || document.body;
       const fallbackBg = 'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
-      const bgStyle = (capturedBg && capturedBg !== 'none') ? capturedBg : fallbackBg;
+      const bgStyle = capturedBg && capturedBg !== 'none' ? capturedBg : fallbackBg;
 
       let seal: HTMLElement | null = null;
       if (hasGridUnderneath) {
@@ -141,17 +141,16 @@ export default function Glide() {
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
       } else if (isClosing && flight.backdropHtml) {
-        const hasGridUnderneath = Boolean(albumOverlay);
         const layers = spawnClosingLayers(
           flight.backdropHtml,
           flight.backdropBg,
-          hasGridUnderneath,
+          Boolean(flight.hasGridUnderneath),
           ease
         );
         closingSnapshotEl = layers.clone;
         closingSealEl = layers.seal;
 
-        if (albumOverlay) {
+        if (flight.hasGridUnderneath && albumOverlay) {
           fadedLayer = albumOverlay;
           albumOverlay.style.transition = 'none';
           albumOverlay.style.opacity = '0';
