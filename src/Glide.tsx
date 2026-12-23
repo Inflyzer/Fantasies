@@ -19,6 +19,7 @@ export default function Glide() {
     let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
     let fadedLayer: HTMLElement | null = null;
+    let closingBackdrop: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -35,10 +36,40 @@ export default function Glide() {
         fadedLayer = null;
       }
 
+      if (closingBackdrop) {
+        closingBackdrop.remove();
+        closingBackdrop = null;
+      }
+
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
       }
+    };
+
+    const spawnClosingBackdrop = (
+      isCarouselClose: boolean,
+      ease: string
+    ): HTMLElement => {
+      const el = document.createElement('div');
+      const scope =
+        document.querySelector('[class*="ptheme-"]') || document.body;
+      const computedBg = getComputedStyle(scope).getPropertyValue('--t-bg').trim();
+      const fallbackBg =
+        'radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208)';
+
+      el.style.position = 'fixed';
+      el.style.inset = '0';
+      el.style.zIndex = isCarouselClose ? '125' : '115';
+      el.style.background = computedBg || fallbackBg;
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'none';
+      el.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+
+      document.body.appendChild(el);
+      void el.offsetWidth;
+      el.style.opacity = '0';
+      return el;
     };
 
     const launchToTarget = (flight: PhotoFlight, targetEl: HTMLElement) => {
@@ -76,9 +107,15 @@ export default function Glide() {
       const openingFromProfile = Boolean(flight.from.isCircle);
       const openingFromTile =
         !flight.from.isCircle && targetEl.classList.contains('album-carousel-stage');
+      const closingToProfile = Boolean(toRect.isCircle) && !openingFromProfile;
+      const closingToTile =
+        !toRect.isCircle &&
+        !targetEl.classList.contains('album-carousel-stage') &&
+        Boolean(targetEl.closest('.photo-grid-item'));
 
       const albumOverlay = document.querySelector('.album-overlay') as HTMLElement | null;
       const carouselLayer = document.querySelector('.album-carousel-layer') as HTMLElement | null;
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
       if (openingFromProfile && albumOverlay) {
         fadedLayer = albumOverlay;
@@ -88,6 +125,10 @@ export default function Glide() {
         fadedLayer = carouselLayer;
         carouselLayer.style.transition = 'none';
         carouselLayer.style.opacity = '0';
+      } else if (closingToProfile) {
+        closingBackdrop = spawnClosingBackdrop(false, ease);
+      } else if (closingToTile) {
+        closingBackdrop = spawnClosingBackdrop(true, ease);
       }
 
       ghost.style.display = 'block';
@@ -99,8 +140,6 @@ export default function Glide() {
       ghost.style.borderRadius = flight.from.isCircle ? '50%' : '14px';
 
       void ghost.offsetWidth;
-
-      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
       if (fadedLayer) {
         fadedLayer.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
