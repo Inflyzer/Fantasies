@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { shareLink } from './Link';
 import { downloadPhotoFile } from './AlbumBar';
 import { useGridDrag } from './Drag';
 import { type OriginRect } from './Flow';
+import { notifyFlightTargetMounted } from './Flight';
 import Tile from './Tile';
 
 interface Props {
@@ -47,6 +48,16 @@ export default function Grid({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const dragRecordedRef = useRef(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!gridRef.current) return;
+    const targets = gridRef.current.querySelectorAll('[data-flight-id]');
+    targets.forEach((el) => {
+      const id = el.getAttribute('data-flight-id');
+      if (id) notifyFlightTargetMounted(id, el as HTMLElement);
+    });
+  });
 
   useEffect(() => {
     if (editMode) {
@@ -128,7 +139,7 @@ export default function Grid({
     : -1;
 
   return (
-    <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
+    <div ref={gridRef} className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
       <div className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile
