@@ -19,10 +19,12 @@ export default function Glide() {
     const finish = () => {
       window.clearTimeout(timerId);
       window.cancelAnimationFrame(rafId);
-      if (hiddenTarget) {
-        hiddenTarget.classList.remove('flight-target-hidden');
-        hiddenTarget = null;
-      }
+
+      document.querySelectorAll('.flight-target-hidden').forEach((el) => {
+        el.classList.remove('flight-target-hidden');
+      });
+      hiddenTarget = null;
+
       if (ghostRef.current) {
         ghostRef.current.style.display = 'none';
         ghostRef.current.innerHTML = '';
@@ -38,8 +40,12 @@ export default function Glide() {
       const rawRect = targetEl.getBoundingClientRect();
       if (rawRect.width <= 0 || rawRect.height <= 0) return;
 
-      finish();
+      window.clearTimeout(timerId);
+      window.cancelAnimationFrame(rafId);
 
+      if (hiddenTarget && hiddenTarget !== targetEl) {
+        hiddenTarget.classList.remove('flight-target-hidden');
+      }
       hiddenTarget = targetEl;
       targetEl.classList.add('flight-target-hidden');
 
