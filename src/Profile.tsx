@@ -56,7 +56,6 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [copied, setCopied] = useState(false);
-  const [flightStep, setFlightStep] = useState('init');
 
   const handleShare = () => {
     const url = buildProfileShareUrl(profileAuthor);
@@ -65,8 +64,6 @@ export default function Profile({
       setTimeout(() => setCopied(false), 2000);
     });
   };
-
-  const triggerKey = `${albumMode || 'none'}_${albumIndex}_${photos.length}_${flightStep}`;
 
   return (
     <div className="feed-container">
@@ -159,11 +156,10 @@ export default function Profile({
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
           onStateChange={onAlbumChange}
-          onFlightStep={setFlightStep}
         />
       )}
 
-      <Glide triggerKey={triggerKey} />
+      <Glide />
     </div>
   );
 }
