@@ -4,7 +4,7 @@ import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
 import { deleteChatFiles } from './Send';
 import { type RouteView } from './Link';
-import { resolveDisplayWords } from './Stats';
+import { resolveDisplayWords, countUnreadForAuthor } from './Stats';
 import { type Fantasy } from './Edit';
 import { useAppNavigation } from './Nav';
 
@@ -89,29 +89,12 @@ export function useAppSession() {
   }, [displayName]);
 
   const refreshTotalUnread = useCallback(async () => {
-    if (!displayName) return setTotalUnread(0);
-
-    const { data: subs } = await supabase
-      .from('chat_subs')
-      .select('combo_key, last_read_seq')
-      .eq('author', displayName)
-      .neq('combo_key', '__GLOBAL__');
-
-    if (!subs || subs.length === 0) return setTotalUnread(0);
-
-    const checks = await Promise.all(
-      (subs as any[]).map((s) =>
-        supabase
-          .from('branch_messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('combo_key', String(s.combo_key))
-          .neq('author', displayName)
-          .gt('seq_id', Number(s.last_read_seq || 0))
-      )
-    );
-
-    const total = checks.reduce((sum, res) => sum + (res.count || 0), 0);
-    setTotalUnread(total);
+    if (!displayName) {
+      setTotalUnread(0);
+      return;
+    }
+    const count = await countUnreadForAuthor(displayName);
+    setTotalUnread(count);
   }, [displayName]);
 
   useEffect(() => {
