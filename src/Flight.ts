@@ -10,14 +10,15 @@ export interface PhotoFlight {
   photoId: string;
   url: string;
   from: HeroRect;
+  fromEl: HTMLElement | null;
 }
 
-type FlightListener = (flight: PhotoFlight) => void;
+type LandListener = (photoId: string, toEl: HTMLElement) => void;
 
-let currentFlight: PhotoFlight | null = null;
-const listeners = new Set<FlightListener>();
+let activeFlight: PhotoFlight | null = null;
+const landListeners = new Set<LandListener>();
 
-export function findPhotoRectOnScreen(photoId: string): HeroRect | null {
+export function findPhotoElement(photoId: string, skipEl?: HTMLElement | null): HTMLElement | null {
   if (!photoId) return null;
   const all = Array.from(
     document.querySelectorAll(`[data-flight-id="${photoId}"]`)
@@ -25,15 +26,10 @@ export function findPhotoRectOnScreen(photoId: string): HeroRect | null {
 
   for (let i = all.length - 1; i >= 0; i--) {
     const el = all[i];
+    if (el === skipEl) continue;
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
-      return {
-        left: r.left,
-        top: r.top,
-        width: r.width,
-        height: r.height,
-        isCircle: el.getAttribute('data-flight-circle') === '1',
-      };
+      return el;
     }
   }
   return null;
@@ -41,22 +37,41 @@ export function findPhotoRectOnScreen(photoId: string): HeroRect | null {
 
 export function savePhotoFlight(photoId?: string | null, url?: string | null) {
   if (!photoId || !url) return;
-  const from = findPhotoRectOnScreen(photoId);
-  if (!from) return;
+  const el = findPhotoElement(photoId);
+  if (!el) return;
 
-  currentFlight = { photoId, url, from };
-  listeners.forEach((fn) => fn(currentFlight!));
-}
-
-export function subscribeFlight(fn: FlightListener) {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
+  const r = el.getBoundingClientRect();
+  activeFlight = {
+    photoId,
+    url,
+    from: {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+      isCircle: el.getAttribute('data-flight-circle') === '1',
+    },
+    fromEl: el,
   };
 }
 
-export function consumeFlight(): PhotoFlight | null {
-  const f = currentFlight;
-  currentFlight = null;
-  return f;
+export function getActiveFlight(): PhotoFlight | null {
+  return activeFlight;
+}
+
+export function clearActiveFlight() {
+  activeFlight = null;
+}
+
+export function notifyFlightTargetMounted(photoId: string, el: HTMLElement) {
+  if (!activeFlight || activeFlight.photoId !== photoId) return;
+  if (el === activeFlight.fromEl) return;
+  landListeners.forEach((fn) => fn(photoId, el));
+}
+
+export function subscribeLanding(fn: LandListener) {
+  landListeners.add(fn);
+  return () => {
+    landListeners.delete(fn);
+  };
 }
