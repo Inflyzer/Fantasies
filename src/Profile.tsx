@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { buildProfileShareUrl, shareLink, type RouteView } from './Link';
 import { useProfilePhotos } from './ProfileHook';
-import Album, { UniversalFlightOverlay } from './Album';
+import Album from './Album';
+import Glide from './Glide';
 import Stage, { type ProfileThemeId } from './Stage';
 
 interface Props {
@@ -55,6 +56,7 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
 
   const [copied, setCopied] = useState(false);
+  const [flightStep, setFlightStep] = useState('init');
 
   const handleShare = () => {
     const url = buildProfileShareUrl(profileAuthor);
@@ -63,6 +65,8 @@ export default function Profile({
       setTimeout(() => setCopied(false), 2000);
     });
   };
+
+  const triggerKey = `${albumMode || 'none'}_${albumIndex}_${photos.length}_${flightStep}`;
 
   return (
     <div className="feed-container">
@@ -155,10 +159,11 @@ export default function Profile({
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
           onStateChange={onAlbumChange}
+          onFlightStep={setFlightStep}
         />
       )}
 
-      <UniversalFlightOverlay triggerKey={`${albumMode || 'none'}_${albumIndex}_${photos.length}`} />
+      <Glide triggerKey={triggerKey} />
     </div>
   );
 }
