@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Db';
-import { Chain } from './Tree';
+import { ChainRecord } from './Tree';
 import { cleanupOrphanChats } from './Clean';
 
 export interface ActiveChat {
@@ -13,13 +13,13 @@ export type AppView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmark
 export function useAppSession() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [chains, setChains] = useState<Chain[]>([]);
+  const [chains, setChains] = useState<ChainRecord[]>([]);
   const [myAvatar, setMyAvatar] = useState<string | null>(null);
   const [totalUnread, setTotalUnread] = useState(0);
 
   const [view, setView] = useState<AppView>('hub');
   const [selectedPath, setSelectedPath] = useState<string[]>([]);
-  const [editingChain, setEditingChain] = useState<Chain | null>(null);
+  const [editingChain, setEditingChain] = useState<ChainRecord | null>(null);
   const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
   const [viewingUserNick, setViewingUserNick] = useState<string | null>(null);
