@@ -147,11 +147,10 @@ export default function Glide() {
         closingSnapshotEl = layers.clone;
         closingSealEl = layers.seal;
 
-        const revealTarget = albumOverlay || (document.querySelector('.feed-container') as HTMLElement | null);
-        if (revealTarget) {
-          fadedLayer = revealTarget;
-          revealTarget.style.transition = 'none';
-          revealTarget.style.opacity = '0';
+        if (albumOverlay) {
+          fadedLayer = albumOverlay;
+          albumOverlay.style.transition = 'none';
+          albumOverlay.style.opacity = '0';
         }
       }
 
