@@ -3,6 +3,18 @@
 @import './Chat.css';
 @import './Profile.css';
 
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+a:focus,
+[role="button"]:focus {
+  outline: none;
+}
+
 html,
 body {
   margin: 0;
