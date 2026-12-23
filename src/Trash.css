@@ -152,76 +152,32 @@
   animation: albumDockReveal 190ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.album-carousel-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
 .album-slide-pane {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  will-change: transform, opacity;
   pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.album-slide-pane.is-dragging {
-  transition: none !important;
+.album-slide-pane.slot-prev {
+  transform: translate3d(calc(-100% - 16px), 0, 0);
 }
 
-@keyframes deckEnterNext {
-  from {
-    transform: translate3d(100%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
+.album-slide-pane.slot-cur {
+  transform: translate3d(0, 0, 0);
 }
 
-@keyframes deckLeaveNext {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate3d(-38%, 0, 0) scale(0.94);
-    opacity: 0;
-  }
-}
-
-@keyframes deckEnterPrev {
-  from {
-    transform: translate3d(-100%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes deckLeavePrev {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate3d(38%, 0, 0) scale(0.94);
-    opacity: 0;
-  }
-}
-
-.album-slide-pane.enter-next {
-  z-index: 2;
-  animation: deckEnterNext 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.album-slide-pane.leave-next {
-  z-index: 1;
-  animation: deckLeaveNext 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.album-slide-pane.enter-prev {
-  z-index: 2;
-  animation: deckEnterPrev 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.album-slide-pane.leave-prev {
-  z-index: 1;
-  animation: deckLeavePrev 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.album-slide-pane.slot-next {
+  transform: translate3d(calc(100% + 16px), 0, 0);
 }
