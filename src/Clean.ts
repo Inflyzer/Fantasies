@@ -1,7 +1,7 @@
 import { supabase } from './Db';
-import { Chain, unpackFloors, getComboKey } from './Tree';
+import { ChainRecord, unpackFloors, getComboKey } from './Tree';
 
-export function collectValidComboKeys(chains: Chain[]): Set<string> {
+export function collectValidComboKeys(chains: ChainRecord[]): Set<string> {
   const valid = new Set<string>();
   valid.add('__GLOBAL__');
 
@@ -37,7 +37,7 @@ export function collectValidComboKeys(chains: Chain[]): Set<string> {
   return valid;
 }
 
-export async function cleanupOrphanChats(chains: Chain[]) {
+export async function cleanupOrphanChats(chains: ChainRecord[]) {
   try {
     const validKeys = collectValidComboKeys(chains);
 
