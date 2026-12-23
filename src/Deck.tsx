@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
+import { getActiveFlight, notifyFlightTargetMounted } from './Flight';
 
 interface Props {
   photos: UserPhoto[];
@@ -31,6 +32,12 @@ export default function Deck({
   const currentPhoto = photos[currentIndex] || null;
   const prevPhoto = total > 1 ? photos[(currentIndex - 1 + total) % total] : null;
   const nextPhoto = total > 1 ? photos[(currentIndex + 1) % total] : null;
+
+  useLayoutEffect(() => {
+    if (stageRef.current && currentPhoto) {
+      notifyFlightTargetMounted(currentPhoto.id, stageRef.current);
+    }
+  }, [currentPhoto?.id]);
 
   useLayoutEffect(() => {
     const prevIdx = prevIndexRef.current;
@@ -75,6 +82,8 @@ export default function Deck({
   }, [currentIndex, currentPhoto, slideAnim]);
 
   if (!currentPhoto) return null;
+
+  const isFlyingIn = getActiveFlight()?.photoId === currentPhoto.id;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (total <= 1 || busyRef.current) return;
@@ -134,7 +143,7 @@ export default function Deck({
     <div
       ref={stageRef}
       data-flight-id={currentPhoto.id}
-      className="album-carousel-stage"
+      className={`album-carousel-stage ${isFlyingIn ? 'flight-target-hidden' : ''}`}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
