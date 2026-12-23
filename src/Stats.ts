@@ -1,7 +1,7 @@
 import { supabase } from './Db';
-import { Chain, unpackFloors, norm } from './Tree';
+import { ChainRecord, unpackFloors, norm } from './Tree';
 
-export function resolveDisplayWords(words: string[], chains: Chain[]): string[] {
+export function resolveDisplayWords(words: string[], chains: ChainRecord[]): string[] {
   const dict = new Map<string, string>();
   for (const chain of chains) {
     const floors = unpackFloors(chain.floors || []);
