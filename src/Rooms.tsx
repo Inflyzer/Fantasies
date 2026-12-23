@@ -1,6 +1,8 @@
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
-import { Chain, isPathPossible } from './Tree';
+import { ChainRecord, isPathPossible } from './Tree';
 import { resolveDisplayWords } from './Stats';
+import { shareLink, buildBranchUrl } from './Link';
 
 export interface ChatRoomItem {
   comboKey: string;
@@ -15,7 +17,7 @@ export interface ChatRoomItem {
   isValid: boolean;
 }
 
-export async function fetchMyRooms(userId: string, chains: Chain[]): Promise<ChatRoomItem[]> {
+export async function fetchMyRooms(userId: string, chains: ChainRecord[]): Promise<ChatRoomItem[]> {
   const { data: subs } = await supabase
     .from('chat_subs')
     .select('combo_key, path, last_read_seq')
@@ -96,4 +98,110 @@ export async function fetchMyRooms(userId: string, chains: Chain[]): Promise<Cha
   });
 
   return items;
+}
+
+interface Props {
+  userId: string;
+  chains: ChainRecord[];
+  onBack: () => void;
+  onOpenChat: (path: string[], displayPath: string[]) => void;
+  onSelectBranch: (path: string[]) => void;
+}
+
+export default function MyChats({ userId, chains, onBack, onOpenChat, onSelectBranch }: Props) {
+  const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const data = await fetchMyRooms(userId, chains);
+    setRooms(data);
+    setLoading(false);
+  }, [userId, chains]);
+
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel(`my-chats-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `user_id=eq.${userId}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [userId, load]);
+
+  const toggleLike = async (room: ChatRoomItem) => {
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.comboKey === room.comboKey
+          ? { ...r, likedByMe: !r.likedByMe, likesCount: r.likedByMe ? r.likesCount - 1 : r.likesCount + 1 }
+          : r
+      )
+    );
+    if (room.likedByMe) {
+      await supabase.from('branch_likes').delete().eq('user_id', userId).eq('combo_key', room.comboKey);
+    } else {
+      await supabase.from('branch_likes').insert({ user_id: userId, combo_key: room.comboKey });
+    }
+  };
+
+  const unsubscribe = async (room: ChatRoomItem) => {
+    setRooms((prev) => prev.filter((r) => r.comboKey !== room.comboKey));
+    await supabase.from('chat_subs').delete().eq('user_id', userId).eq('combo_key', room.comboKey);
+  };
+
+  return (
+    <div className="feed-container">
+      <div className="feed-top-nav">
+        <button className="btn-back" onClick={onBack}>← В меню</button>
+      </div>
+      <h2 className="manage-title">Мои чаты</h2>
+      {loading ? (
+        <div className="empty-state">Загрузка чатов...</div>
+      ) : rooms.length === 0 ? (
+        <div className="empty-state">Вы пока не подписаны ни на один чат.</div>
+      ) : (
+        <div className="rooms-list">
+          {rooms.map((r) => (
+            <div key={r.comboKey} className="room-card">
+              <div className="room-card-top" onClick={() => onOpenChat(r.path, r.displayPath)}>
+                <div className="room-title-row">
+                  {r.isGlobal ? (
+                    <span className="room-global-badge">🌐 Общий чат</span>
+                  ) : (
+                    <div className="room-pills">
+                      {r.displayPath.map((w, idx) => (
+                        <span key={idx} className="room-pill">{w}</span>
+                      ))}
+                    </div>
+                  )}
+                  {r.unreadCount > 0 && <span className="room-unread-badge">{r.unreadCount}</span>}
+                </div>
+                <div className="room-last-msg">{r.lastText}</div>
+              </div>
+              <div className="room-card-actions">
+                <button className="room-action-btn" onClick={() => onOpenChat(r.path, r.displayPath)}>💬 Чат</button>
+                {!r.isGlobal && r.isValid && (
+                  <button className="room-action-btn" onClick={() => onSelectBranch(r.path)}>🌿 Ветка</button>
+                )}
+                <button
+                  className={`room-action-btn ${r.likedByMe ? 'liked' : ''}`}
+                  onClick={() => toggleLike(r)}
+                >
+                  {r.likedByMe ? '❤️' : '🤍'} {r.likesCount > 0 ? r.likesCount : ''}
+                </button>
+                {!r.isGlobal && (
+                  <button
+                    className="room-action-btn"
+                    onClick={() => shareLink(buildBranchUrl(r.path, true))}
+                  >
+                    📤
+                  </button>
+                )}
+                <button className="room-action-btn danger" onClick={() => unsubscribe(r)}>✕</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
