@@ -23,6 +23,7 @@ export default function Deck({
   const lastTouchX = useRef<number>(0);
   const swipeDoneRef = useRef(false);
   const busyRef = useRef(false);
+  const busyTimerRef = useRef<number | null>(null);
 
   const prevIndexRef = useRef(currentIndex);
   const prevPhotoIdRef = useRef(photos[currentIndex]?.id || '');
@@ -47,11 +48,24 @@ export default function Deck({
       return;
     }
 
+    const width = stageRef.current?.clientWidth || 340;
+    const step = width + 16;
+
     if (swipeDoneRef.current) {
+      const startX = swipeDoneRef.current === 'next' ? step : -step;
       swipeDoneRef.current = false;
-      busyRef.current = false;
+
       track.style.transition = 'none';
+      track.style.transform = `translate3d(${startX}px, 0, 0)`;
+      void track.offsetWidth;
+
+      track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = 'translate3d(0px, 0, 0)';
+
+      if (busyTimerRef.current) window.clearTimeout(busyTimerRef.current);
+      busyTimerRef.current = window.setTimeout(() => {
+        busyRef.current = false;
+      }, 325);
       return;
     }
 
@@ -62,8 +76,7 @@ export default function Deck({
         ? 'next'
         : 'prev';
 
-    const width = stageRef.current?.clientWidth || 340;
-    const startX = dir === 'next' ? width + 16 : -(width + 16);
+    const startX = dir === 'next' ? step : -step;
 
     track.style.transition = 'none';
     track.style.transform = `translate3d(${startX}px, 0, 0)`;
@@ -112,18 +125,10 @@ export default function Deck({
     if (Math.abs(diff) > threshold && total > 1) {
       busyRef.current = true;
       const goNextSlide = diff < 0;
-      const targetX = goNextSlide ? -(width + 16) : width + 16;
+      swipeDoneRef.current = goNextSlide ? 'next' : 'prev';
 
-      if (track) {
-        track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
-        track.style.transform = `translate3d(${targetX}px, 0, 0)`;
-      }
-
-      window.setTimeout(() => {
-        swipeDoneRef.current = true;
-        if (goNextSlide) onNext();
-        else onPrev();
-      }, 325);
+      if (goNextSlide) onNext();
+      else onPrev();
     } else if (track) {
       track.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = 'translate3d(0px, 0, 0)';
