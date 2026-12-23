@@ -106,10 +106,10 @@ export async function sendChatMessage(params: {
     { onConflict: 'user_id,combo_key', ignoreDuplicates: true }
   );
 
-  await markChatAsRead(params.comboKey);
+  await markChatRead(params.comboKey);
 }
 
-export async function markChatAsRead(comboKey: string) {
+export async function markChatRead(comboKey: string) {
   const { error } = await supabase.rpc('mark_chat_read', { p_combo_key: comboKey });
   if (error) {
     console.warn('mark_chat_read:', error.message);
