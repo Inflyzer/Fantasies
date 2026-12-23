@@ -9,12 +9,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-if ('caches' in window) {
-  caches.keys().then((names) => {
-    for (const name of names) caches.delete(name);
-  });
-}
-
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) {
     window.location.reload();
