@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
-import { ChainRecord, isPathPossible } from './Tree';
+import { type Fantasy } from './Edit';
+import { isPathPossible } from './Tree';
 import { resolveDisplayWords } from './Stats';
-import { shareLink, buildBranchUrl } from './Link';
+import { shareLink, buildChatShareUrl } from './Link';
 
 export interface ChatRoomItem {
   comboKey: string;
@@ -17,11 +18,11 @@ export interface ChatRoomItem {
   isValid: boolean;
 }
 
-export async function fetchMyRooms(userId: string, chains: ChainRecord[]): Promise<ChatRoomItem[]> {
+export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promise<ChatRoomItem[]> {
   const { data: subs } = await supabase
     .from('chat_subs')
-    .select('combo_key, path, last_read_seq')
-    .eq('user_id', userId);
+    .select('combo_key, last_read_seq')
+    .eq('author', author);
 
   if (!subs || subs.length === 0) return [];
 
@@ -33,14 +34,14 @@ export async function fetchMyRooms(userId: string, chains: ChainRecord[]): Promi
       .select('seq_id, combo_key, text, file_type, created_at')
       .in('combo_key', keys)
       .order('seq_id', { ascending: false }),
-    supabase.from('branch_likes').select('combo_key, user_id').in('combo_key', keys)
+    supabase.from('branch_likes').select('combo_key, author').in('combo_key', keys)
   ]);
 
   const likesMap = new Map<string, { count: number; liked: boolean }>();
   (likes || []).forEach((l: any) => {
     const cur = likesMap.get(l.combo_key) || { count: 0, liked: false };
     cur.count += 1;
-    if (l.user_id === userId) cur.liked = true;
+    if (l.author === author) cur.liked = true;
     likesMap.set(l.combo_key, cur);
   });
 
@@ -76,19 +77,19 @@ export async function fetchMyRooms(userId: string, chains: ChainRecord[]): Promi
     }
 
     const likeInfo = likesMap.get(s.combo_key) || { count: 0, liked: false };
-    const pathArr = s.path || [];
+    const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
 
     return {
       comboKey: s.combo_key,
       path: pathArr,
-      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, chains),
+      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, fantasies),
       isGlobal,
       lastText,
       lastTime: lastMsg?.created_at || '',
       unreadCount,
       likesCount: likeInfo.count,
       likedByMe: likeInfo.liked,
-      isValid: isGlobal ? true : isPathPossible(pathArr, chains)
+      isValid: isGlobal ? true : isPathPossible(fantasies, pathArr)
     };
   });
 
@@ -101,32 +102,32 @@ export async function fetchMyRooms(userId: string, chains: ChainRecord[]): Promi
 }
 
 interface Props {
-  userId: string;
-  chains: ChainRecord[];
+  author: string;
+  fantasies: Fantasy[];
   onBack: () => void;
   onOpenChat: (path: string[], displayPath: string[]) => void;
   onSelectBranch: (path: string[]) => void;
 }
 
-export default function MyChats({ userId, chains, onBack, onOpenChat, onSelectBranch }: Props) {
+export default function MyChats({ author, fantasies, onBack, onOpenChat, onSelectBranch }: Props) {
   const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const data = await fetchMyRooms(userId, chains);
+    const data = await fetchMyRooms(author, fantasies);
     setRooms(data);
     setLoading(false);
-  }, [userId, chains]);
+  }, [author, fantasies]);
 
   useEffect(() => {
     load();
     const channel = supabase
-      .channel(`my-chats-${userId}`)
+      .channel(`my-chats-${author}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `user_id=eq.${userId}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${author}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [userId, load]);
+  }, [author, load]);
 
   const toggleLike = async (room: ChatRoomItem) => {
     setRooms((prev) =>
@@ -137,15 +138,15 @@ export default function MyChats({ userId, chains, onBack, onOpenChat, onSelectBr
       )
     );
     if (room.likedByMe) {
-      await supabase.from('branch_likes').delete().eq('user_id', userId).eq('combo_key', room.comboKey);
+      await supabase.from('branch_likes').delete().eq('author', author).eq('combo_key', room.comboKey);
     } else {
-      await supabase.from('branch_likes').insert({ user_id: userId, combo_key: room.comboKey });
+      await supabase.from('branch_likes').insert({ author, combo_key: room.comboKey });
     }
   };
 
   const unsubscribe = async (room: ChatRoomItem) => {
     setRooms((prev) => prev.filter((r) => r.comboKey !== room.comboKey));
-    await supabase.from('chat_subs').delete().eq('user_id', userId).eq('combo_key', room.comboKey);
+    await supabase.from('chat_subs').delete().eq('author', author).eq('combo_key', room.comboKey);
   };
 
   return (
@@ -191,7 +192,7 @@ export default function MyChats({ userId, chains, onBack, onOpenChat, onSelectBr
                 {!r.isGlobal && (
                   <button
                     className="room-action-btn"
-                    onClick={() => shareLink(buildBranchUrl(r.path, true))}
+                    onClick={() => shareLink(buildChatShareUrl(r.path), r.displayPath.join(' → '))}
                   >
                     📤
                   </button>
