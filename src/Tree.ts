@@ -4,127 +4,80 @@ export const norm = (str: string) => str.trim().toLowerCase();
 
 export const getComboKey = (path: string[]) =>
   path.length === 0
-      ? '__GLOBAL__'
-          : path
-                  .map((w) => norm(w))
-                          .sort()
-                                  .join('|||');
+    ? '__GLOBAL__'
+    : path
+        .map((w) => norm(w))
+        .sort()
+        .join('|||');
 
-                                  export const unpackFloors = (steps: unknown): string[][] => {
-                                    if (!Array.isArray(steps)) return [];
-                                      return steps.map((s) =>
-                                          Array.isArray(s) ? s.map(String) : String(s).split(FLOOR_SEP).filter(Boolean)
-                                            );
-                                            };
+export const unpackFloors = (steps: unknown): string[][] => {
+  if (!Array.isArray(steps)) return [];
+  return steps.map((s) =>
+    Array.isArray(s) ? s.map(String) : String(s).split(FLOOR_SEP).filter(Boolean)
+  );
+};
 
-                                            export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): boolean {
-                                              if (targetPath.length === 0) return true;
-                                                const pickedNorm = new Set(targetPath.map(norm));
-                                                  if (pickedNorm.size !== targetPath.length) return false;
+function matchFloorsState(floors: string[][], pickedNorm: Set<string>) {
+  if (floors.length === 0) return null;
 
-                                                    for (const f of fantasies) {
-                                                        const floors = f.steps;
-                                                            if (floors.length === 0) continue;
+  let activeFloorIdx = -1;
+  for (let fIdx = 0; fIdx < floors.length; fIdx++) {
+    const isFloorCleared = floors[fIdx].every((w) => pickedNorm.has(norm(w)));
+    if (!isFloorCleared) {
+      activeFloorIdx = fIdx;
+      break;
+    }
+  }
 
-                                                                let activeFloorIdx = -1;
-                                                                    for (let fIdx = 0; fIdx < floors.length; fIdx++) {
-                                                                          const floorNorm = new Set(floors[fIdx].map(norm));
-                                                                                const isFloorCleared = Array.from(floorNorm).every((w) => pickedNorm.has(w));
-                                                                                      if (!isFloorCleared) {
-                                                                                              activeFloorIdx = fIdx;
-                                                                                                      break;
-                                                                                                            }
-                                                                                                                }
+  const maxIdx = activeFloorIdx === -1 ? floors.length - 1 : activeFloorIdx;
+  const allowedNorm = new Set<string>();
+  for (let i = 0; i <= maxIdx; i++) {
+    for (const w of floors[i]) {
+      allowedNorm.add(norm(w));
+    }
+  }
 
-                                                                                                                    const maxIdx = activeFloorIdx === -1 ? floors.length - 1 : activeFloorIdx;
-                                                                                                                        const allowedNorm = new Set<string>();
-                                                                                                                            for (let i = 0; i <= maxIdx; i++) {
-                                                                                                                                  for (const w of floors[i]) {
-                                                                                                                                          allowedNorm.add(norm(w));
-                                                                                                                                                }
-                                                                                                                                                    }
+  for (const p of pickedNorm) {
+    if (!allowedNorm.has(p)) return null;
+  }
 
-                                                                                                                                                        let valid = true;
-                                                                                                                                                            for (const p of pickedNorm) {
-                                                                                                                                                                  if (!allowedNorm.has(p)) {
-                                                                                                                                                                          valid = false;
-                                                                                                                                                                                  break;
-                                                                                                                                                                                        }
-                                                                                                                                                                                            }
-                                                                                                                                                                                                if (valid) return true;
-                                                                                                                                                                                                  }
+  return { activeFloorIdx };
+}
 
-                                                                                                                                                                                                    return false;
-                                                                                                                                                                                                    }
+export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): boolean {
+  if (targetPath.length === 0) return true;
+  const pickedNorm = new Set(targetPath.map(norm));
+  if (pickedNorm.size !== targetPath.length) return false;
 
-                                                                                                                                                                                                    export function getCardsForPath(fantasies: Fantasy[], targetPath: string[]) {
-                                                                                                                                                                                                      const map = new Map<string, { text: string; hasNext: boolean }>();
-                                                                                                                                                                                                        const pickedNorm = new Set(targetPath.map(norm));
+  return fantasies.some((f) => matchFloorsState(f.steps, pickedNorm) !== null);
+}
 
-                                                                                                                                                                                                          if (pickedNorm.size !== targetPath.length) return [];
+export function getCardsForPath(fantasies: Fantasy[], targetPath: string[]) {
+  const map = new Map<string, { text: string; hasNext: boolean }>();
+  const pickedNorm = new Set(targetPath.map(norm));
 
-                                                                                                                                                                                                            for (const f of fantasies) {
-                                                                                                                                                                                                                const floors = f.steps;
-                                                                                                                                                                                                                    if (floors.length === 0) continue;
+  if (pickedNorm.size !== targetPath.length) return [];
 
-                                                                                                                                                                                                                        let clearedWordsCount = 0;
-                                                                                                                                                                                                                            let activeFloorIdx = -1;
+  for (const f of fantasies) {
+    const match = matchFloorsState(f.steps, pickedNorm);
+    if (!match || match.activeFloorIdx === -1) continue;
 
-                                                                                                                                                                                                                                for (let fIdx = 0; fIdx < floors.length; fIdx++) {
-                                                                                                                                                                                                                                      const floorNorm = new Set(floors[fIdx].map(norm));
-                                                                                                                                                                                                                                            let isFloorCleared = true;
+    const floors = f.steps;
+    const remaining = floors[match.activeFloorIdx].filter((w) => !pickedNorm.has(norm(w)));
+    const totalBlocksInChain = floors.reduce((sum, fl) => sum + fl.length, 0);
+    const hasNext = pickedNorm.size + 1 < totalBlocksInChain;
 
-                                                                                                                                                                                                                                                  for (const w of floorNorm) {
-                                                                                                                                                                                                                                                          if (!pickedNorm.has(w)) {
-                                                                                                                                                                                                                                                                    isFloorCleared = false;
-                                                                                                                                                                                                                                                                              break;
-                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                            }
+    for (const text of remaining) {
+      const key = norm(text);
+      if (!key) continue;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, { text, hasNext });
+      } else if (hasNext) {
+        existing.hasNext = true;
+      }
+    }
+  }
 
-                                                                                                                                                                                                                                                                                                  if (isFloorCleared) {
-                                                                                                                                                                                                                                                                                                          clearedWordsCount += floorNorm.size;
-                                                                                                                                                                                                                                                                                                                } else {
-                                                                                                                                                                                                                                                                                                                        activeFloorIdx = fIdx;
-                                                                                                                                                                                                                                                                                                                                break;
-                                                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                                                          }
-
-                                                                                                                                                                                                                                                                                                                                              if (activeFloorIdx === -1) continue;
-
-                                                                                                                                                                                                                                                                                                                                                  const allowedNorm = new Set<string>();
-                                                                                                                                                                                                                                                                                                                                                      for (let i = 0; i <= activeFloorIdx; i++) {
-                                                                                                                                                                                                                                                                                                                                                            for (const w of floors[i]) {
-                                                                                                                                                                                                                                                                                                                                                                    allowedNorm.add(norm(w));
-                                                                                                                                                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                                                                                                                                                              }
-
-                                                                                                                                                                                                                                                                                                                                                                                  let valid = true;
-                                                                                                                                                                                                                                                                                                                                                                                      for (const p of pickedNorm) {
-                                                                                                                                                                                                                                                                                                                                                                                            if (!allowedNorm.has(p)) {
-                                                                                                                                                                                                                                                                                                                                                                                                    valid = false;
-                                                                                                                                                                                                                                                                                                                                                                                                            break;
-                                                                                                                                                                                                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                                                                                                                                                                                                      }
-
-                                                                                                                                                                                                                                                                                                                                                                                                                          if (!valid) continue;
-
-                                                                                                                                                                                                                                                                                                                                                                                                                              const activeFloor = floors[activeFloorIdx];
-                                                                                                                                                                                                                                                                                                                                                                                                                                  const remaining = activeFloor.filter((word) => !pickedNorm.has(norm(word)));
-                                                                                                                                                                                                                                                                                                                                                                                                                                      const totalBlocksInChain = floors.reduce((sum, fl) => sum + fl.length, 0);
-                                                                                                                                                                                                                                                                                                                                                                                                                                          const hasNext = pickedNorm.size + 1 < totalBlocksInChain;
-
-                                                                                                                                                                                                                                                                                                                                                                                                                                              for (const text of remaining) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                    const key = norm(text);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                          if (!key) continue;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                const existing = map.get(key);
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                      if (!existing) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                              map.set(key, { text, hasNext });
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    } else if (hasNext) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            existing.hasNext = true;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          return Array.from(map.values());
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+  return Array.from(map.values());
+}
