@@ -1,12 +1,13 @@
 import { supabase } from './Db';
-import { ChainRecord, unpackFloors, getComboKey } from './Tree';
+import { type Fantasy } from './Edit';
+import { getComboKey } from './Tree';
 
-export function collectValidComboKeys(chains: ChainRecord[]): Set<string> {
+export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
   const valid = new Set<string>();
   valid.add('__GLOBAL__');
 
-  for (const chain of chains) {
-    const floors = unpackFloors(chain.floors || []);
+  for (const f of fantasies) {
+    const floors = f.steps || [];
     const n = floors.length;
     if (n === 0) continue;
 
@@ -37,12 +38,12 @@ export function collectValidComboKeys(chains: ChainRecord[]): Set<string> {
   return valid;
 }
 
-export async function cleanupOrphanChats(chains: ChainRecord[]) {
+export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
-    const validKeys = collectValidComboKeys(chains);
+    const validKeys = collectValidComboKeys(fantasies);
 
     const [{ data: msgs }, { data: subs }, { data: likes }] = await Promise.all([
-      supabase.from('branch_messages').select('combo_key, file_url'),
+      supabase.from('branch_messages').select('combo_key, file_url, attachments'),
       supabase.from('chat_subs').select('combo_key'),
       supabase.from('branch_likes').select('combo_key')
     ]);
@@ -53,16 +54,22 @@ export async function cleanupOrphanChats(chains: ChainRecord[]) {
     const orphanKeys = new Set<string>();
     const filesToDelete: string[] = [];
 
+    const extractPath = (url?: string | null) => {
+      if (!url) return;
+      const marker = '/chat-files/';
+      const idx = url.indexOf(marker);
+      if (idx !== -1) {
+        const p = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+        if (p) filesToDelete.push(p);
+      }
+    };
+
     (msgs || []).forEach((m: any) => {
       if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
         orphanKeys.add(m.combo_key);
-        if (m.file_url) {
-          const marker = '/chat-files/';
-          const idx = m.file_url.indexOf(marker);
-          if (idx !== -1) {
-            const path = decodeURIComponent(m.file_url.slice(idx + marker.length).split('?')[0]);
-            if (path) filesToDelete.push(path);
-          }
+        extractPath(m.file_url);
+        if (Array.isArray(m.attachments)) {
+          m.attachments.forEach((a: any) => extractPath(a?.url));
         }
       }
     });
