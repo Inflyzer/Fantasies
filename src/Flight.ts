@@ -112,6 +112,13 @@ export function savePhotoFlight(
     from: getElementFlightRect(el),
     fromEl: el,
   };
+
+  if (el.classList.contains('album-carousel-stage')) {
+    const profileCircles = Array.from(
+      document.querySelectorAll(`.profile-banner [data-flight-id="${photoId}"]`)
+    ) as HTMLElement[];
+    profileCircles.forEach((circle) => circle.classList.add('flight-target-hidden'));
+  }
 }
 
 export function getActiveFlight(): PhotoFlight | null {
