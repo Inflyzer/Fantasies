@@ -120,7 +120,7 @@ export default function Album(props: Props) {
           />
         ) : isCarouselActive && activePhoto ? (
           <Deck
-            photo={activePhoto}
+            photos={props.photos}
             currentIndex={props.currentIndex}
             opening={flow.carouselOpening}
             slideAnim={flow.slideAnim}
