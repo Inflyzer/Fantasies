@@ -9,7 +9,7 @@ import {
   type PhotoFlight,
 } from './Flight';
 
-const FLIGHT_MS = 380;
+export const FLIGHT_MS = 900;
 
 export default function Glide() {
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -18,7 +18,7 @@ export default function Glide() {
     let timerId = 0;
     let rafId = 0;
     let hiddenTarget: HTMLElement | null = null;
-    let fadedOverlay: HTMLElement | null = null;
+    let fadedLayer: HTMLElement | null = null;
 
     const finish = () => {
       window.clearTimeout(timerId);
@@ -29,10 +29,10 @@ export default function Glide() {
         hiddenTarget = null;
       }
 
-      if (fadedOverlay) {
-        fadedOverlay.style.transition = '';
-        fadedOverlay.style.opacity = '';
-        fadedOverlay = null;
+      if (fadedLayer) {
+        fadedLayer.style.transition = '';
+        fadedLayer.style.opacity = '';
+        fadedLayer = null;
       }
 
       if (ghostRef.current) {
@@ -74,12 +74,20 @@ export default function Glide() {
       }
 
       const openingFromProfile = Boolean(flight.from.isCircle);
+      const openingFromTile =
+        !flight.from.isCircle && targetEl.classList.contains('album-carousel-stage');
+
       const albumOverlay = document.querySelector('.album-overlay') as HTMLElement | null;
+      const carouselLayer = document.querySelector('.album-carousel-layer') as HTMLElement | null;
 
       if (openingFromProfile && albumOverlay) {
-        fadedOverlay = albumOverlay;
+        fadedLayer = albumOverlay;
         albumOverlay.style.transition = 'none';
         albumOverlay.style.opacity = '0';
+      } else if (openingFromTile && carouselLayer) {
+        fadedLayer = carouselLayer;
+        carouselLayer.style.transition = 'none';
+        carouselLayer.style.opacity = '0';
       }
 
       ghost.style.display = 'block';
@@ -94,9 +102,9 @@ export default function Glide() {
 
       const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-      if (openingFromProfile && fadedOverlay) {
-        fadedOverlay.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
-        fadedOverlay.style.opacity = '1';
+      if (fadedLayer) {
+        fadedLayer.style.transition = `opacity ${FLIGHT_MS}ms ${ease}`;
+        fadedLayer.style.opacity = '1';
       }
 
       ghost.style.transition = `left ${FLIGHT_MS}ms ${ease}, top ${FLIGHT_MS}ms ${ease}, width ${FLIGHT_MS}ms ${ease}, height ${FLIGHT_MS}ms ${ease}, border-radius ${FLIGHT_MS}ms ${ease}`;
@@ -106,7 +114,7 @@ export default function Glide() {
       ghost.style.height = `${toRect.height}px`;
       ghost.style.borderRadius = toRect.isCircle ? '50%' : '12px';
 
-      timerId = window.setTimeout(finish, FLIGHT_MS + 15);
+      timerId = window.setTimeout(finish, FLIGHT_MS + 20);
     };
 
     const startSearch = (flight: PhotoFlight) => {
