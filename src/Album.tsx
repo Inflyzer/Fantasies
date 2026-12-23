@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import { useAlbumFlow } from './Flow';
-import { consumePhotoFlight, findPhotoRectOnScreen, savePhotoFlight } from './Flight';
+import { savePhotoFlight } from './Flight';
 import Top from './Top';
 import Deck from './Deck';
 import Grid from './Grid';
@@ -28,71 +28,21 @@ interface Props {
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
-}
-
-export function UniversalFlightOverlay({ triggerKey }: { triggerKey: string }) {
-  const ghostRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const flight = consumePhotoFlight();
-    const el = ghostRef.current;
-    if (!flight || !el) return;
-
-    const to = findPhotoRectOnScreen(flight.photoId);
-    if (!to) return;
-
-    const targetEl = Array.from(
-      document.querySelectorAll(`[data-flight-id="${flight.photoId}"]`)
-    ).pop() as HTMLElement | undefined;
-
-    if (targetEl) {
-      targetEl.style.opacity = '0';
-    }
-
-    el.innerHTML = `<img src="${flight.url}" alt="" />`;
-    el.style.display = 'block';
-    el.style.transition = 'none';
-    el.style.left = `${flight.from.left}px`;
-    el.style.top = `${flight.from.top}px`;
-    el.style.width = `${flight.from.width}px`;
-    el.style.height = `${flight.from.height}px`;
-    el.style.borderRadius = flight.from.isCircle ? '50%' : '14px';
-
-    void el.offsetWidth;
-
-    el.style.transition =
-      'left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1)';
-    el.style.left = `${to.left}px`;
-    el.style.top = `${to.top}px`;
-    el.style.width = `${to.width}px`;
-    el.style.height = `${to.height}px`;
-    el.style.borderRadius = to.isCircle ? '50%' : '14px';
-
-    const timer = window.setTimeout(() => {
-      if (targetEl) {
-        targetEl.style.opacity = '';
-      }
-      if (ghostRef.current) {
-        ghostRef.current.style.display = 'none';
-        ghostRef.current.innerHTML = '';
-      }
-    }, 265);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (targetEl) {
-        targetEl.style.opacity = '';
-      }
-    };
-  }, [triggerKey]);
-
-  return <div ref={ghostRef} className="album-closing-ghost" style={{ display: 'none' }} />;
+  onFlightStep?: (stepKey: string) => void;
 }
 
 export default function Album(props: Props) {
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
+
+  const captureActiveCarouselFlight = () => {
+    if (props.viewMode !== 'carousel') return;
+    const cur = props.photos[props.currentIndex] || null;
+    if (cur) {
+      savePhotoFlight(cur.id, cur.url);
+    }
+  };
 
   const handleApplyDraft = async (payload: AlbumDraftPayload) => {
     for (const delPhoto of payload.deletedPhotos) {
@@ -101,8 +51,20 @@ export default function Album(props: Props) {
     return props.onSaveOrder(payload.ordered);
   };
 
-  const sort = useAlbumSort(props.profileAuthor, props.photos, props.loading, handleApplyDraft);
+  const sort = useAlbumSort(
+    props.profileAuthor,
+    props.photos,
+    props.loading,
+    handleApplyDraft,
+    captureActiveCarouselFlight
+  );
   const flow = useAlbumFlow(props);
+
+  useEffect(() => {
+    props.onFlightStep?.(
+      `${props.viewMode}_${props.currentIndex}_${sort.sortMode || 'none'}_${props.photos.length}`
+    );
+  }, [props.viewMode, props.currentIndex, sort.sortMode, props.photos.length]);
 
   useEffect(() => {
     if (sort.sortMode === 'edit') setDragEnabled(true);
@@ -119,14 +81,6 @@ export default function Album(props: Props) {
     setFocusPhotoId(null);
     setDragEnabled(true);
     sort.startEditing('edit');
-  };
-
-  const handleCancelEdit = () => {
-    if (props.viewMode === 'carousel') {
-      const cur = props.photos[props.currentIndex] || null;
-      if (cur) savePhotoFlight(cur.id, cur.url);
-    }
-    sort.closeReordering();
   };
 
   const handleToggleSortView = () => {
@@ -164,7 +118,7 @@ export default function Album(props: Props) {
           reordering={sort.reordering}
           savingOrder={props.savingOrder || flow.deletingAll}
           onStartEdit={handleStartEdit}
-          onCancelEdit={handleCancelEdit}
+          onCancelEdit={sort.closeReordering}
           onToggleSortView={handleToggleSortView}
           onBack={() => window.history.back()}
         />
