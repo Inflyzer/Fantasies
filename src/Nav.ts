@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { parseRouteFromLocation, type RouteView } from './Link';
-import { type ClosingFlight } from './Flight';
 import { useRouteSync } from './Route';
 
 export function useAppNavigation(displayName: string) {
@@ -19,7 +18,6 @@ export function useAppNavigation(displayName: string) {
   const [branchPrefix, setBranchPrefix] = useState<string[]>([]);
   const [view, setView] = useState<RouteView>(initialRoute.view);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
-  const [closingFlight, setClosingFlight] = useState<ClosingFlight | null>(null);
 
   const pendingReplaceRef = useRef(false);
 
@@ -53,11 +51,9 @@ export function useAppNavigation(displayName: string) {
     albumMode,
     albumIndex,
     albumFromGrid,
-    closingFlight,
     isHub,
     pendingReplaceRef,
     setExitConfirmOpen,
-    setClosingFlight,
     applyPopRoute,
   });
 
@@ -66,7 +62,6 @@ export function useAppNavigation(displayName: string) {
       const author = (e as CustomEvent<string>).detail;
       if (!author) return;
       setExitConfirmOpen(false);
-      setClosingFlight(null);
       setView('profile');
       setProfileAuthor(author);
       setAlbumMode(null);
@@ -87,7 +82,6 @@ export function useAppNavigation(displayName: string) {
 
   const goHub = () => {
     setExitConfirmOpen(false);
-    setClosingFlight(null);
     setView('hub');
     setPath([]);
     setSharedChatKey(null);
@@ -100,7 +94,6 @@ export function useAppNavigation(displayName: string) {
 
   const goCategoryRoot = () => {
     setExitConfirmOpen(false);
-    setClosingFlight(null);
     setView('feed');
     setPath([]);
     setSharedChatKey(null);
@@ -146,7 +139,6 @@ export function useAppNavigation(displayName: string) {
       }
     }
 
-    setClosingFlight(null);
     setView(nextView);
     setPath([]);
     setSharedChatKey(null);
@@ -166,14 +158,12 @@ export function useAppNavigation(displayName: string) {
     setSharedChatKey,
     openBookmarkBranch: (words: string[]) => {
       setExitConfirmOpen(false);
-      setClosingFlight(null);
       setView('feed');
       setSharedChatKey(null);
       setPath(words);
     },
     startBranchCreation: (prefix: string[]) => {
       setExitConfirmOpen(false);
-      setClosingFlight(null);
       setBranchPrefix(prefix);
       setView('create');
     },
@@ -186,8 +176,6 @@ export function useAppNavigation(displayName: string) {
     albumFromGrid,
     setAlbumFromGrid: (fromGrid: boolean) => updateAlbum(albumMode, albumIndex, fromGrid),
     updateAlbum,
-    closingFlight,
-    clearClosingFlight: () => setClosingFlight(null),
     branchPrefix,
     setBranchPrefix,
     exitConfirmOpen,
