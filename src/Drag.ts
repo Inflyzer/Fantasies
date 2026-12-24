@@ -29,14 +29,6 @@ interface UseGridDragParams {
   ) => void;
 }
 
-function triggerHapticNudge() {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(120);
-    }
-  } catch {}
-}
-
 export function useGridDrag({
   canDrag,
   longPressDelay = 0,
@@ -290,7 +282,9 @@ export function useGridDrag({
         dy: curY - startPosRef.current.y,
       });
 
-      triggerHapticNudge();
+      try {
+        navigator.vibrate?.(45);
+      } catch {}
       onDragStartRef.current?.();
     };
 
@@ -442,7 +436,9 @@ export function useGridDrag({
           dy: pos.y - startPosRef.current.y,
         });
 
-        triggerHapticNudge();
+        try {
+          navigator.vibrate?.(45);
+        } catch {}
         onDragStartRef.current?.();
       }, delay);
     }
