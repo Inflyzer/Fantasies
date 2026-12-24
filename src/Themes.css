@@ -1,147 +1,147 @@
-/* 1. Сочный изумруд */
+/* 1. Основная тема — Зелёный (хвойный изумруд -> глубокая бирюза) */
 .ptheme-malachite,
 .swatch-malachite {
-  --c1: #00e676;
-  --c2: #00a859;
-  --c-ring: #69f0ae;
-  --t-bg: radial-gradient(circle at top right, #007a43, #032617 55%, #01120a);
-  --t-solid: #032617;
-  --t-deep: rgba(2, 26, 15, 0.88);
-  --t-card: rgba(5, 52, 33, 0.78);
-  --t-grad: linear-gradient(135deg, #00e676, #00a859);
-  --t-grad-top: linear-gradient(180deg, #34d399 0%, #10b981 48%, #059669 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(0, 230, 118, 0.32), rgba(0, 168, 89, 0.2));
-  --t-glow: rgba(0, 230, 118, 0.58);
-  --t-glow-hi: rgba(16, 185, 129, 0.9);
-  --t-inset-dark: rgba(6, 78, 59, 0.48);
-  --t-tint: rgba(0, 230, 118, 0.16);
-  --t-tint-hi: rgba(0, 230, 118, 0.34);
-  --t-border: rgba(0, 230, 118, 0.42);
-  --t-border-hi: rgba(105, 240, 174, 0.72);
-  --t-text: #b9f6ca;
-  --t-accent: #69f0ae;
-  --t-danger-bg: rgba(0, 168, 89, 0.22);
-  --t-danger-border: rgba(105, 240, 174, 0.55);
-  --t-danger-text: #69f0ae;
+  --c1: #10b981;
+  --c2: #0d9488;
+  --c-ring: #6ee7b7;
+  --t-bg: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
+  --t-solid: #0a443b;
+  --t-deep: rgba(4, 28, 22, 0.72);
+  --t-card: rgba(6, 42, 34, 0.66);
+  --t-grad: linear-gradient(135deg, #10b981, #0d9488);
+  --t-grad-top: linear-gradient(180deg, #34d399 0%, #10b981 48%, #0d9488 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(13, 148, 136, 0.24));
+  --t-glow: rgba(16, 185, 129, 0.48);
+  --t-glow-hi: rgba(52, 211, 153, 0.85);
+  --t-inset-dark: rgba(4, 34, 27, 0.5);
+  --t-tint: rgba(52, 211, 153, 0.16);
+  --t-tint-hi: rgba(52, 211, 153, 0.32);
+  --t-border: rgba(110, 231, 183, 0.36);
+  --t-border-hi: rgba(167, 243, 208, 0.68);
+  --t-text: #d1fae5;
+  --t-accent: #6ee7b7;
+  --t-danger-bg: rgba(13, 148, 136, 0.24);
+  --t-danger-border: rgba(110, 231, 183, 0.5);
+  --t-danger-text: #6ee7b7;
 }
 
-/* 2. Небоскрёбы (Тёмно-синий) */
+/* 2. Стартапы — Синий (кобальт -> глубокий индиго) */
 .ptheme-startups,
 .theme-startups,
 .swatch-startups {
   --c1: #3b82f6;
-  --c2: #1d4ed8;
+  --c2: #6366f1;
   --c-ring: #93c5fd;
-  --t-bg: radial-gradient(circle at top right, #1e3a8a, #0f172a 55%, #060b19);
-  --t-solid: #0f172a;
-  --t-deep: rgba(9, 14, 28, 0.88);
-  --t-card: rgba(15, 23, 42, 0.8);
-  --t-grad: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  --t-grad-top: linear-gradient(180deg, #60a5fa 0%, #3b82f6 48%, #2563eb 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(59, 130, 246, 0.34), rgba(29, 78, 216, 0.22));
-  --t-glow: rgba(37, 99, 235, 0.55);
-  --t-glow-hi: rgba(59, 130, 246, 0.9);
-  --t-inset-dark: rgba(30, 58, 138, 0.48);
-  --t-tint: rgba(59, 130, 246, 0.16);
-  --t-tint-hi: rgba(59, 130, 246, 0.34);
-  --t-border: rgba(96, 165, 250, 0.38);
-  --t-border-hi: rgba(147, 197, 253, 0.72);
-  --t-text: #bfdbfe;
+  --t-bg: linear-gradient(145deg, #15356e 0%, #24266b 100%);
+  --t-solid: #1d2e6d;
+  --t-deep: rgba(10, 18, 44, 0.72);
+  --t-card: rgba(17, 29, 66, 0.66);
+  --t-grad: linear-gradient(135deg, #3b82f6, #6366f1);
+  --t-grad-top: linear-gradient(180deg, #60a5fa 0%, #3b82f6 48%, #6366f1 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(99, 102, 241, 0.26));
+  --t-glow: rgba(59, 130, 246, 0.48);
+  --t-glow-hi: rgba(96, 165, 250, 0.85);
+  --t-inset-dark: rgba(12, 22, 54, 0.5);
+  --t-tint: rgba(96, 165, 250, 0.16);
+  --t-tint-hi: rgba(96, 165, 250, 0.32);
+  --t-border: rgba(147, 197, 253, 0.36);
+  --t-border-hi: rgba(191, 219, 254, 0.68);
+  --t-text: #dbeafe;
   --t-accent: #93c5fd;
-  --t-danger-bg: rgba(29, 78, 216, 0.24);
-  --t-danger-border: rgba(147, 197, 253, 0.55);
+  --t-danger-bg: rgba(99, 102, 241, 0.24);
+  --t-danger-border: rgba(147, 197, 253, 0.5);
   --t-danger-text: #93c5fd;
 }
 
-/* 3. Закат (Янтарно-оранжевый) */
+/* 3. Путешествия — Оранжевый (тёплый янтарь -> глубокая терракота) */
 .ptheme-travel,
 .theme-travel,
 .swatch-travel {
   --c1: #f59e0b;
   --c2: #ea580c;
   --c-ring: #fcd34d;
-  --t-bg: radial-gradient(circle at top right, #7c2d12, #291507 55%, #140903);
-  --t-solid: #291507;
-  --t-deep: rgba(24, 12, 4, 0.88);
-  --t-card: rgba(41, 21, 7, 0.8);
+  --t-bg: linear-gradient(145deg, #5e340e 0%, #5c2212 100%);
+  --t-solid: #5d2b10;
+  --t-deep: rgba(36, 16, 6, 0.72);
+  --t-card: rgba(56, 26, 10, 0.66);
   --t-grad: linear-gradient(135deg, #f59e0b, #ea580c);
-  --t-grad-top: linear-gradient(180deg, #fb923c 0%, #f97316 48%, #ea580c 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.22));
-  --t-glow: rgba(234, 88, 12, 0.55);
-  --t-glow-hi: rgba(249, 115, 22, 0.9);
-  --t-inset-dark: rgba(124, 45, 18, 0.48);
-  --t-tint: rgba(245, 158, 11, 0.16);
-  --t-tint-hi: rgba(245, 158, 11, 0.34);
-  --t-border: rgba(251, 191, 36, 0.4);
-  --t-border-hi: rgba(252, 211, 77, 0.72);
-  --t-text: #fde68a;
+  --t-grad-top: linear-gradient(180deg, #fbbf24 0%, #f59e0b 48%, #ea580c 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(234, 88, 12, 0.26));
+  --t-glow: rgba(245, 158, 11, 0.48);
+  --t-glow-hi: rgba(251, 191, 36, 0.85);
+  --t-inset-dark: rgba(42, 18, 7, 0.5);
+  --t-tint: rgba(251, 191, 36, 0.16);
+  --t-tint-hi: rgba(251, 191, 36, 0.32);
+  --t-border: rgba(252, 211, 77, 0.36);
+  --t-border-hi: rgba(253, 230, 138, 0.68);
+  --t-text: #fef3c7;
   --t-accent: #fcd34d;
   --t-danger-bg: rgba(234, 88, 12, 0.24);
-  --t-danger-border: rgba(252, 211, 77, 0.55);
+  --t-danger-border: rgba(252, 211, 77, 0.5);
   --t-danger-text: #fcd34d;
 }
 
-/* 4. Тёмное дерево / Шоколад (Сюжеты) */
+/* 4. Сюжеты — Коричневый (кофейно-ореховый -> тёплый каштановый) */
 .ptheme-stories,
 .theme-stories,
 .swatch-stories {
-  --c1: #b46534;
-  --c2: #6b3416;
-  --c-ring: #eab38f;
-  --t-bg: radial-gradient(circle at top right, #5c2d16, #241108 55%, #120804);
-  --t-solid: #241108;
-  --t-deep: rgba(22, 10, 5, 0.9);
-  --t-card: rgba(46, 22, 11, 0.82);
-  --t-grad: linear-gradient(135deg, #b46534, #6b3416);
-  --t-grad-top: linear-gradient(180deg, #fbbf24 0%, #d97706 48%, #b45309 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(180, 101, 52, 0.38), rgba(107, 52, 22, 0.26));
-  --t-glow: rgba(180, 101, 52, 0.58);
-  --t-glow-hi: rgba(217, 119, 6, 0.9);
-  --t-inset-dark: rgba(120, 53, 15, 0.48);
-  --t-tint: rgba(180, 101, 52, 0.18);
-  --t-tint-hi: rgba(180, 101, 52, 0.36);
-  --t-border: rgba(217, 148, 102, 0.42);
-  --t-border-hi: rgba(234, 179, 143, 0.72);
-  --t-text: #f5d6c1;
-  --t-accent: #eab38f;
-  --t-danger-bg: rgba(107, 52, 22, 0.3);
-  --t-danger-border: rgba(234, 179, 143, 0.55);
-  --t-danger-text: #eab38f;
+  --c1: #c27849;
+  --c2: #9a4e32;
+  --c-ring: #f0bfa0;
+  --t-bg: linear-gradient(145deg, #4b311d 0%, #4d251d 100%);
+  --t-solid: #4c2b1d;
+  --t-deep: rgba(28, 16, 10, 0.72);
+  --t-card: rgba(46, 27, 18, 0.66);
+  --t-grad: linear-gradient(135deg, #c27849, #9a4e32);
+  --t-grad-top: linear-gradient(180deg, #d99466 0%, #c27849 48%, #9a4e32 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(194, 120, 73, 0.32), rgba(154, 78, 50, 0.28));
+  --t-glow: rgba(194, 120, 73, 0.48);
+  --t-glow-hi: rgba(217, 148, 102, 0.85);
+  --t-inset-dark: rgba(34, 19, 12, 0.5);
+  --t-tint: rgba(217, 148, 102, 0.17);
+  --t-tint-hi: rgba(217, 148, 102, 0.34);
+  --t-border: rgba(240, 191, 160, 0.38);
+  --t-border-hi: rgba(247, 214, 192, 0.68);
+  --t-text: #fae8dc;
+  --t-accent: #f0bfa0;
+  --t-danger-bg: rgba(154, 78, 50, 0.26);
+  --t-danger-border: rgba(240, 191, 160, 0.5);
+  --t-danger-text: #f0bfa0;
 }
 
-/* 5. Фантазии (Бордово-розовый) */
+/* 5. Фантазии — Фиолетово-розовый (глубокий аметист -> сочный малиновый) */
 .ptheme-fantasies,
 .theme-fantasies,
 .swatch-fantasies {
-  --c1: #ec4899;
-  --c2: #e11d48;
-  --c-ring: #f9a8d4;
-  --t-bg: radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208);
-  --t-solid: #18040e;
-  --t-deep: rgba(19, 4, 12, 0.88);
-  --t-card: rgba(38, 10, 24, 0.8);
-  --t-grad: linear-gradient(135deg, #ec4899, #e11d48);
-  --t-grad-top: linear-gradient(180deg, #f472b6 0%, #ec4899 48%, #db2777 100%);
-  --t-grad-soft: linear-gradient(180deg, rgba(236, 72, 153, 0.32), rgba(225, 29, 72, 0.22));
-  --t-glow: rgba(236, 72, 153, 0.55);
-  --t-glow-hi: rgba(236, 72, 153, 0.9);
-  --t-inset-dark: rgba(131, 24, 67, 0.45);
-  --t-tint: rgba(244, 114, 182, 0.16);
-  --t-tint-hi: rgba(244, 114, 182, 0.32);
-  --t-border: rgba(244, 114, 182, 0.38);
-  --t-border-hi: rgba(251, 113, 133, 0.72);
-  --t-text: #fbcfe8;
-  --t-accent: #f472b6;
-  --t-danger-bg: rgba(225, 29, 72, 0.22);
-  --t-danger-border: rgba(251, 113, 133, 0.5);
-  --t-danger-text: #fda4af;
+  --c1: #a855f7;
+  --c2: #ec4899;
+  --c-ring: #f5d0fe;
+  --t-bg: linear-gradient(145deg, #3c1b5e 0%, #581945 100%);
+  --t-solid: #4a1a52;
+  --t-deep: rgba(24, 10, 36, 0.72);
+  --t-card: rgba(42, 16, 54, 0.66);
+  --t-grad: linear-gradient(135deg, #a855f7, #ec4899);
+  --t-grad-top: linear-gradient(180deg, #c084fc 0%, #d946ef 48%, #ec4899 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(236, 72, 153, 0.26));
+  --t-glow: rgba(217, 70, 239, 0.48);
+  --t-glow-hi: rgba(236, 72, 153, 0.85);
+  --t-inset-dark: rgba(30, 12, 44, 0.5);
+  --t-tint: rgba(232, 121, 249, 0.16);
+  --t-tint-hi: rgba(232, 121, 249, 0.32);
+  --t-border: rgba(240, 171, 252, 0.38);
+  --t-border-hi: rgba(249, 168, 212, 0.68);
+  --t-text: #fae8ff;
+  --t-accent: #f0abfc;
+  --t-danger-bg: rgba(236, 72, 153, 0.24);
+  --t-danger-border: rgba(249, 168, 212, 0.5);
+  --t-danger-text: #f9a8d4;
 }
 
 /* Карточки Главного меню и кружочки-переключатели */
 .hub-card.theme-profile {
-  background: linear-gradient(135deg, rgba(6, 46, 34, 0.9), rgba(4, 32, 24, 0.86));
-  border: 1px solid rgba(52, 211, 153, 0.42);
-  box-shadow: 0 12px 28px -8px rgba(5, 150, 105, 0.4);
+  background: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
+  border: 1px solid rgba(110, 231, 183, 0.42);
+  box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.42);
 }
 .hub-card.theme-profile .hub-card-sub {
   color: #6ee7b7;
