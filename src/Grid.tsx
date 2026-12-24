@@ -178,7 +178,7 @@ export default function Grid({
 
       {floating && (
         <div
-          className={`photo-floating-tile is-nudged ${isFloatingAvatar ? 'is-avatar' : ''} ${
+          className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
             hoverZone ? `over-${hoverZone}` : ''
           }`}
           style={{
