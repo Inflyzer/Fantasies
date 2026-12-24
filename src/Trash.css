@@ -3,9 +3,17 @@
   z-index: 10;
 }
 
+.album-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: transparent;
+}
+
 .album-menu-anchor {
   position: relative;
   flex-shrink: 0;
+  z-index: 80;
 }
 
 .album-dropdown-menu {
@@ -21,7 +29,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  z-index: 80;
+  z-index: 85;
 }
 
 .album-dropdown-item {
