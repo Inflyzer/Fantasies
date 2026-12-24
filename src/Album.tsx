@@ -109,6 +109,7 @@ export default function Album(props: Props) {
           onSelectPhoto={(idx) => flow.openFromTile(idx)}
           onMarkDelete={sort.markDraftDeleted}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
+          onDelete={(photo) => props.onDelete(photo, false)}
           onRecordStep={sort.recordStep}
           onDraftChange={(next, skipHistory) => sort.updateDraftPhotos(next, skipHistory)}
           onQuickSaveOrder={props.onSaveOrder}

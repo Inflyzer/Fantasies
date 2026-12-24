@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { useGridDrag } from './Drag';
+import { useGridDrag, type DropZoneAction } from './Drag';
 import Tile from './Tile';
 
 interface Props {
@@ -14,9 +14,12 @@ interface Props {
   savingOrder: boolean;
   onSelectPhoto: (idx: number) => void;
   onMarkDelete: (photo: UserPhoto) => void;
+  onSetAvatar: (photo: UserPhoto) => void;
+  onDelete: (photo: UserPhoto) => void;
   onRecordStep: () => void;
   onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
+  onDragStateChange?: (isDragging: boolean, hoverZone: DropZoneAction) => void;
 }
 
 export default function Grid({
@@ -30,9 +33,12 @@ export default function Grid({
   savingOrder,
   onSelectPhoto,
   onMarkDelete,
+  onSetAvatar,
+  onDelete,
   onRecordStep,
   onDraftChange,
   onQuickSaveOrder,
+  onDragStateChange,
 }: Props) {
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [localOrderedPhotos, setLocalOrderedPhotos] = useState<UserPhoto[] | null>(null);
@@ -55,6 +61,7 @@ export default function Grid({
   const {
     draggingId,
     floating,
+    hoverZone,
     suppressClickRef,
     captureRects,
     handleTileTouchStart,
@@ -86,7 +93,23 @@ export default function Grid({
       }
       onDraftChange(next, true);
     },
-    onDragCommit: async (finalList, changed) => {
+    onDragCommit: async (finalList, changed, dropAction, draggedPhoto) => {
+      if (dropAction === 'avatar' && draggedPhoto) {
+        if (!editMode) setLocalOrderedPhotos(null);
+        window.setTimeout(() => {
+          onSetAvatar(draggedPhoto);
+        }, 20);
+        return;
+      }
+
+      if (dropAction === 'delete' && draggedPhoto) {
+        if (!editMode) setLocalOrderedPhotos(null);
+        window.setTimeout(() => {
+          onDelete(draggedPhoto);
+        }, 20);
+        return;
+      }
+
       if (editMode) return;
       if (!changed) {
         setLocalOrderedPhotos(null);
@@ -96,6 +119,10 @@ export default function Grid({
       await onQuickSaveOrder(finalList);
     },
   });
+
+  useEffect(() => {
+    onDragStateChange?.(Boolean(draggingId), hoverZone);
+  }, [draggingId, hoverZone, onDragStateChange]);
 
   useEffect(() => {
     if (!draggingId) {
@@ -120,6 +147,7 @@ export default function Grid({
 
   const displayedPhotos = editMode ? draftPhotos : localOrderedPhotos || photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
+  const scaleFactor = hoverZone ? 0.92 : 1.24;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -132,7 +160,7 @@ export default function Grid({
             isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
             editMode={editMode}
             quickDeleteMode={editMode && dragEnabled}
-            canLongPressDrag={isLongPressMode && displayedPhotos.length > 1}
+            canLongPressDrag={isLongPressMode}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
@@ -150,13 +178,15 @@ export default function Grid({
 
       {floating && (
         <div
-          className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
+          className={`photo-floating-tile is-nudged ${isFloatingAvatar ? 'is-avatar' : ''} ${
+            hoverZone ? `over-${hoverZone}` : ''
+          }`}
           style={{
             width: floating.width,
             height: floating.height,
             left: floating.left,
             top: floating.top,
-            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.14)`,
+            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(${scaleFactor})`,
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />

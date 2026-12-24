@@ -1,6 +1,15 @@
 import React from 'react';
 import { type SortMode } from './Sort';
-import { IconClose, IconEdit, IconGrid, IconList, IconSort } from './Icons';
+import { type DropZoneAction } from './Drag';
+import {
+  IconAvatar,
+  IconClose,
+  IconEdit,
+  IconGrid,
+  IconList,
+  IconSort,
+  IconTrash,
+} from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -12,6 +21,8 @@ interface Props {
   sortMode: SortMode;
   reordering: boolean;
   savingOrder: boolean;
+  isDraggingTile?: boolean;
+  hoverZone?: DropZoneAction;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onToggleSortView: () => void;
@@ -28,6 +39,8 @@ export default function Top({
   sortMode,
   reordering,
   savingOrder,
+  isDraggingTile = false,
+  hoverZone = null,
   onStartEdit,
   onCancelEdit,
   onToggleSortView,
@@ -44,7 +57,18 @@ export default function Top({
 
   return (
     <div className={`album-top-bar ${reordering ? 'is-edit-solid' : ''}`}>
-      {isEditGrid ? (
+      {isDraggingTile ? (
+        <button
+          type="button"
+          data-drop-zone="avatar"
+          className={`btn-ghost album-top-back album-drop-zone zone-avatar ${
+            hoverZone === 'avatar' ? 'is-hovered' : ''
+          }`}
+          aria-label="Сделать аватаркой"
+        >
+          <IconAvatar />
+        </button>
+      ) : isEditGrid ? (
         <button
           type="button"
           className="btn-ghost album-top-back"
@@ -92,7 +116,19 @@ export default function Top({
         )}
       </div>
 
-      {showRightAction &&
+      {isDraggingTile ? (
+        <button
+          type="button"
+          data-drop-zone="delete"
+          className={`btn-ghost album-top-trash album-drop-zone zone-delete ${
+            hoverZone === 'delete' ? 'is-hovered' : ''
+          }`}
+          aria-label="Удалить"
+        >
+          <IconTrash />
+        </button>
+      ) : (
+        showRightAction &&
         (reordering ? (
           <button
             type="button"
@@ -123,7 +159,8 @@ export default function Top({
           >
             <IconEdit />
           </button>
-        ))}
+        ))
+      )}
     </div>
   );
 }

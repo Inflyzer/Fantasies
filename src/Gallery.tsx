@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
+import { type DropZoneAction } from './Drag';
 import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotosZip } from './Zip';
 import {
@@ -42,6 +43,7 @@ interface Props {
   onSelectPhoto: (idx: number) => void;
   onMarkDelete: (photo: UserPhoto) => void;
   onSetAvatar: (photo: UserPhoto) => void;
+  onDelete: (photo: UserPhoto) => void;
   onRecordStep: () => void;
   onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -57,6 +59,13 @@ export default function Gallery(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { copiedKey, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
+  const [isDraggingTile, setIsDraggingTile] = useState(false);
+  const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
+
+  const handleDragStateChange = useCallback((dragging: boolean, zone: DropZoneAction) => {
+    setIsDraggingTile(dragging);
+    setHoverZone(zone);
+  }, []);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -113,6 +122,8 @@ export default function Gallery(props: Props) {
         sortMode={props.sortMode}
         reordering={props.reordering}
         savingOrder={props.savingOrder || props.deletingAll}
+        isDraggingTile={isDraggingTile}
+        hoverZone={hoverZone}
         onStartEdit={props.onStartEdit}
         onCancelEdit={props.onCancelEdit}
         onToggleSortView={props.onToggleSortView}
@@ -150,9 +161,12 @@ export default function Gallery(props: Props) {
           savingOrder={props.savingOrder}
           onSelectPhoto={props.onSelectPhoto}
           onMarkDelete={props.onMarkDelete}
+          onSetAvatar={props.onSetAvatar}
+          onDelete={props.onDelete}
           onRecordStep={props.onRecordStep}
           onDraftChange={props.onDraftChange}
           onQuickSaveOrder={props.onQuickSaveOrder}
+          onDragStateChange={handleDragStateChange}
         />
       )}
 
