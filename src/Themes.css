@@ -25,32 +25,32 @@
   --t-danger-text: #6ee7b7;
 }
 
-/* 2. Стартапы — Синий (кобальт -> глубокий индиго) */
+/* 2. Стартапы — Ночной мегаполис (кобальтово-синий -> холодный океанский циан) */
 .ptheme-startups,
 .theme-startups,
 .swatch-startups {
-  --c1: #3b82f6;
-  --c2: #6366f1;
-  --c-ring: #93c5fd;
-  --t-bg: linear-gradient(145deg, #15356e 0%, #24266b 100%);
-  --t-solid: #1d2e6d;
-  --t-deep: rgba(10, 18, 44, 0.72);
-  --t-card: rgba(17, 29, 66, 0.66);
-  --t-grad: linear-gradient(135deg, #3b82f6, #6366f1);
-  --t-grad-top: linear-gradient(180deg, #60a5fa 0%, #3b82f6 48%, #6366f1 100%);
-  --t-grad-soft: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(99, 102, 241, 0.26));
-  --t-glow: rgba(59, 130, 246, 0.48);
-  --t-glow-hi: rgba(96, 165, 250, 0.85);
-  --t-inset-dark: rgba(12, 22, 54, 0.5);
-  --t-tint: rgba(96, 165, 250, 0.16);
-  --t-tint-hi: rgba(96, 165, 250, 0.32);
-  --t-border: rgba(147, 197, 253, 0.36);
-  --t-border-hi: rgba(191, 219, 254, 0.68);
-  --t-text: #dbeafe;
-  --t-accent: #93c5fd;
-  --t-danger-bg: rgba(99, 102, 241, 0.24);
-  --t-danger-border: rgba(147, 197, 253, 0.5);
-  --t-danger-text: #93c5fd;
+  --c1: #2563eb;
+  --c2: #0284c7;
+  --c-ring: #7dd3fc;
+  --t-bg: linear-gradient(145deg, #103263 0%, #0b4166 100%);
+  --t-solid: #0e3965;
+  --t-deep: rgba(7, 22, 46, 0.72);
+  --t-card: rgba(12, 36, 70, 0.66);
+  --t-grad: linear-gradient(135deg, #2563eb, #0284c7);
+  --t-grad-top: linear-gradient(180deg, #38bdf8 0%, #0284c7 48%, #2563eb 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(2, 132, 199, 0.26));
+  --t-glow: rgba(2, 132, 199, 0.5);
+  --t-glow-hi: rgba(56, 189, 248, 0.85);
+  --t-inset-dark: rgba(8, 26, 54, 0.5);
+  --t-tint: rgba(56, 189, 248, 0.16);
+  --t-tint-hi: rgba(56, 189, 248, 0.32);
+  --t-border: rgba(125, 211, 252, 0.38);
+  --t-border-hi: rgba(186, 230, 253, 0.7);
+  --t-text: #e0f2fe;
+  --t-accent: #7dd3fc;
+  --t-danger-bg: rgba(2, 132, 199, 0.24);
+  --t-danger-border: rgba(125, 211, 252, 0.5);
+  --t-danger-text: #7dd3fc;
 }
 
 /* 3. Путешествия — Огненный закат (оранжево-мандариновый -> глубокий ало-рубиновый) */
