@@ -30,11 +30,11 @@ interface UseGridDragParams {
 }
 
 function triggerHapticNudge() {
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    try {
-      navigator.vibrate(90);
-    } catch {}
-  }
+  try {
+    if (typeof window !== 'undefined' && window.navigator && typeof window.navigator.vibrate === 'function') {
+      window.navigator.vibrate(100);
+    }
+  } catch {}
 }
 
 export function useGridDrag({
@@ -64,6 +64,7 @@ export function useGridDrag({
   const holdTimerRef = useRef<number | null>(null);
   const initialOrderRef = useRef<string>('');
   const latestOrderRef = useRef<UserPhoto[] | null>(null);
+  const hasUserInteractionRef = useRef(false);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -147,7 +148,7 @@ export function useGridDrag({
       setHoverZone(zone);
       if (zone) {
         try {
-          navigator.vibrate?.(40);
+          window.navigator.vibrate?.(45);
         } catch {}
       }
     }
@@ -409,6 +410,13 @@ export function useGridDrag({
     pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
     pendingPhotoRef.current = photo;
+
+    if (!hasUserInteractionRef.current) {
+      hasUserInteractionRef.current = true;
+      try {
+        window.navigator.vibrate?.(1);
+      } catch {}
+    }
 
     const delay = longPressDelayRef.current;
     if (delay > 0) {

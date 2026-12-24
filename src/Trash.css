@@ -25,6 +25,11 @@
   opacity: 1 !important;
 }
 
+.photo-floating-tile.is-avatar {
+  border: 2px solid #fbbf24 !important;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88), 0 0 16px rgba(251, 191, 36, 0.65) !important;
+}
+
 .photo-floating-tile.over-avatar {
   border: 2px solid #fbbf24 !important;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 24px rgba(251, 191, 36, 0.95) !important;
