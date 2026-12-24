@@ -57,7 +57,8 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     .order('seq_id', { ascending: false });
 
   const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-  for (const catId of CATEGORY_LIST) {
+  for (const catMeta of CATEGORY_LIST) {
+    const catId = catMeta.id;
     const catKeys = subs
       .filter((s: any) => (isValidCategory(s.category) ? s.category : 'fantasies') === catId)
       .map((s: any) => String(s.combo_key));
@@ -212,15 +213,14 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
           >
             Все ({rooms.length})
           </button>
-          {CATEGORY_LIST.map((catId) => {
-            const cat = CATEGORIES_META[catId];
-            const count = rooms.filter((r) => r.category === catId).length;
+          {CATEGORY_LIST.map((cat) => {
+            const count = rooms.filter((r) => r.category === cat.id).length;
             return (
               <button
-                key={catId}
+                key={cat.id}
                 type="button"
-                className={`cat-filter-btn ${cat.themeClass} ${filterCat === catId ? 'active' : ''}`}
-                onClick={() => setFilterCat(catId)}
+                className={`cat-filter-btn ${cat.themeClass} ${filterCat === cat.id ? 'active' : ''}`}
+                onClick={() => setFilterCat(cat.id)}
                 title={cat.title}
               >
                 <span>{cat.icon}</span>
@@ -237,7 +237,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
         <p className="empty-text">
           {filterCat === 'all'
             ? 'Вы пока не подписаны ни на один чат.'
-            : `В категории «${CATEGORIES_META[filterCat].shortTitle}» чатов нет.`}
+            : `В категории «${CATEGORIES_META[filterCat].title}» чатов нет.`}
         </p>
       ) : (
         <div className="cards-list">
@@ -248,7 +248,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
               <div key={uid} className={`fantasy-item chat-room-card ${cat.themeClass}`}>
                 <div className="cat-badge-row">
                   <span className="cat-badge-pill">
-                    {cat.icon} {cat.shortTitle}
+                    {cat.icon} {cat.title}
                   </span>
                 </div>
 

@@ -80,7 +80,8 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     }
 
     const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-    for (const catId of CATEGORY_LIST) {
+    for (const catMeta of CATEGORY_LIST) {
+      const catId = catMeta.id;
       const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
       if (catKeys.length > 0) {
         likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, currentAuthor));
@@ -177,15 +178,14 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
           >
             Все ({items.length})
           </button>
-          {CATEGORY_LIST.map((catId) => {
-            const cat = CATEGORIES_META[catId];
-            const count = items.filter((it) => it.category === catId).length;
+          {CATEGORY_LIST.map((cat) => {
+            const count = items.filter((it) => it.category === cat.id).length;
             return (
               <button
-                key={catId}
+                key={cat.id}
                 type="button"
-                className={`cat-filter-btn ${cat.themeClass} ${filterCat === catId ? 'active' : ''}`}
-                onClick={() => setFilterCat(catId)}
+                className={`cat-filter-btn ${cat.themeClass} ${filterCat === cat.id ? 'active' : ''}`}
+                onClick={() => setFilterCat(cat.id)}
                 title={cat.title}
               >
                 <span>{cat.icon}</span>
@@ -202,7 +202,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
         <p className="empty-text">
           {filterCat === 'all'
             ? 'У тебя пока нет сохранённых закладок.'
-            : `В категории «${CATEGORIES_META[filterCat].shortTitle}» закладок нет.`}
+            : `В категории «${CATEGORIES_META[filterCat].title}» закладок нет.`}
         </p>
       ) : (
         filteredItems.map((item) => {
@@ -217,7 +217,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
             >
               <div className="cat-badge-row">
                 <span className="cat-badge-pill">
-                  {cat.icon} {cat.shortTitle}
+                  {cat.icon} {cat.title}
                 </span>
               </div>
 
