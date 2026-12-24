@@ -56,6 +56,7 @@ export function useGridDrag({
   const holdTimerRef = useRef<number | null>(null);
   const initialOrderRef = useRef<string>('');
   const latestOrderRef = useRef<UserPhoto[] | null>(null);
+  const didVibrateRef = useRef(false);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -78,6 +79,14 @@ export function useGridDrag({
       window.clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
     }
+  };
+
+  const vibrateOnce = () => {
+    if (didVibrateRef.current) return;
+    didVibrateRef.current = true;
+    try {
+      navigator.vibrate?.(45);
+    } catch {}
   };
 
   const captureRects = () => {
@@ -277,9 +286,7 @@ export function useGridDrag({
         dy: curY - startPosRef.current.y,
       });
 
-      try {
-        navigator.vibrate?.(45);
-      } catch {}
+      vibrateOnce();
       onDragStartRef.current?.();
     };
 
@@ -340,6 +347,7 @@ export function useGridDrag({
       activeTileElRef.current = null;
       pointerPosRef.current = null;
       lastTargetIdRef.current = null;
+      didVibrateRef.current = false;
 
       if (draggingIdRef.current) {
         const finalList =
@@ -394,6 +402,7 @@ export function useGridDrag({
     if (list.length === 0) return;
 
     clearHoldTimer();
+    didVibrateRef.current = false;
     startPosRef.current = { x: clientX, y: clientY };
     pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
@@ -431,9 +440,7 @@ export function useGridDrag({
           dy: pos.y - startPosRef.current.y,
         });
 
-        try {
-          navigator.vibrate?.(45);
-        } catch {}
+        vibrateOnce();
         onDragStartRef.current?.();
       }, delay);
     }
