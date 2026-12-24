@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
 import { type DropZoneAction } from './Drag';
@@ -6,12 +6,9 @@ import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { downloadPhotosZip } from './Zip';
 import {
   IconCheck,
-  IconDownload,
   IconPlus,
   IconReset,
-  IconShare,
   IconSort,
-  IconTrash,
   IconUndo,
 } from './Icons';
 import Top from './Top';
@@ -37,6 +34,7 @@ interface Props {
   deletingId: string | null;
   deletingAll: boolean;
   savingOrder: boolean;
+  settingAvatar: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onToggleSortView: () => void;
@@ -62,11 +60,6 @@ export default function Gallery(props: Props) {
   const [isDraggingTile, setIsDraggingTile] = useState(false);
   const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
 
-  const handleDragStateChange = useCallback((dragging: boolean, zone: DropZoneAction) => {
-    setIsDraggingTile(dragging);
-    setHoverZone(zone);
-  }, []);
-
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
@@ -75,9 +68,9 @@ export default function Gallery(props: Props) {
 
   const handleShareAlbum = () => {
     triggerShare(
-      'album',
       buildAlbumShareUrl(props.profileAuthor, 'grid'),
-      `Альбом пользователя ${props.profileAuthor}`
+      `Альбом пользователя ${props.profileAuthor}`,
+      'album'
     );
   };
 
@@ -124,10 +117,18 @@ export default function Gallery(props: Props) {
         savingOrder={props.savingOrder || props.deletingAll}
         isDraggingTile={isDraggingTile}
         hoverZone={hoverZone}
+        uploadingPct={props.uploadingPct}
+        zipPct={zipPct}
+        deletingAll={props.deletingAll}
+        albumCopied={copiedKey === 'album'}
         onStartEdit={props.onStartEdit}
         onCancelEdit={props.onCancelEdit}
         onToggleSortView={props.onToggleSortView}
         onBack={() => window.history.back()}
+        onAddPhotos={() => fileInputRef.current?.click()}
+        onDownloadZip={handleDownloadZip}
+        onShareAlbum={handleShareAlbum}
+        onDeleteAll={props.onDeleteAll}
       />
 
       {props.loading ? (
@@ -137,7 +138,7 @@ export default function Gallery(props: Props) {
       ) : props.photos.length === 0 ? (
         <div className="album-empty-box">
           <p className="empty-text">
-            {props.isOwner ? 'Нажми +, чтобы добавить фото' : 'Фотографий пока нет'}
+            {props.isOwner ? 'Нажми на карандаш сверху, чтобы добавить фото' : 'Фотографий пока нет'}
           </p>
         </div>
       ) : props.sortMode === 'list' ? (
@@ -166,7 +167,10 @@ export default function Gallery(props: Props) {
           onRecordStep={props.onRecordStep}
           onDraftChange={props.onDraftChange}
           onQuickSaveOrder={props.onQuickSaveOrder}
-          onDragStateChange={handleDragStateChange}
+          onDragStateChange={(dragging, zone) => {
+            setIsDraggingTile(dragging);
+            setHoverZone(zone);
+          }}
         />
       )}
 
@@ -179,8 +183,8 @@ export default function Gallery(props: Props) {
         onChange={handleFilesPick}
       />
 
-      <div className="album-bottom-bar">
-        {props.reordering ? (
+      {props.reordering && (
+        <div className="album-bottom-bar">
           <div className="album-bar-row">
             {props.sortMode !== 'list' && (
               <button
@@ -224,57 +228,8 @@ export default function Gallery(props: Props) {
               <IconCheck />
             </button>
           </div>
-        ) : (
-          <div className="album-bar-row">
-            {props.displayedCount > 0 && (
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn"
-                disabled={zipPct !== null || props.deletingAll}
-                onClick={handleDownloadZip}
-                aria-label="Скачать архив"
-              >
-                {zipPct !== null ? (
-                  <span className="album-pct-label">{zipPct}%</span>
-                ) : (
-                  <IconDownload />
-                )}
-              </button>
-            )}
-            {addBtn}
-            {props.isOwner && props.displayedCount > 0 && (
-              <button
-                type="button"
-                className="btn-ghost album-bar-btn album-del-btn"
-                disabled={
-                  props.deletingAll ||
-                  props.uploadingPct !== null ||
-                  Boolean(props.deletingId)
-                }
-                onClick={props.onDeleteAll}
-                aria-label="Удалить все фото"
-              >
-                {props.deletingAll ? (
-                  <span className="album-pct-label">...</span>
-                ) : (
-                  <IconTrash />
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`btn-ghost album-bar-btn ${
-                copiedKey === 'album' ? 'album-copied-active' : ''
-              }`}
-              disabled={props.deletingAll}
-              onClick={handleShareAlbum}
-              aria-label="Поделиться альбомом"
-            >
-              {copiedKey === 'album' ? <IconCheck /> : <IconShare />}
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
