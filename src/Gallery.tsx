@@ -77,6 +77,7 @@ export default function Gallery(props: Props) {
         deletingAll={props.deletingAll}
         albumCopied={copiedKey === 'album'}
         onBack={() => window.history.back()}
+        onCounterClick={() => props.onSelectPhoto(0)}
         onAddPhotos={() => fileInputRef.current?.click()}
         onDownloadZip={handleDownloadZip}
         onShareAlbum={handleShareAlbum}

@@ -79,10 +79,10 @@ export default function Pane(props: Props) {
           copyingImage={copyingImage}
           imageCopied={imageCopied}
           onBack={() => window.history.back()}
+          onCounterClick={props.onShowGrid}
           onMakeFirst={props.onMakeFirst}
           onSetAvatar={() => props.onSetAvatar(activePhoto)}
           onGoFirst={props.onGoFirst}
-          onShowGrid={props.onShowGrid}
           onDownloadSingle={handleDownloadSingle}
           onSharePhoto={() =>
             triggerShare(

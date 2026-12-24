@@ -7,7 +7,6 @@ import {
   IconDownload,
   IconEdit,
   IconFirst,
-  IconGrid,
   IconPlus,
   IconShare,
   IconTop,
@@ -33,6 +32,7 @@ interface Props {
   copyingImage?: boolean;
   imageCopied?: boolean;
   onBack: () => void;
+  onCounterClick?: () => void;
   onAddPhotos?: () => void;
   onDownloadZip?: () => void;
   onShareAlbum?: () => void;
@@ -41,7 +41,6 @@ interface Props {
   onSetAvatar?: () => void;
   onDeleteCurrent?: () => void;
   onGoFirst?: () => void;
-  onShowGrid?: () => void;
   onDownloadSingle?: () => void;
   onSharePhoto?: () => void;
   onCopyPhoto?: () => void;
@@ -66,6 +65,7 @@ export default function Top({
   copyingImage = false,
   imageCopied = false,
   onBack,
+  onCounterClick,
   onAddPhotos,
   onDownloadZip,
   onShareAlbum,
@@ -74,7 +74,6 @@ export default function Top({
   onSetAvatar,
   onDeleteCurrent,
   onGoFirst,
-  onShowGrid,
   onDownloadSingle,
   onSharePhoto,
   onCopyPhoto,
@@ -99,6 +98,7 @@ export default function Top({
   }, [menuOpen]);
 
   const showRightAction = !loading && (viewMode === 'grid' || viewMode === 'carousel');
+  const canClickCounter = !isDraggingTile && !loading && photosCount > 0 && Boolean(onCounterClick);
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -132,7 +132,10 @@ export default function Top({
           <button
             type="button"
             className="btn-ghost album-top-back"
-            onClick={onBack}
+            onClick={() => {
+              setMenuOpen(false);
+              onBack();
+            }}
             aria-label="Назад"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -142,7 +145,14 @@ export default function Top({
           </button>
         )}
 
-        <div className="breadcrumbs album-top-counter">
+        <div
+          className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
+          onClick={() => {
+            if (!canClickCounter) return;
+            setMenuOpen(false);
+            onCounterClick?.();
+          }}
+        >
           {displayedCount === 0 ? (
             isOwner ? (
               'Мои фото'
@@ -232,18 +242,6 @@ export default function Top({
                         <span>К первой</span>
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      className="album-dropdown-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onShowGrid?.();
-                      }}
-                    >
-                      <IconGrid />
-                      <span>Плитка</span>
-                    </button>
 
                     <button
                       type="button"
