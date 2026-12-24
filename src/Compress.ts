@@ -1,7 +1,7 @@
 export async function compressImageFile(
   file: File,
-  maxSide = 1440,
-  quality = 0.82
+  maxSide = 1200,
+  quality = 0.78
 ): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/gif') {
     return file;
@@ -15,7 +15,7 @@ export async function compressImageFile(
       URL.revokeObjectURL(objectUrl);
 
       let { width, height } = img;
-      if (width <= maxSide && height <= maxSide && file.size < 450 * 1024) {
+      if (width <= maxSide && height <= maxSide && file.size < 260 * 1024) {
         resolve(file);
         return;
       }
