@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { type SortMode } from './Sort';
 import { type DropZoneAction } from './Drag';
 import {
   IconAvatar,
   IconCheck,
-  IconClose,
   IconCopy,
   IconDownload,
   IconEdit,
   IconFirst,
   IconGrid,
-  IconList,
   IconPlus,
   IconShare,
   IconTop,
@@ -24,8 +21,6 @@ interface Props {
   displayedCount: number;
   viewMode: 'grid' | 'carousel';
   currentIndex: number;
-  sortMode: SortMode;
-  reordering: boolean;
   savingOrder: boolean;
   isDraggingTile?: boolean;
   hoverZone?: DropZoneAction;
@@ -37,9 +32,6 @@ interface Props {
   downloadingSingle?: boolean;
   copyingImage?: boolean;
   imageCopied?: boolean;
-  onStartEdit: () => void;
-  onCancelEdit: () => void;
-  onToggleSortView: () => void;
   onBack: () => void;
   onAddPhotos?: () => void;
   onDownloadZip?: () => void;
@@ -62,8 +54,6 @@ export default function Top({
   displayedCount,
   viewMode,
   currentIndex,
-  sortMode,
-  reordering,
   savingOrder,
   isDraggingTile = false,
   hoverZone = null,
@@ -75,9 +65,6 @@ export default function Top({
   downloadingSingle = false,
   copyingImage = false,
   imageCopied = false,
-  onStartEdit,
-  onCancelEdit,
-  onToggleSortView,
   onBack,
   onAddPhotos,
   onDownloadZip,
@@ -95,14 +82,11 @@ export default function Top({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuWrapRef = useRef<HTMLDivElement>(null);
 
-  const isEditGrid = sortMode === 'edit';
-  const isListView = sortMode === 'list';
-
   useEffect(() => {
-    if (reordering || isDraggingTile) {
+    if (isDraggingTile) {
       setMenuOpen(false);
     }
-  }, [reordering, isDraggingTile]);
+  }, [isDraggingTile]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -119,11 +103,10 @@ export default function Top({
     };
   }, [menuOpen]);
 
-  const showRightAction =
-    !loading && (reordering || viewMode === 'grid' || viewMode === 'carousel');
+  const showRightAction = !loading && (viewMode === 'grid' || viewMode === 'carousel');
 
   return (
-    <div className={`album-top-bar ${reordering ? 'is-edit-solid' : ''}`}>
+    <div className="album-top-bar">
       {isDraggingTile ? (
         <div
           data-drop-zone="avatar"
@@ -134,26 +117,6 @@ export default function Top({
         >
           <IconAvatar />
         </div>
-      ) : isEditGrid ? (
-        <button
-          type="button"
-          className="btn-ghost album-top-back"
-          disabled={savingOrder || displayedCount <= 1}
-          onClick={onToggleSortView}
-          aria-label="Вид списком"
-        >
-          <IconList />
-        </button>
-      ) : isListView ? (
-        <button
-          type="button"
-          className="btn-ghost album-top-back"
-          disabled={savingOrder}
-          onClick={onToggleSortView}
-          aria-label="Вид сеткой"
-        >
-          <IconGrid />
-        </button>
       ) : (
         <button
           type="button"
@@ -169,13 +132,13 @@ export default function Top({
       )}
 
       <div className="breadcrumbs album-top-counter">
-        {displayedCount === 0 && !reordering ? (
+        {displayedCount === 0 ? (
           isOwner ? (
             'Мои фото'
           ) : (
             'Фото'
           )
-        ) : !reordering && viewMode === 'carousel' ? (
+        ) : viewMode === 'carousel' ? (
           `${currentIndex + 1} / ${photosCount}`
         ) : (
           `${displayedCount}`
@@ -193,248 +156,210 @@ export default function Top({
           <IconTrash />
         </div>
       ) : (
-        showRightAction &&
-        (reordering ? (
-          <button
-            type="button"
-            className="btn-ghost album-top-trash"
-            disabled={savingOrder}
-            onClick={onCancelEdit}
-            aria-label="Выйти без сохранения"
-          >
-            <IconClose />
-          </button>
-        ) : viewMode === 'carousel' ? (
+        showRightAction && (
           <div ref={menuWrapRef} className="album-menu-anchor">
             <button
               type="button"
               className="btn-ghost album-top-trash"
               disabled={savingOrder}
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Меню фото"
+              aria-label="Меню"
             >
-              <IconEdit />
-            </button>
-
-            {menuOpen && (
-              <div className="album-dropdown-menu">
-                {isOwner && photosCount > 1 && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={savingOrder || currentIndex === 0}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onMakeFirst?.();
-                    }}
-                  >
-                    <IconTop />
-                    <span>Сделать первой</span>
-                  </button>
-                )}
-
-                {isOwner && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={savingOrder}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onSetAvatar?.();
-                    }}
-                  >
-                    <IconAvatar />
-                    <span>{isActiveAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой'}</span>
-                  </button>
-                )}
-
-                {photosCount > 1 && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={currentIndex === 0}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onGoFirst?.();
-                    }}
-                  >
-                    <IconFirst />
-                    <span>К первой</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onShowGrid?.();
-                  }}
-                >
-                  <IconGrid />
-                  <span>Плитка</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  disabled={downloadingSingle}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onDownloadSingle?.();
-                  }}
-                >
-                  <IconDownload />
-                  <span>{downloadingSingle ? 'Скачиваем...' : 'Скачать'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSharePhoto?.();
-                  }}
-                >
-                  {albumCopied ? <IconCheck /> : <IconShare />}
-                  <span>{albumCopied ? 'Ссылка скопирована' : 'Поделиться'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  disabled={copyingImage}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onCopyPhoto?.();
-                  }}
-                >
-                  {imageCopied ? <IconCheck /> : <IconCopy />}
-                  <span>
-                    {copyingImage
-                      ? 'Копируем...'
-                      : imageCopied
-                      ? 'Скопировано в буфер'
-                      : 'Копировать'}
-                  </span>
-                </button>
-
-                {isOwner && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item is-danger"
-                    disabled={savingOrder}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDeleteCurrent?.();
-                    }}
-                  >
-                    <IconTrash />
-                    <span>Удалить</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div ref={menuWrapRef} className="album-menu-anchor">
-            <button
-              type="button"
-              className="btn-ghost album-top-trash"
-              disabled={savingOrder}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Меню альбома"
-            >
-              {uploadingPct !== null ? (
+              {viewMode === 'grid' && uploadingPct !== null ? (
                 <span className="album-pct-label">{uploadingPct}%</span>
-              ) : zipPct !== null ? (
+              ) : viewMode === 'grid' && zipPct !== null ? (
                 <span className="album-pct-label">{zipPct}%</span>
               ) : (
                 <IconEdit />
               )}
             </button>
 
-            {menuOpen && (
-              <div className="album-dropdown-menu">
-                {isOwner && photosCount > 0 && (
+            {menuOpen &&
+              (viewMode === 'carousel' ? (
+                <div className="album-dropdown-menu">
+                  {isOwner && photosCount > 1 && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item"
+                      disabled={savingOrder || currentIndex === 0}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onMakeFirst?.();
+                      }}
+                    >
+                      <IconTop />
+                      <span>Сделать первой</span>
+                    </button>
+                  )}
+
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item"
+                      disabled={savingOrder}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onSetAvatar?.();
+                      }}
+                    >
+                      <IconAvatar />
+                      <span>{isActiveAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой'}</span>
+                    </button>
+                  )}
+
+                  {photosCount > 1 && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item"
+                      disabled={currentIndex === 0}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onGoFirst?.();
+                      }}
+                    >
+                      <IconFirst />
+                      <span>К первой</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     className="album-dropdown-item"
                     onClick={() => {
                       setMenuOpen(false);
-                      onStartEdit();
+                      onShowGrid?.();
                     }}
                   >
-                    <IconEdit />
-                    <span>Редактировать</span>
+                    <IconGrid />
+                    <span>Плитка</span>
                   </button>
-                )}
 
-                {isOwner && (
                   <button
                     type="button"
                     className="album-dropdown-item"
-                    disabled={uploadingPct !== null || deletingAll}
+                    disabled={downloadingSingle}
                     onClick={() => {
                       setMenuOpen(false);
-                      onAddPhotos?.();
-                    }}
-                  >
-                    <IconPlus />
-                    <span>
-                      {uploadingPct !== null ? `Загрузка (${uploadingPct}%)` : 'Добавить фото'}
-                    </span>
-                  </button>
-                )}
-
-                {photosCount > 0 && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={zipPct !== null || deletingAll}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDownloadZip?.();
+                      onDownloadSingle?.();
                     }}
                   >
                     <IconDownload />
-                    <span>
-                      {zipPct !== null ? `Архив (${zipPct}%)` : 'Скачать все фото'}
-                    </span>
+                    <span>{downloadingSingle ? 'Скачиваем...' : 'Скачать'}</span>
                   </button>
-                )}
 
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  disabled={deletingAll}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onShareAlbum?.();
-                  }}
-                >
-                  {albumCopied ? <IconCheck /> : <IconShare />}
-                  <span>{albumCopied ? 'Ссылка скопирована' : 'Поделиться альбомом'}</span>
-                </button>
-
-                {isOwner && photosCount > 0 && (
                   <button
                     type="button"
-                    className="album-dropdown-item is-danger"
-                    disabled={deletingAll || uploadingPct !== null}
+                    className="album-dropdown-item"
                     onClick={() => {
                       setMenuOpen(false);
-                      onDeleteAll?.();
+                      onSharePhoto?.();
                     }}
                   >
-                    <IconTrash />
-                    <span>{deletingAll ? 'Удаление...' : 'Удалить все фото'}</span>
+                    {albumCopied ? <IconCheck /> : <IconShare />}
+                    <span>{albumCopied ? 'Ссылка скопирована' : 'Поделиться'}</span>
                   </button>
-                )}
-              </div>
-            )}
+
+                  <button
+                    type="button"
+                    className="album-dropdown-item"
+                    disabled={copyingImage}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onCopyPhoto?.();
+                    }}
+                  >
+                    {imageCopied ? <IconCheck /> : <IconCopy />}
+                    <span>
+                      {copyingImage
+                        ? 'Копируем...'
+                        : imageCopied
+                        ? 'Скопировано в буфер'
+                        : 'Копировать'}
+                    </span>
+                  </button>
+
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item is-danger"
+                      disabled={savingOrder}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onDeleteCurrent?.();
+                      }}
+                    >
+                      <IconTrash />
+                      <span>Удалить</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="album-dropdown-menu">
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item"
+                      disabled={uploadingPct !== null || deletingAll}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onAddPhotos?.();
+                      }}
+                    >
+                      <IconPlus />
+                      <span>
+                        {uploadingPct !== null ? `Загрузка (${uploadingPct}%)` : 'Добавить фото'}
+                      </span>
+                    </button>
+                  )}
+
+                  {photosCount > 0 && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item"
+                      disabled={zipPct !== null || deletingAll}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onDownloadZip?.();
+                      }}
+                    >
+                      <IconDownload />
+                      <span>
+                        {zipPct !== null ? `Архив (${zipPct}%)` : 'Скачать все фото'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="album-dropdown-item"
+                    disabled={deletingAll}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onShareAlbum?.();
+                    }}
+                  >
+                    {albumCopied ? <IconCheck /> : <IconShare />}
+                    <span>{albumCopied ? 'Ссылка скопирована' : 'Поделиться альбомом'}</span>
+                  </button>
+
+                  {isOwner && photosCount > 0 && (
+                    <button
+                      type="button"
+                      className="album-dropdown-item is-danger"
+                      disabled={deletingAll || uploadingPct !== null}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onDeleteAll?.();
+                      }}
+                    >
+                      <IconTrash />
+                      <span>{deletingAll ? 'Удаление...' : 'Удалить все фото'}</span>
+                    </button>
+                  )}
+                </div>
+              ))}
           </div>
-        ))
+        )
       )}
     </div>
   );

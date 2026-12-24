@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { useAlbumSort, type AlbumDraftPayload } from './Sort';
 import { useAlbumFlow } from './Flow';
 import Gallery from './Gallery';
 import Pane from './Pane';
@@ -27,58 +26,16 @@ interface Props {
 }
 
 export default function Album(props: Props) {
-  const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
-  const [dragEnabled, setDragEnabled] = useState(true);
-
-  const handleApplyDraft = async (payload: AlbumDraftPayload) => {
-    for (const delPhoto of payload.deletedPhotos) {
-      await props.onDelete(delPhoto, true);
-    }
-    return props.onSaveOrder(payload.ordered);
-  };
-
-  const sort = useAlbumSort(
-    props.profileAuthor,
-    props.photos,
-    props.loading,
-    handleApplyDraft
-  );
   const flow = useAlbumFlow(props);
-
-  useEffect(() => {
-    if (sort.sortMode === 'edit') setDragEnabled(true);
-  }, [sort.sortMode]);
-
-  const handleStartEdit = () => {
-    if (props.viewMode === 'carousel') {
-      const cur = props.photos[props.currentIndex] || null;
-      setFocusPhotoId(cur ? cur.id : null);
-      sort.startEditing('list');
-      return;
-    }
-    setFocusPhotoId(null);
-    setDragEnabled(true);
-    sort.startEditing('edit');
-  };
-
-  const handleToggleSortView = () => {
-    if (sort.sortMode === 'list') {
-      sort.switchSortView('edit');
-    } else {
-      const cur = props.viewMode === 'carousel' ? props.photos[props.currentIndex] : null;
-      setFocusPhotoId(cur ? cur.id : null);
-      sort.switchSortView('list');
-    }
-  };
 
   const activePhoto = props.photos[props.currentIndex] || null;
   const isActiveAvatar = activePhoto ? props.avatarUrl === activePhoto.url : false;
-  const displayedCount = sort.reordering ? sort.draftPhotos.length : props.photos.length;
-  const isCarouselActive = !sort.reordering && props.viewMode === 'carousel' && Boolean(activePhoto);
+  const displayedCount = props.photos.length;
+  const isCarouselActive = props.viewMode === 'carousel' && Boolean(activePhoto);
 
   const handleUpload = (files: File[]) =>
     props.onUpload(files, () => {
-      if (!sort.reordering) props.onStateChange(props.viewMode, 0, props.cameFromGrid);
+      props.onStateChange(props.viewMode, 0, props.cameFromGrid);
     });
 
   return (
@@ -92,31 +49,14 @@ export default function Album(props: Props) {
           loading={props.loading}
           currentIndex={props.currentIndex}
           displayedCount={displayedCount}
-          sortMode={sort.sortMode}
-          reordering={sort.reordering}
-          dragEnabled={dragEnabled}
-          draftPhotos={sort.draftPhotos}
-          focusPhotoId={focusPhotoId}
-          hasOrderChanged={sort.hasOrderChanged}
-          canUndo={sort.canUndo}
           uploadingPct={props.uploadingPct}
           deletingId={props.deletingId}
           deletingAll={flow.deletingAll}
           savingOrder={props.savingOrder}
-          onStartEdit={handleStartEdit}
-          onCancelEdit={sort.closeReordering}
-          onToggleSortView={handleToggleSortView}
           onSelectPhoto={(idx) => flow.openFromTile(idx)}
-          onMarkDelete={sort.markDraftDeleted}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
           onDelete={(photo) => props.onDelete(photo, false)}
-          onRecordStep={sort.recordStep}
-          onDraftChange={(next, skipHistory) => sort.updateDraftPhotos(next, skipHistory)}
           onQuickSaveOrder={props.onSaveOrder}
-          onToggleDrag={() => setDragEnabled((v) => !v)}
-          onUndoReorder={sort.undoReordering}
-          onResetReorder={sort.resetReordering}
-          onConfirmReorder={sort.confirmReordering}
           onUploadFiles={handleUpload}
           onDeleteAll={flow.deleteAll}
         />
@@ -131,24 +71,17 @@ export default function Album(props: Props) {
           displayedCount={displayedCount}
           activePhoto={activePhoto}
           isActiveAvatar={isActiveAvatar}
-          sortMode={sort.sortMode}
-          reordering={sort.reordering}
-          uploadingPct={props.uploadingPct}
           deletingId={props.deletingId}
           deletingAll={flow.deletingAll}
           savingOrder={props.savingOrder}
           settingAvatar={props.settingAvatar}
           slideAnim={flow.slideAnim}
-          onStartEdit={handleStartEdit}
-          onCancelEdit={sort.closeReordering}
-          onToggleSortView={handleToggleSortView}
           onPrev={flow.goPrev}
           onNext={flow.goNext}
           onGoFirst={flow.goFirst}
           onMakeFirst={flow.makeFirst}
           onShowGrid={flow.closeToGrid}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
-          onUploadFiles={handleUpload}
           onDelete={props.onDelete}
         />
       )}
