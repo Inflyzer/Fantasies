@@ -1,5 +1,6 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './Db';
 import { type ChatMessage } from './Msgs';
+import { compressImageFile } from './Compress';
 
 export interface UploadedAttachment {
   url: string;
@@ -52,20 +53,25 @@ export async function deleteChatFiles(storagePaths: string[]) {
 }
 
 export function startChatFileUpload(
-  file: File,
+  rawFile: File,
   onProgress: (percent: number) => void
 ): { promise: Promise<{ attachment: UploadedAttachment | null; error: string | null }>; abort: () => void } {
-  const ext = file.name.split('.').pop() || 'bin';
-  const safePath = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const xhr = new XMLHttpRequest();
+  let aborted = false;
 
   const promise = (async () => {
+    const file = await compressImageFile(rawFile);
+    if (aborted) return { attachment: null, error: 'ABORTED' };
+
+    const ext = file.name.split('.').pop() || 'bin';
+    const safePath = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token || SUPABASE_ANON_KEY;
 
     return new Promise<{ attachment: UploadedAttachment | null; error: string | null }>((resolve) => {
       const formData = new FormData();
-      formData.append('cacheControl', '3600');
+      formData.append('cacheControl', '31536000');
       formData.append('', file);
 
       xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/chat-files/${safePath}`);
@@ -100,7 +106,13 @@ export function startChatFileUpload(
     });
   })();
 
-  return { promise, abort: () => xhr.abort() };
+  return {
+    promise,
+    abort: () => {
+      aborted = true;
+      xhr.abort();
+    },
+  };
 }
 
 export async function sendChatMessage(
