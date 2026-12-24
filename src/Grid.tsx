@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { type UserPhoto } from './ProfileHook';
 import { useGridDrag, type DropZoneAction } from './Drag';
 import Tile from './Tile';
@@ -175,22 +176,24 @@ export default function Grid({
         ))}
       </div>
 
-      {floating && (
-        <div
-          className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
-            hoverZone ? `over-${hoverZone}` : ''
-          }`}
-          style={{
-            width: floating.width,
-            height: floating.height,
-            left: floating.left,
-            top: floating.top,
-            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.24)`,
-          }}
-        >
-          <img src={floating.photo.url} alt="" draggable={false} />
-        </div>
-      )}
+      {floating &&
+        createPortal(
+          <div
+            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
+              hoverZone ? `over-${hoverZone}` : ''
+            }`}
+            style={{
+              width: floating.width,
+              height: floating.height,
+              left: floating.left,
+              top: floating.top,
+              transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.24)`,
+            }}
+          >
+            <img src={floating.photo.url} alt="" draggable={false} />
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

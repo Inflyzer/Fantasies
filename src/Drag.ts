@@ -32,7 +32,7 @@ interface UseGridDragParams {
 function triggerHapticNudge() {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
-      navigator.vibrate(75);
+      navigator.vibrate(90);
     } catch {}
   }
 }
@@ -147,7 +147,7 @@ export function useGridDrag({
       setHoverZone(zone);
       if (zone) {
         try {
-          navigator.vibrate?.(35);
+          navigator.vibrate?.(40);
         } catch {}
       }
     }

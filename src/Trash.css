@@ -12,10 +12,16 @@
 
 .album-drop-zone {
   position: relative;
-  z-index: 260;
+  z-index: 10;
 }
 
 .photo-floating-tile {
+  z-index: 9999 !important;
+  opacity: 1 !important;
+  background-color: var(--t-solid, #18040e) !important;
+}
+
+.photo-floating-tile img {
   opacity: 1 !important;
 }
 
