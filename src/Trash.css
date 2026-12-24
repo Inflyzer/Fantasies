@@ -10,6 +10,12 @@
   background: transparent;
 }
 
+.album-overlay.is-menu-open .album-grid-scroll,
+.album-overlay.is-menu-open .album-carousel-stage,
+.album-overlay.is-menu-open .album-top-back {
+  pointer-events: none !important;
+}
+
 .album-menu-anchor {
   position: relative;
   flex-shrink: 0;

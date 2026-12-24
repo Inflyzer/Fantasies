@@ -87,9 +87,20 @@ export default function Top({
     }
   }, [isDraggingTile]);
 
+  useEffect(() => {
+    const albumRoot = document.querySelector('.album-overlay') as HTMLElement | null;
+    if (!albumRoot) return;
+    if (menuOpen) {
+      albumRoot.classList.add('is-menu-open');
+    } else {
+      albumRoot.classList.remove('is-menu-open');
+    }
+    return () => albumRoot.classList.remove('is-menu-open');
+  }, [menuOpen]);
+
   const showRightAction = !loading && (viewMode === 'grid' || viewMode === 'carousel');
 
-  const closeMenu = (e: React.SyntheticEvent) => {
+  const handleBackdropClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setMenuOpen(false);
@@ -100,10 +111,9 @@ export default function Top({
       {menuOpen && (
         <div
           className="album-menu-backdrop"
-          onTouchStart={closeMenu}
-          onTouchEnd={closeMenu}
-          onMouseDown={closeMenu}
-          onClick={closeMenu}
+          onTouchStart={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={handleBackdropClick}
         />
       )}
 
