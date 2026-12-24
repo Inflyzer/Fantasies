@@ -53,60 +53,60 @@
   --t-danger-text: #93c5fd;
 }
 
-/* 3. Путешествия — Оранжевый (тёплый янтарь -> глубокая терракота) */
+/* 3. Путешествия — Огненный закат (оранжево-мандариновый -> глубокий ало-рубиновый) */
 .ptheme-travel,
 .theme-travel,
 .swatch-travel {
-  --c1: #f59e0b;
-  --c2: #ea580c;
-  --c-ring: #fcd34d;
-  --t-bg: linear-gradient(145deg, #5e340e 0%, #5c2212 100%);
-  --t-solid: #5d2b10;
-  --t-deep: rgba(36, 16, 6, 0.72);
-  --t-card: rgba(56, 26, 10, 0.66);
-  --t-grad: linear-gradient(135deg, #f59e0b, #ea580c);
-  --t-grad-top: linear-gradient(180deg, #fbbf24 0%, #f59e0b 48%, #ea580c 100%);
-  --t-grad-soft: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(234, 88, 12, 0.26));
-  --t-glow: rgba(245, 158, 11, 0.48);
-  --t-glow-hi: rgba(251, 191, 36, 0.85);
-  --t-inset-dark: rgba(42, 18, 7, 0.5);
-  --t-tint: rgba(251, 191, 36, 0.16);
-  --t-tint-hi: rgba(251, 191, 36, 0.32);
-  --t-border: rgba(252, 211, 77, 0.36);
-  --t-border-hi: rgba(253, 230, 138, 0.68);
-  --t-text: #fef3c7;
-  --t-accent: #fcd34d;
-  --t-danger-bg: rgba(234, 88, 12, 0.24);
-  --t-danger-border: rgba(252, 211, 77, 0.5);
-  --t-danger-text: #fcd34d;
+  --c1: #f97316;
+  --c2: #e11d48;
+  --c-ring: #fdba74;
+  --t-bg: linear-gradient(145deg, #75300c 0%, #6b1526 100%);
+  --t-solid: #702219;
+  --t-deep: rgba(44, 12, 12, 0.72);
+  --t-card: rgba(68, 22, 18, 0.66);
+  --t-grad: linear-gradient(135deg, #f97316, #e11d48);
+  --t-grad-top: linear-gradient(180deg, #fb923c 0%, #f97316 48%, #e11d48 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(249, 115, 22, 0.32), rgba(225, 29, 72, 0.28));
+  --t-glow: rgba(249, 115, 22, 0.5);
+  --t-glow-hi: rgba(251, 146, 60, 0.85);
+  --t-inset-dark: rgba(50, 14, 14, 0.5);
+  --t-tint: rgba(251, 146, 60, 0.17);
+  --t-tint-hi: rgba(251, 146, 60, 0.34);
+  --t-border: rgba(253, 186, 116, 0.4);
+  --t-border-hi: rgba(254, 215, 170, 0.7);
+  --t-text: #ffedd5;
+  --t-accent: #fdba74;
+  --t-danger-bg: rgba(225, 29, 72, 0.26);
+  --t-danger-border: rgba(253, 186, 116, 0.52);
+  --t-danger-text: #fdba74;
 }
 
-/* 4. Сюжеты — Коричневый (кофейно-ореховый -> тёплый каштановый) */
+/* 4. Сюжеты — Каменный зал и старое дерево (тёплый ореховый -> холодный графитово-серый) */
 .ptheme-stories,
 .theme-stories,
 .swatch-stories {
-  --c1: #c27849;
-  --c2: #9a4e32;
-  --c-ring: #f0bfa0;
-  --t-bg: linear-gradient(145deg, #4b311d 0%, #4d251d 100%);
-  --t-solid: #4c2b1d;
-  --t-deep: rgba(28, 16, 10, 0.72);
-  --t-card: rgba(46, 27, 18, 0.66);
-  --t-grad: linear-gradient(135deg, #c27849, #9a4e32);
-  --t-grad-top: linear-gradient(180deg, #d99466 0%, #c27849 48%, #9a4e32 100%);
-  --t-grad-soft: linear-gradient(135deg, rgba(194, 120, 73, 0.32), rgba(154, 78, 50, 0.28));
-  --t-glow: rgba(194, 120, 73, 0.48);
-  --t-glow-hi: rgba(217, 148, 102, 0.85);
-  --t-inset-dark: rgba(34, 19, 12, 0.5);
-  --t-tint: rgba(217, 148, 102, 0.17);
-  --t-tint-hi: rgba(217, 148, 102, 0.34);
-  --t-border: rgba(240, 191, 160, 0.38);
-  --t-border-hi: rgba(247, 214, 192, 0.68);
-  --t-text: #fae8dc;
-  --t-accent: #f0bfa0;
-  --t-danger-bg: rgba(154, 78, 50, 0.26);
-  --t-danger-border: rgba(240, 191, 160, 0.5);
-  --t-danger-text: #f0bfa0;
+  --c1: #b08968;
+  --c2: #64748b;
+  --c-ring: #e6ccb2;
+  --t-bg: linear-gradient(145deg, #4a3a2d 0%, #2e343b 100%);
+  --t-solid: #3c3734;
+  --t-deep: rgba(24, 24, 26, 0.75);
+  --t-card: rgba(42, 40, 39, 0.68);
+  --t-grad: linear-gradient(135deg, #b08968, #64748b);
+  --t-grad-top: linear-gradient(180deg, #ddb892 0%, #b08968 48%, #64748b 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(176, 137, 104, 0.28), rgba(100, 116, 139, 0.26));
+  --t-glow: rgba(176, 137, 104, 0.42);
+  --t-glow-hi: rgba(221, 184, 146, 0.8);
+  --t-inset-dark: rgba(28, 28, 30, 0.52);
+  --t-tint: rgba(221, 184, 146, 0.15);
+  --t-tint-hi: rgba(221, 184, 146, 0.3);
+  --t-border: rgba(230, 204, 178, 0.34);
+  --t-border-hi: rgba(237, 224, 212, 0.65);
+  --t-text: #ede0d4;
+  --t-accent: #ddb892;
+  --t-danger-bg: rgba(100, 116, 139, 0.26);
+  --t-danger-border: rgba(230, 204, 178, 0.48);
+  --t-danger-text: #ddb892;
 }
 
 /* 5. Фантазии — Фиолетово-розовый (глубокий аметист -> сочный малиновый) */
