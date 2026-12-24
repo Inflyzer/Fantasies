@@ -36,16 +36,15 @@ interface Props {
   deletingId: string | null;
   deletingAll: boolean;
   savingOrder: boolean;
-  settingAvatar: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onToggleSortView: () => void;
   onSelectPhoto: (idx: number) => void;
   onMarkDelete: (photo: UserPhoto) => void;
   onSetAvatar: (photo: UserPhoto) => void;
-  onDelete: (photo: UserPhoto) => void;
   onRecordStep: () => void;
   onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
+  onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onToggleDrag: () => void;
   onUndoReorder: () => void;
   onResetReorder: () => void;
@@ -58,7 +57,6 @@ export default function Gallery(props: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { copiedKey, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
-  const [tileButtonsVisible, setTileButtonsVisible] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -87,12 +85,6 @@ export default function Gallery(props: Props) {
     setZipPct(null);
   };
 
-  const handleGalleryClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.closest('button, input, [data-photo-id], [data-sort-photo-id]')) return;
-    setTileButtonsVisible((v) => !v);
-  };
-
   const addBtn = props.isOwner && (
     <button
       type="button"
@@ -110,7 +102,7 @@ export default function Gallery(props: Props) {
   );
 
   return (
-    <div className="album-inner" onClick={handleGalleryClick}>
+    <div className="album-inner">
       <Top
         isOwner={props.isOwner}
         loading={props.loading}
@@ -149,21 +141,18 @@ export default function Gallery(props: Props) {
       ) : (
         <Grid
           isOwner={props.isOwner}
-          profileAuthor={props.profileAuthor}
           photos={props.photos}
           avatarUrl={props.avatarUrl}
           editMode={props.sortMode === 'edit'}
           dragEnabled={props.dragEnabled}
-          buttonsVisible={tileButtonsVisible}
           draftPhotos={props.draftPhotos}
           deletingId={props.deletingId}
-          settingAvatar={props.settingAvatar}
+          savingOrder={props.savingOrder}
           onSelectPhoto={props.onSelectPhoto}
           onMarkDelete={props.onMarkDelete}
-          onSetAvatar={props.onSetAvatar}
-          onDelete={props.onDelete}
           onRecordStep={props.onRecordStep}
           onDraftChange={props.onDraftChange}
+          onQuickSaveOrder={props.onQuickSaveOrder}
         />
       )}
 

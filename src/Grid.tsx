@@ -1,57 +1,56 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
-import { buildAlbumShareUrl, useShareCopy } from './Link';
-import { downloadPhotoFile } from './Zip';
 import { useGridDrag } from './Drag';
 import Tile from './Tile';
 
 interface Props {
   isOwner: boolean;
-  profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
   editMode: boolean;
   dragEnabled: boolean;
-  buttonsVisible: boolean;
   draftPhotos: UserPhoto[];
   deletingId: string | null;
-  settingAvatar: boolean;
+  savingOrder: boolean;
   onSelectPhoto: (idx: number) => void;
   onMarkDelete: (photo: UserPhoto) => void;
-  onSetAvatar: (photo: UserPhoto) => void;
-  onDelete: (photo: UserPhoto) => void;
   onRecordStep: () => void;
   onDraftChange: (next: UserPhoto[], skipHistory?: boolean) => void;
+  onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
 }
 
 export default function Grid({
   isOwner,
-  profileAuthor,
   photos,
   avatarUrl,
   editMode,
   dragEnabled,
-  buttonsVisible,
   draftPhotos,
   deletingId,
-  settingAvatar,
+  savingOrder,
   onSelectPhoto,
   onMarkDelete,
-  onSetAvatar,
-  onDelete,
   onRecordStep,
   onDraftChange,
+  onQuickSaveOrder,
 }: Props) {
-  const { isCopied, triggerShare } = useShareCopy();
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+  const [localOrderedPhotos, setLocalOrderedPhotos] = useState<UserPhoto[] | null>(null);
   const dragRecordedRef = useRef(false);
 
   useEffect(() => {
     if (editMode) {
       setRemovingIds(new Set());
+      setLocalOrderedPhotos(null);
     }
   }, [editMode]);
+
+  useEffect(() => {
+    setLocalOrderedPhotos(null);
+  }, [photos]);
+
+  const isLongPressMode = isOwner && !editMode && !savingOrder;
+  const isEditDragMode = isOwner && editMode && dragEnabled && !savingOrder;
 
   const {
     draggingId,
@@ -61,10 +60,21 @@ export default function Grid({
     handleTileTouchStart,
     handleTileMouseDown,
   } = useGridDrag({
-    canDrag: isOwner && editMode && dragEnabled,
+    canDrag: isEditDragMode || isLongPressMode,
+    longPressDelay: isLongPressMode ? 320 : 0,
     photos,
-    draftPhotos,
+    draftPhotos: editMode ? draftPhotos : localOrderedPhotos || photos,
+    onDragStart: () => {
+      if (!editMode) {
+        setLocalOrderedPhotos([...photos]);
+      }
+    },
     onDraftChange: (next) => {
+      if (!editMode) {
+        setLocalOrderedPhotos(next);
+        return;
+      }
+
       const curList = draftPhotos.length > 0 ? draftPhotos : photos;
       const isActuallyChanged =
         next.length !== curList.length || next.some((p, i) => p.id !== curList[i]?.id);
@@ -75,6 +85,15 @@ export default function Grid({
         onRecordStep();
       }
       onDraftChange(next, true);
+    },
+    onDragCommit: async (finalList, changed) => {
+      if (editMode) return;
+      if (!changed) {
+        setLocalOrderedPhotos(null);
+        return;
+      }
+      setLocalOrderedPhotos(finalList);
+      await onQuickSaveOrder(finalList);
     },
   });
 
@@ -99,18 +118,8 @@ export default function Grid({
     }, 180);
   };
 
-  const handleDownload = async (photo: UserPhoto) => {
-    if (downloadingId) return;
-    setDownloadingId(photo.id);
-    await downloadPhotoFile(photo.url);
-    setDownloadingId(null);
-  };
-
-  const displayedPhotos = editMode ? draftPhotos : photos;
+  const displayedPhotos = editMode ? draftPhotos : localOrderedPhotos || photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
-  const floatingIndex = floating
-    ? displayedPhotos.findIndex((p) => p.id === floating.photo.id)
-    : -1;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -119,46 +128,21 @@ export default function Grid({
           <Tile
             key={photo.id}
             photo={photo}
-            index={idx}
-            isOwner={isOwner}
             isAvatar={avatarUrl === photo.url}
-            isCopied={isCopied(photo.id)}
-            isDownloading={downloadingId === photo.id}
             isDeleting={deletingId === photo.id || removingIds.has(photo.id)}
-            settingAvatar={settingAvatar}
             editMode={editMode}
             quickDeleteMode={editMode && dragEnabled}
-            showButtons={buttonsVisible}
+            canLongPressDrag={isLongPressMode && displayedPhotos.length > 1}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => handleTileTouchStart(e, photo)}
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
             onClick={() => {
-              if (suppressClickRef.current) return;
+              if (suppressClickRef.current || draggingId) return;
               if (editMode) {
                 handleAnimatedQuickDelete(photo);
                 return;
               }
               onSelectPhoto(idx);
-            }}
-            onSetAvatar={() => {
-              if (suppressClickRef.current) return;
-              onSetAvatar(photo);
-            }}
-            onDelete={() => {
-              if (suppressClickRef.current) return;
-              onDelete(photo);
-            }}
-            onDownload={() => {
-              if (suppressClickRef.current) return;
-              handleDownload(photo);
-            }}
-            onShare={() => {
-              if (suppressClickRef.current) return;
-              triggerShare(
-                buildAlbumShareUrl(profileAuthor, 'carousel', idx),
-                `Фото пользователя ${profileAuthor}`,
-                photo.id
-              );
             }}
           />
         ))}
@@ -172,19 +156,10 @@ export default function Grid({
             height: floating.height,
             left: floating.left,
             top: floating.top,
-            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.18)`,
+            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.14)`,
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
-          {buttonsVisible && floatingIndex !== -1 && (
-            <span
-              className={`photo-tile-btn pos-tl photo-tile-num ${
-                isFloatingAvatar ? 'avatar-active' : ''
-              }`}
-            >
-              {floatingIndex + 1}
-            </span>
-          )}
         </div>
       )}
     </div>

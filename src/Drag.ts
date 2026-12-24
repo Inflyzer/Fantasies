@@ -14,29 +14,38 @@ export interface FloatingTileState {
 
 interface UseGridDragParams {
   canDrag: boolean;
+  longPressDelay?: number;
   photos: UserPhoto[];
   draftPhotos: UserPhoto[];
+  onDragStart?: () => void;
   onDraftChange: (next: UserPhoto[]) => void;
+  onDragCommit?: (finalList: UserPhoto[], changed: boolean) => void;
 }
 
 export function useGridDrag({
   canDrag,
+  longPressDelay = 0,
   photos,
   draftPhotos,
+  onDragStart,
   onDraftChange,
+  onDragCommit,
 }: UseGridDragParams) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [floating, setFloating] = useState<FloatingTileState | null>(null);
 
   const pendingPhotoRef = useRef<UserPhoto | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
   const activeTileElRef = useRef<HTMLElement | null>(null);
   const draggingIdRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
-  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
   const lastTargetIdRef = useRef<string | null>(null);
   const lastSwapAtRef = useRef<number>(0);
+  const holdTimerRef = useRef<number | null>(null);
+  const initialOrderRef = useRef<string>('');
+  const latestOrderRef = useRef<UserPhoto[] | null>(null);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -44,9 +53,22 @@ export function useGridDrag({
   draftPhotosRef.current = draftPhotos;
   const canDragRef = useRef(canDrag);
   canDragRef.current = canDrag;
+  const longPressDelayRef = useRef(longPressDelay);
+  longPressDelayRef.current = longPressDelay;
 
+  const onDragStartRef = useRef(onDragStart);
+  onDragStartRef.current = onDragStart;
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
+  const onDragCommitRef = useRef(onDragCommit);
+  onDragCommitRef.current = onDragCommit;
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
 
   const captureRects = () => {
     const map = new Map<string, DOMRect>();
@@ -57,9 +79,8 @@ export function useGridDrag({
     prevRectsRef.current = map;
   };
 
-  const orderKey = (canDrag && draftPhotos.length > 0 ? draftPhotos : photos)
-    .map((p) => p.id)
-    .join('|');
+  const activeListForKey = draftPhotos.length > 0 ? draftPhotos : photos;
+  const orderKey = activeListForKey.map((p) => p.id).join('|');
 
   useLayoutEffect(() => {
     const prevRects = prevRectsRef.current;
@@ -121,7 +142,8 @@ export function useGridDrag({
     }
 
     const list =
-      draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
+      latestOrderRef.current ||
+      (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
     const fromIdx = list.findIndex((p) => p.id === activeId);
     const toIdx = list.findIndex((p) => p.id === targetId);
 
@@ -131,7 +153,9 @@ export function useGridDrag({
     lastSwapAtRef.current = now;
 
     captureRects();
-    onDraftChangeRef.current(moveArrayItem(list, fromIdx, toIdx));
+    const nextList = moveArrayItem(list, fromIdx, toIdx);
+    latestOrderRef.current = nextList;
+    onDraftChangeRef.current(nextList);
   };
 
   useEffect(() => {
@@ -173,11 +197,33 @@ export function useGridDrag({
   }, [draggingId]);
 
   useEffect(() => {
-    if (!canDrag) return;
+    if (!canDrag) {
+      clearHoldTimer();
+      pendingPhotoRef.current = null;
+      startPosRef.current = null;
+      activeTileElRef.current = null;
+      pointerPosRef.current = null;
+      if (draggingIdRef.current) {
+        draggingIdRef.current = null;
+        setDraggingId(null);
+        setFloating(null);
+      }
+      return;
+    }
 
-    const startFloating = (photo: UserPhoto) => {
+    const activateDrag = (photo: UserPhoto, curX: number, curY: number) => {
       const el = activeTileElRef.current;
-      if (!el) return;
+      if (!el || !startPosRef.current) return;
+
+      const baseList =
+        draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
+      initialOrderRef.current = baseList.map((p) => p.id).join('|');
+      latestOrderRef.current = baseList;
+
+      pendingPhotoRef.current = null;
+      suppressClickRef.current = true;
+      draggingIdRef.current = photo.id;
+      setDraggingId(photo.id);
 
       const rect = el.getBoundingClientRect();
       setFloating({
@@ -186,9 +232,17 @@ export function useGridDrag({
         height: rect.height,
         left: rect.left,
         top: rect.top,
-        dx: 0,
-        dy: 0,
+        dx: curX - startPosRef.current.x,
+        dy: curY - startPosRef.current.y,
       });
+
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(18);
+        } catch {}
+      }
+
+      onDragStartRef.current?.();
     };
 
     const moveTileAt = (clientX: number, clientY: number) => {
@@ -199,13 +253,19 @@ export function useGridDrag({
           clientX - startPosRef.current.x,
           clientY - startPosRef.current.y
         );
+
+        if (longPressDelayRef.current > 0) {
+          if (dist >= 8) {
+            clearHoldTimer();
+            pendingPhotoRef.current = null;
+            startPosRef.current = null;
+            activeTileElRef.current = null;
+          }
+          return;
+        }
+
         if (dist >= 5) {
-          const photo = pendingPhotoRef.current;
-          pendingPhotoRef.current = null;
-          suppressClickRef.current = true;
-          draggingIdRef.current = photo.id;
-          setDraggingId(photo.id);
-          startFloating(photo);
+          activateDrag(pendingPhotoRef.current, clientX, clientY);
         }
       }
 
@@ -222,7 +282,10 @@ export function useGridDrag({
     const handleTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
-      if ((draggingIdRef.current || pendingPhotoRef.current) && e.cancelable) {
+      if (
+        (draggingIdRef.current || (pendingPhotoRef.current && longPressDelayRef.current === 0)) &&
+        e.cancelable
+      ) {
         e.preventDefault();
       }
       moveTileAt(t.clientX, t.clientY);
@@ -233,6 +296,7 @@ export function useGridDrag({
     };
 
     const handleEnd = () => {
+      clearHoldTimer();
       pendingPhotoRef.current = null;
       startPosRef.current = null;
       activeTileElRef.current = null;
@@ -240,13 +304,21 @@ export function useGridDrag({
       lastTargetIdRef.current = null;
 
       if (draggingIdRef.current) {
+        const finalList =
+          latestOrderRef.current ||
+          (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
+        const changed = finalList.map((p) => p.id).join('|') !== initialOrderRef.current;
+
         draggingIdRef.current = null;
+        latestOrderRef.current = null;
         setDraggingId(null);
         setFloating(null);
         suppressClickRef.current = true;
         window.setTimeout(() => {
           suppressClickRef.current = false;
-        }, 150);
+        }, 160);
+
+        onDragCommitRef.current?.(finalList, changed);
       }
     };
 
@@ -257,6 +329,7 @@ export function useGridDrag({
     document.addEventListener('mouseup', handleEnd);
 
     return () => {
+      clearHoldTimer();
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleEnd);
       document.removeEventListener('touchcancel', handleEnd);
@@ -277,10 +350,50 @@ export function useGridDrag({
       draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
     if (list.length <= 1) return;
 
+    clearHoldTimer();
     startPosRef.current = { x: clientX, y: clientY };
     pointerPosRef.current = { x: clientX, y: clientY };
     activeTileElRef.current = tileEl;
     pendingPhotoRef.current = photo;
+
+    const delay = longPressDelayRef.current;
+    if (delay > 0) {
+      holdTimerRef.current = window.setTimeout(() => {
+        holdTimerRef.current = null;
+        if (!pendingPhotoRef.current || !startPosRef.current || !activeTileElRef.current) return;
+        const pos = pointerPosRef.current || startPosRef.current;
+        const activePhoto = pendingPhotoRef.current;
+
+        const baseList =
+          draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
+        initialOrderRef.current = baseList.map((p) => p.id).join('|');
+        latestOrderRef.current = baseList;
+
+        pendingPhotoRef.current = null;
+        suppressClickRef.current = true;
+        draggingIdRef.current = activePhoto.id;
+        setDraggingId(activePhoto.id);
+
+        const rect = activeTileElRef.current.getBoundingClientRect();
+        setFloating({
+          photo: activePhoto,
+          width: rect.width,
+          height: rect.height,
+          left: rect.left,
+          top: rect.top,
+          dx: pos.x - startPosRef.current.x,
+          dy: pos.y - startPosRef.current.y,
+        });
+
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          try {
+            navigator.vibrate(18);
+          } catch {}
+        }
+
+        onDragStartRef.current?.();
+      }, delay);
+    }
   };
 
   const handleTileTouchStart = (e: React.TouchEvent, photo: UserPhoto) => {

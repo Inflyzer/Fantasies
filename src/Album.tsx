@@ -103,16 +103,15 @@ export default function Album(props: Props) {
           deletingId={props.deletingId}
           deletingAll={flow.deletingAll}
           savingOrder={props.savingOrder}
-          settingAvatar={props.settingAvatar}
           onStartEdit={handleStartEdit}
           onCancelEdit={sort.closeReordering}
           onToggleSortView={handleToggleSortView}
           onSelectPhoto={(idx) => flow.openFromTile(idx)}
           onMarkDelete={sort.markDraftDeleted}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
-          onDelete={(photo) => props.onDelete(photo, false)}
           onRecordStep={sort.recordStep}
           onDraftChange={(next, skipHistory) => sort.updateDraftPhotos(next, skipHistory)}
+          onQuickSaveOrder={props.onSaveOrder}
           onToggleDrag={() => setDragEnabled((v) => !v)}
           onUndoReorder={sort.undoReordering}
           onResetReorder={sort.resetReordering}
