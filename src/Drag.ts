@@ -137,11 +137,6 @@ export function useGridDrag({
     if (zone !== hoverZoneRef.current) {
       hoverZoneRef.current = zone;
       setHoverZone(zone);
-      if (zone) {
-        try {
-          navigator.vibrate?.(45);
-        } catch {}
-      }
     }
 
     if (zone) {
