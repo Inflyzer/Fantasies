@@ -12,9 +12,10 @@ export interface CategoryMeta {
   subtitle: string;
   createLabel: string;
   newTitle: string;
+  themeClass: string;
 }
 
-export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
+export const CATEGORIES_META: Record<CategoryId, CategoryMeta> = {
   startups: {
     id: 'startups',
     icon: '🏙️',
@@ -22,6 +23,7 @@ export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
     subtitle: 'Бизнес, технологии и новые проекты',
     createLabel: '+ Создать идею',
     newTitle: 'Новая идея',
+    themeClass: 'ptheme-startups',
   },
   travel: {
     id: 'travel',
@@ -30,6 +32,7 @@ export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
     subtitle: 'Маршруты, места, отдых и события',
     createLabel: '+ Создать маршрут',
     newTitle: 'Новый маршрут',
+    themeClass: 'ptheme-travel',
   },
   stories: {
     id: 'stories',
@@ -38,6 +41,7 @@ export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
     subtitle: 'Миры, сценарии и повороты историй',
     createLabel: '+ Создать сюжет',
     newTitle: 'Новый сюжет',
+    themeClass: 'ptheme-stories',
   },
   fantasies: {
     id: 'fantasies',
@@ -46,19 +50,24 @@ export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
     subtitle: 'Откровенные сценарии и ролевые игры',
     createLabel: '+ Создать фантазию',
     newTitle: 'Новая фантазия',
+    themeClass: 'ptheme-fantasies',
   },
 };
 
+export const CATEGORY_META = CATEGORIES_META;
+
 export const CATEGORY_LIST: CategoryMeta[] = [
-  CATEGORY_META.startups,
-  CATEGORY_META.travel,
-  CATEGORY_META.stories,
-  CATEGORY_META.fantasies,
+  CATEGORIES_META.startups,
+  CATEGORIES_META.travel,
+  CATEGORIES_META.stories,
+  CATEGORIES_META.fantasies,
 ];
 
-export function isCategoryId(val: string | null | undefined): val is CategoryId {
+export function isValidCategory(val: string | null | undefined): val is CategoryId {
   return val === 'startups' || val === 'travel' || val === 'stories' || val === 'fantasies';
 }
+
+export const isCategoryId = isValidCategory;
 
 export type RouteView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
 
@@ -108,7 +117,7 @@ export function parseRouteFromLocation(): AppRouteState {
 
   const params = new URLSearchParams(rawHash);
   const catRaw = params.get('cat');
-  const category: CategoryId = isCategoryId(catRaw) ? catRaw : 'fantasies';
+  const category: CategoryId = isValidCategory(catRaw) ? catRaw : 'fantasies';
 
   const userParam = params.get('u');
   if (userParam && userParam.trim()) {
