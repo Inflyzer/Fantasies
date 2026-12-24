@@ -1,11 +1,18 @@
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
+import { CATEGORY_LIST, isValidCategory, type CategoryId } from './Link';
 import { getComboKey } from './Tree';
 
-export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
-  const valid = new Set<string>(['__GLOBAL__']);
+export function collectValidComboKeysByCategory(fantasies: Fantasy[]): Map<CategoryId, Set<string>> {
+  const byCat = new Map<CategoryId, Set<string>>();
+  for (const catId of CATEGORY_LIST) {
+    byCat.set(catId, new Set<string>(['__GLOBAL__']));
+  }
 
   for (const f of fantasies) {
+    const valid = byCat.get(f.category);
+    if (!valid) continue;
+
     const floors = f.steps || [];
     const n = floors.length;
     if (n === 0) continue;
@@ -34,22 +41,37 @@ export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
     backtrack(0, []);
   }
 
-  return valid;
+  return byCat;
 }
 
 export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
-    const validKeys = collectValidComboKeys(fantasies);
+    const validByCat = collectValidComboKeysByCategory(fantasies);
 
     const [{ data: msgs }, { data: subs }, { data: likes }] = await Promise.all([
-      supabase.from('branch_messages').select('combo_key, file_url, attachments'),
-      supabase.from('chat_subs').select('combo_key'),
-      supabase.from('branch_likes').select('combo_key'),
+      supabase.from('branch_messages').select('category, combo_key, file_url, attachments'),
+      supabase.from('chat_subs').select('category, combo_key'),
+      supabase.from('branch_likes').select('category, combo_key'),
     ]);
 
-    const activeSubKeys = new Set<string>((subs || []).map((s: any) => s.combo_key));
-    const orphanKeys = new Set<string>();
+    const activeSubUids = new Set<string>(
+      (subs || []).map((s: any) => {
+        const c: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
+        return `${c}::${s.combo_key}`;
+      })
+    );
+
+    const orphans: { category: CategoryId; combo_key: string }[] = [];
+    const seenOrphanUids = new Set<string>();
     const filesToDelete = new Set<string>();
+
+    const addOrphan = (cat: CategoryId, comboKey: string) => {
+      const uid = `${cat}::${comboKey}`;
+      if (!seenOrphanUids.has(uid)) {
+        seenOrphanUids.add(uid);
+        orphans.push({ category: cat, combo_key: comboKey });
+      }
+    };
 
     const extractPath = (url?: string | null) => {
       if (!url) return;
@@ -62,8 +84,12 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
     };
 
     for (const m of msgs || []) {
-      if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
-        orphanKeys.add(m.combo_key);
+      const cat: CategoryId = isValidCategory(m.category) ? m.category : 'fantasies';
+      const validKeys = validByCat.get(cat) || new Set(['__GLOBAL__']);
+      const uid = `${cat}::${m.combo_key}`;
+
+      if (!validKeys.has(m.combo_key) && !activeSubUids.has(uid)) {
+        addOrphan(cat, m.combo_key);
         extractPath(m.file_url);
         if (Array.isArray(m.attachments)) {
           for (const a of m.attachments) extractPath(a?.url);
@@ -72,24 +98,28 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
     }
 
     for (const l of likes || []) {
-      if (!validKeys.has(l.combo_key) && !activeSubKeys.has(l.combo_key)) {
-        orphanKeys.add(l.combo_key);
+      const cat: CategoryId = isValidCategory(l.category) ? l.category : 'fantasies';
+      const validKeys = validByCat.get(cat) || new Set(['__GLOBAL__']);
+      const uid = `${cat}::${l.combo_key}`;
+
+      if (!validKeys.has(l.combo_key) && !activeSubUids.has(uid)) {
+        addOrphan(cat, l.combo_key);
       }
     }
 
-    if (orphanKeys.size === 0) return;
+    if (orphans.length === 0) return;
 
-    const keysArr = Array.from(orphanKeys);
     const filesArr = Array.from(filesToDelete);
-
     if (filesArr.length > 0) {
       await supabase.storage.from('chat-files').remove(filesArr);
     }
 
-    await Promise.all([
-      supabase.from('branch_messages').delete().in('combo_key', keysArr),
-      supabase.from('branch_likes').delete().in('combo_key', keysArr),
-    ]);
+    await Promise.all(
+      orphans.flatMap((o) => [
+        supabase.from('branch_messages').delete().eq('category', o.category).eq('combo_key', o.combo_key),
+        supabase.from('branch_likes').delete().eq('category', o.category).eq('combo_key', o.combo_key),
+      ])
+    );
   } catch (e) {
     console.warn('cleanupOrphanChats error:', e);
   }

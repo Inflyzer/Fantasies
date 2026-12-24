@@ -3,7 +3,7 @@ import { supabase } from './Db';
 import { unpackFloors } from './Tree';
 import { cleanupOrphanChats } from './Clean';
 import { deleteChatFiles } from './Send';
-import { type RouteView } from './Link';
+import { isValidCategory, type RouteView, type CategoryId } from './Link';
 import { resolveDisplayWords, countUnreadForAuthor } from './Stats';
 import { type Fantasy } from './Edit';
 import { useAppNavigation } from './Nav';
@@ -22,9 +22,17 @@ export function useAppSession() {
 
   const nav = useAppNavigation(displayName);
 
+  const categoryFantasies = useMemo(
+    () => fantasies.filter((item) => item.category === nav.category),
+    [fantasies, nav.category]
+  );
+
   const displayPath = useMemo(
-    () => (fantasies.length > 0 ? resolveDisplayWords(nav.path, fantasies) : nav.path),
-    [nav.path, fantasies]
+    () =>
+      categoryFantasies.length > 0
+        ? resolveDisplayWords(nav.path, categoryFantasies)
+        : nav.path,
+    [nav.path, categoryFantasies]
   );
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
@@ -33,14 +41,15 @@ export function useAppSession() {
     try {
       const { data, error } = await supabase
         .from('chains')
-        .select('id, author, steps')
+        .select('id, author, steps, category')
         .order('created_at', { ascending: false });
 
       if (error) setLoadError(error.message);
       else if (data) {
-        const parsed = data.map((row: any) => ({
+        const parsed: Fantasy[] = data.map((row: any) => ({
           id: row.id,
           author: row.author || '',
+          category: isValidCategory(row.category) ? row.category : 'fantasies',
           steps: unpackFloors(row.steps),
         }));
         setFantasies(parsed);
@@ -121,14 +130,14 @@ export function useAppSession() {
     [fantasies, displayName]
   );
 
-  const goTo = (nextView: RouteView, reload = false) => {
-    nav.resetToView(nextView);
+  const goTo = (nextView: RouteView, reload = false, nextCat?: CategoryId) => {
+    nav.resetToView(nextView, nextCat);
     refreshTotalUnread();
     if (reload) loadFantasies(true);
   };
 
-  const handleOpenBookmarkPath = (words: string[]) => {
-    nav.openBookmarkBranch(words);
+  const handleOpenBookmarkPath = (targetCat: CategoryId, words: string[]) => {
+    nav.openBookmarkBranch(targetCat, words);
   };
 
   const handleFantasyDeleted = async (id: string) => {
@@ -137,8 +146,8 @@ export function useAppSession() {
     await cleanupOrphanChats(nextList);
   };
 
-  const handleContinueBranch = () => {
-    nav.startBranchCreation([...displayPath]);
+  const handleCreateNew = (prefix: string[] = []) => {
+    nav.startBranchCreation(nav.category, prefix);
   };
 
   const handleSignOut = async () => {
@@ -150,7 +159,7 @@ export function useAppSession() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!confirm('Точно удалить аккаунт, все фотографии и свои фантазии навсегда?')) return;
+    if (!confirm('Точно удалить аккаунт, все фотографии и свои записи навсегда?')) return;
     const remaining = fantasies.filter((item) => item.author.toLowerCase() !== displayName.toLowerCase());
     await cleanupOrphanChats(remaining);
 
@@ -175,6 +184,7 @@ export function useAppSession() {
     user,
     authReady,
     fantasies,
+    categoryFantasies,
     loadingFantasies,
     loadError,
     displayPath,
@@ -188,7 +198,7 @@ export function useAppSession() {
     goTo,
     handleOpenBookmarkPath,
     handleFantasyDeleted,
-    handleContinueBranch,
+    handleCreateNew,
     handleSignOut,
     handleDeleteAccount,
     ...nav,

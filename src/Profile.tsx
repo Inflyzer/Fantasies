@@ -102,11 +102,8 @@ export default function Profile({
 
         {isOwner ? (
           <div className="profile-owner-menu">
-            <button type="button" className="btn-pink profile-menu-primary" onClick={() => onGoTo('create')}>
-              + Создать фантазию
-            </button>
             <button type="button" className="btn-ghost profile-menu-btn" onClick={() => onGoTo('manage')}>
-              Мои фантазии ({myCount})
+              Мои публикации ({myCount})
             </button>
             <button type="button" className="btn-ghost profile-menu-btn" onClick={() => onGoTo('bookmarks')}>
               Мои закладки

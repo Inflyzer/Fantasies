@@ -1,5 +1,6 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './Db';
 import { type ChatMessage } from './Msgs';
+import { type CategoryId } from './Link';
 import { compressImageFile } from './Compress';
 
 export interface UploadedAttachment {
@@ -9,23 +10,40 @@ export interface UploadedAttachment {
   storagePath: string;
 }
 
-export async function markChatRead(comboKey: string, author: string) {
-  const { error } = await supabase.rpc('mark_chat_read', { p_combo_key: comboKey, p_author: author });
+export async function markChatRead(category: CategoryId, comboKey: string, author: string) {
+  const { error } = await supabase.rpc('mark_chat_read', {
+    p_category: category,
+    p_combo_key: comboKey,
+    p_author: author,
+  });
   if (error) console.error('mark_chat_read error:', error.message);
 }
 
-export async function fetchChatMeta(comboKey: string, author: string, needLikes: boolean) {
+export async function fetchChatMeta(
+  category: CategoryId,
+  comboKey: string,
+  author: string,
+  needLikes: boolean
+) {
   let isSubscribed = false;
   if (comboKey !== '__GLOBAL__') {
     const { data: sub } = await supabase
-      .from('chat_subs').select('combo_key')
-      .eq('combo_key', comboKey).eq('author', author).maybeSingle();
+      .from('chat_subs')
+      .select('combo_key')
+      .eq('category', category)
+      .eq('combo_key', comboKey)
+      .eq('author', author)
+      .maybeSingle();
     isSubscribed = Boolean(sub);
   }
   let likesCount = 0;
   let isLiked = false;
   if (needLikes) {
-    const { data: likes } = await supabase.from('branch_likes').select('author').eq('combo_key', comboKey);
+    const { data: likes } = await supabase
+      .from('branch_likes')
+      .select('author')
+      .eq('category', category)
+      .eq('combo_key', comboKey);
     const list = likes || [];
     likesCount = list.length;
     isLiked = list.some((l: any) => l.author === author);
@@ -33,17 +51,45 @@ export async function fetchChatMeta(comboKey: string, author: string, needLikes:
   return { isSubscribed, likesCount, isLiked };
 }
 
-export async function toggleChatSub(comboKey: string, author: string, nextSub: boolean) {
+export async function toggleChatSub(
+  category: CategoryId,
+  comboKey: string,
+  author: string,
+  nextSub: boolean
+) {
   if (comboKey === '__GLOBAL__') return { error: null };
-  if (!nextSub) return supabase.from('chat_subs').delete().eq('combo_key', comboKey).eq('author', author);
-  const res = await supabase.from('chat_subs').upsert([{ combo_key: comboKey, author }]);
-  await markChatRead(comboKey, author);
+  if (!nextSub) {
+    return supabase
+      .from('chat_subs')
+      .delete()
+      .eq('category', category)
+      .eq('combo_key', comboKey)
+      .eq('author', author);
+  }
+  const res = await supabase
+    .from('chat_subs')
+    .upsert([{ category, combo_key: comboKey, author }]);
+  await markChatRead(category, comboKey, author);
   return res;
 }
 
-export async function toggleChatLike(comboKey: string, author: string, nextLiked: boolean) {
-  if (nextLiked) return supabase.from('branch_likes').upsert([{ combo_key: comboKey, author }]);
-  return supabase.from('branch_likes').delete().eq('combo_key', comboKey).eq('author', author);
+export async function toggleChatLike(
+  category: CategoryId,
+  comboKey: string,
+  author: string,
+  nextLiked: boolean
+) {
+  if (nextLiked) {
+    return supabase
+      .from('branch_likes')
+      .upsert([{ category, combo_key: comboKey, author }]);
+  }
+  return supabase
+    .from('branch_likes')
+    .delete()
+    .eq('category', category)
+    .eq('combo_key', comboKey)
+    .eq('author', author);
 }
 
 export async function deleteChatFiles(storagePaths: string[]) {
@@ -116,6 +162,7 @@ export function startChatFileUpload(
 }
 
 export async function sendChatMessage(
+  category: CategoryId,
   comboKey: string,
   author: string,
   text: string,
@@ -123,6 +170,7 @@ export async function sendChatMessage(
 ) {
   const first = attachments[0] || null;
   const payload: Record<string, any> = {
+    category,
     combo_key: comboKey,
     author,
     text,
@@ -139,8 +187,8 @@ export async function sendChatMessage(
     .single();
 
   if (res.data && comboKey !== '__GLOBAL__') {
-    await supabase.from('chat_subs').upsert([{ combo_key: comboKey, author }]);
-    await markChatRead(comboKey, author);
+    await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author }]);
+    await markChatRead(category, comboKey, author);
   }
   return res as { data: ChatMessage | null; error: any };
 }

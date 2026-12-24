@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { parseRouteFromLocation, buildRouteHash, type RouteView } from './Link';
+import { parseRouteFromLocation, buildRouteHash, type RouteView, type CategoryId } from './Link';
 
 interface SyncParams {
   initialRoute: ReturnType<typeof parseRouteFromLocation>;
   view: RouteView;
+  category: CategoryId;
   path: string[];
   sharedChatKey: string | null;
   activeProfileAuthor: string | null;
@@ -61,6 +62,7 @@ export function useHistoryGuard(
 export function useRouteSync({
   initialRoute,
   view,
+  category,
   path,
   sharedChatKey,
   activeProfileAuthor,
@@ -102,6 +104,7 @@ export function useRouteSync({
 
     const nextHash = buildRouteHash({
       view,
+      category,
       path,
       chatKey: sharedChatKey,
       profileAuthor: activeProfileAuthor,
@@ -127,6 +130,7 @@ export function useRouteSync({
     }
   }, [
     view,
+    category,
     path,
     sharedChatKey,
     activeProfileAuthor,

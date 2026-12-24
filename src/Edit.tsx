@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './Db';
 import { useHistoryGuard } from './Route';
+import { CATEGORIES_META, type CategoryId } from './Link';
 import FloorBuilder, { type BlockItem } from './Form';
 import MyList from './List';
 
 export interface Fantasy {
   id: string;
   author: string;
+  category: CategoryId;
   steps: string[][];
 }
 
 interface Props {
   mode: 'create' | 'manage';
+  category: CategoryId;
   currentAuthor: string;
   myFantasies: Fantasy[];
   prefixPath?: string[];
@@ -34,8 +37,16 @@ function makeChainSignature(floors: string[][]): string {
     .join('###');
 }
 
+const CREATE_TITLES: Record<CategoryId, string> = {
+  startups: 'Новая идея',
+  travel: 'Новый маршрут',
+  stories: 'Новый сюжет',
+  fantasies: 'Новая фантазия',
+};
+
 export default function Manage({
   mode,
+  category,
   currentAuthor,
   myFantasies,
   prefixPath = [],
@@ -44,26 +55,28 @@ export default function Manage({
 }: Props) {
   const [basket, setBasket] = useState<string[]>([]);
   const [floors, setFloors] = useState<BlockItem[][]>([[{ text: '', locked: false }]]);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<Fantasy | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const activeCategory: CategoryId = editingItem ? editingItem.category : category;
+
   useEffect(() => {
-    if (mode === 'create' && !editingId) {
+    if (mode === 'create' && !editingItem) {
       setBasket([...prefixPath]);
       setFloors([[{ text: '', locked: false }]]);
     }
-  }, [mode, prefixPath, editingId]);
+  }, [mode, prefixPath, editingItem]);
 
-  useHistoryGuard(Boolean(editingId), '__editFantasy', () => {
-    setEditingId(null);
+  useHistoryGuard(Boolean(editingItem), '__editFantasy', () => {
+    setEditingItem(null);
     setBasket([]);
     setFloors([[{ text: '', locked: false }]]);
     return true;
   });
 
   const startEdit = (item: Fantasy) => {
-    setEditingId(item.id);
+    setEditingItem(item);
     setBasket([]);
     setFloors(
       item.steps.length > 0
@@ -77,7 +90,7 @@ export default function Manage({
       window.history.back();
       return;
     }
-    setEditingId(null);
+    setEditingItem(null);
     setBasket([]);
     setFloors([[{ text: '', locked: false }]]);
     if (mode === 'create') onDone(false);
@@ -131,21 +144,26 @@ export default function Manage({
 
     const newSignature = makeChainSignature(cleanFloors);
     const isDuplicate = myFantasies.some(
-      (item) => item.id !== editingId && makeChainSignature(item.steps) === newSignature
+      (item) =>
+        item.id !== editingItem?.id &&
+        item.category === activeCategory &&
+        makeChainSignature(item.steps) === newSignature
     );
-    if (isDuplicate) return alert('У тебя уже есть такая фантазия!');
+    if (isDuplicate) return alert('У тебя уже есть такая запись в этой категории!');
 
     const packedSteps = cleanFloors.map((fl) => fl.join(FLOOR_SEP));
-    const wasEditing = Boolean(editingId);
+    const wasEditing = Boolean(editingItem);
 
     setSaving(true);
-    const { error } = editingId
-      ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingId)
-      : await supabase.from('chains').insert([{ author: currentAuthor, steps: packedSteps }]);
+    const { error } = editingItem
+      ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingItem.id)
+      : await supabase
+          .from('chains')
+          .insert([{ author: currentAuthor, category: activeCategory, steps: packedSteps }]);
     setSaving(false);
 
     if (!error) {
-      setEditingId(null);
+      setEditingItem(null);
       setBasket([]);
       setFloors([[{ text: '', locked: false }]]);
       onDone(wasEditing);
@@ -155,7 +173,7 @@ export default function Manage({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Удалить эту фантазию навсегда?')) return;
+    if (!confirm('Удалить эту запись навсегда?')) return;
     setDeletingId(id);
     const { error } = await supabase.from('chains').delete().eq('id', id);
     setDeletingId(null);
@@ -164,23 +182,32 @@ export default function Manage({
     else alert('Ошибка удаления: ' + error.message);
   };
 
-  if (mode === 'create' || editingId) {
-    const isBranching = !editingId && prefixPath.length > 0;
+  if (mode === 'create' || editingItem) {
+    const isBranching = !editingItem && prefixPath.length > 0;
+    const catMeta = CATEGORIES_META[activeCategory];
+    const builderTitle = editingItem
+      ? `${catMeta.icon} Редактирование`
+      : isBranching
+      ? `${catMeta.icon} Продолжение ветки`
+      : `${catMeta.icon} ${CREATE_TITLES[activeCategory]}`;
+
     return (
-      <FloorBuilder
-        title={editingId ? 'Редактирование фантазии' : isBranching ? 'Продолжение ветки' : 'Новая фантазия'}
-        isBranching={isBranching}
-        basket={basket}
-        floors={floors}
-        saving={saving}
-        submitLabel={editingId ? 'Сохранить изменения' : 'Опубликовать'}
-        onMoveFromBasket={moveFromBasketToFloor}
-        onReturnToBasket={returnToBasket}
-        onFloorsChange={setFloors}
-        onRemoveFloor={handleRemoveFloor}
-        onSave={handleSave}
-        onCancel={cancelEdit}
-      />
+      <div className={editingItem ? catMeta.themeClass : undefined} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+        <FloorBuilder
+          title={builderTitle}
+          isBranching={isBranching}
+          basket={basket}
+          floors={floors}
+          saving={saving}
+          submitLabel={editingItem ? 'Сохранить изменения' : 'Опубликовать'}
+          onMoveFromBasket={moveFromBasketToFloor}
+          onReturnToBasket={returnToBasket}
+          onFloorsChange={setFloors}
+          onRemoveFloor={handleRemoveFloor}
+          onSave={handleSave}
+          onCancel={cancelEdit}
+        />
+      </div>
     );
   }
 

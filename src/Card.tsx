@@ -1,5 +1,5 @@
 import React from 'react';
-import { buildMenuShareUrl, useShareCopy } from './Link';
+import { buildMenuShareUrl, useShareCopy, type CategoryId } from './Link';
 
 export interface FeedCardItem {
   text: string;
@@ -9,6 +9,7 @@ export interface FeedCardItem {
 }
 
 interface Props {
+  category: CategoryId;
   card: FeedCardItem;
   likesCount: number;
   isLiked: boolean;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export default function FeedCard({
+  category,
   card,
   likesCount,
   isLiked,
@@ -35,7 +37,7 @@ export default function FeedCard({
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerShare(buildMenuShareUrl(card.targetPath), card.targetPath.join(' + '));
+    triggerShare(buildMenuShareUrl(category, card.targetPath), card.targetPath.join(' + '));
   };
 
   return (

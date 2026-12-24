@@ -19,6 +19,69 @@
   text-align: center;
 }
 
+.cat-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.cat-filter-btn {
+  flex: 1;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: var(--t-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.cat-filter-btn:active {
+  transform: scale(0.95);
+}
+
+.cat-filter-btn.active {
+  background: var(--t-grad);
+  border-color: var(--t-border-hi);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px var(--t-glow);
+}
+
+.cat-filter-count {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.cat-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.cat-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  color: var(--t-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .breadcrumbs {
   width: 100%;
   padding: 10px 14px;

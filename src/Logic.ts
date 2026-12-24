@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Db';
+import { type CategoryId } from './Link';
 import {
   markChatRead,
   fetchChatMeta,
@@ -44,6 +45,7 @@ function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
 }
 
 export function useChatController(
+  category: CategoryId,
   path: string[],
   comboKey: string,
   currentAuthor: string,
@@ -69,9 +71,9 @@ export function useChatController(
   const isGlobal = path.length === 0;
 
   const syncRead = useCallback(async () => {
-    await markChatRead(comboKey, currentAuthor);
+    await markChatRead(category, comboKey, currentAuthor);
     onRead?.();
-  }, [comboKey, currentAuthor, onRead]);
+  }, [category, comboKey, currentAuthor, onRead]);
 
   useEffect(() => {
     if (isGlobal) {
@@ -84,7 +86,7 @@ export function useChatController(
 
     let active = true;
     setSubLoading(true);
-    fetchChatMeta(comboKey, currentAuthor, true).then((meta) => {
+    fetchChatMeta(category, comboKey, currentAuthor, true).then((meta) => {
       if (!active) return;
       setIsSubscribed(meta.isSubscribed);
       setLocalLikes(meta.likesCount);
@@ -94,7 +96,7 @@ export function useChatController(
     return () => {
       active = false;
     };
-  }, [comboKey, currentAuthor, isGlobal]);
+  }, [category, comboKey, currentAuthor, isGlobal]);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +104,7 @@ export function useChatController(
     supabase
       .from('branch_messages')
       .select('id, author, text, created_at, file_url, file_name, file_type, attachments')
+      .eq('category', category)
       .eq('combo_key', comboKey)
       .order('created_at', { ascending: true })
       .then(async ({ data }) => {
@@ -112,11 +115,14 @@ export function useChatController(
       });
 
     const channel = supabase
-      .channel(`chat_${comboKey}`)
+      .channel(`chat_${category}_${comboKey}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'branch_messages', filter: `combo_key=eq.${comboKey}` },
         async (payload) => {
+          const rowCategory = (payload.new as any)?.category || (payload.old as any)?.category;
+          if (rowCategory && rowCategory !== category) return;
+
           if (payload.eventType === 'INSERT') {
             const newMsg = payload.new as ChatMessage;
             setMessages((prev) => (prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]));
@@ -136,7 +142,7 @@ export function useChatController(
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [comboKey, syncRead]);
+  }, [category, comboKey, syncRead]);
 
   const removePendingFile = async (id: string) => {
     const target = pendingRef.current.find((f) => f.id === id);
@@ -202,7 +208,7 @@ export function useChatController(
     if (isSubscribed && !confirm('Вы уверены, что хотите отписаться?')) return;
     setSubLoading(true);
     const next = !isSubscribed;
-    const { error } = await toggleChatSub(comboKey, currentAuthor, next);
+    const { error } = await toggleChatSub(category, comboKey, currentAuthor, next);
     setSubLoading(false);
     if (error) alert('Ошибка: ' + error.message);
     else {
@@ -217,7 +223,7 @@ export function useChatController(
     const next = !localLiked;
     setLocalLiked(next);
     setLocalLikes((c) => Math.max(0, c + (next ? 1 : -1)));
-    await toggleChatLike(comboKey, currentAuthor, next);
+    await toggleChatLike(category, comboKey, currentAuthor, next);
     setLocalLiking(false);
   };
 
@@ -245,7 +251,7 @@ export function useChatController(
     setText('');
     setPendingFiles([]);
 
-    const { data, error } = await sendChatMessage(comboKey, currentAuthor, clean, readyAttachments);
+    const { data, error } = await sendChatMessage(category, comboKey, currentAuthor, clean, readyAttachments);
     setSending(false);
     if (error) {
       alert('Не удалось отправить: ' + error.message);

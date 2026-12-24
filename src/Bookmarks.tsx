@@ -3,9 +3,17 @@ import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { getCardsForPath, isPathPossible } from './Tree';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
-import { buildMenuShareUrl, useShareCopy } from './Link';
+import {
+  buildMenuShareUrl,
+  useShareCopy,
+  CATEGORIES_META,
+  CATEGORY_LIST,
+  isValidCategory,
+  type CategoryId,
+} from './Link';
 
 export interface BookmarkItem {
+  category: CategoryId;
   comboKey: string;
   words: string[];
   nextCount: number;
@@ -16,12 +24,13 @@ export interface BookmarkItem {
 interface Props {
   currentAuthor: string;
   fantasies: Fantasy[];
-  onOpenPath: (words: string[]) => void;
+  onOpenPath: (category: CategoryId, words: string[]) => void;
 }
 
 export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Props) {
   const [items, setItems] = useState<BookmarkItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
   const { isCopied, triggerShare } = useShareCopy();
   const [likingKey, setLikingKey] = useState<string | null>(null);
 
@@ -29,46 +38,58 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     setLoading(true);
     const { data } = await supabase
       .from('branch_bookmarks')
-      .select('combo_key, created_at')
+      .select('category, combo_key, created_at')
       .eq('author', currentAuthor)
       .order('created_at', { ascending: false });
 
-    const validEntries: { comboKey: string; words: string[]; nextCount: number }[] = [];
-    const invalidKeys: string[] = [];
+    const validEntries: { category: CategoryId; comboKey: string; words: string[]; nextCount: number }[] = [];
+    const invalidRows: { category: CategoryId; combo_key: string }[] = [];
 
     for (const row of data || []) {
       const k = String(row.combo_key);
+      const cat: CategoryId = isValidCategory(row.category) ? row.category : 'fantasies';
       if (!k || k === '__GLOBAL__') continue;
-      const rawWords = k.split('|||').filter(Boolean);
-      const words = resolveDisplayWords(rawWords, fantasies);
 
-      if (isPathPossible(fantasies, words)) {
+      const catFantasies = fantasies.filter((f) => f.category === cat);
+      const rawWords = k.split('|||').filter(Boolean);
+      const words = resolveDisplayWords(rawWords, catFantasies);
+
+      if (isPathPossible(catFantasies, words)) {
         validEntries.push({
+          category: cat,
           comboKey: k,
           words,
-          nextCount: getCardsForPath(fantasies, words).length,
+          nextCount: getCardsForPath(catFantasies, words).length,
         });
       } else {
-        invalidKeys.push(k);
+        invalidRows.push({ category: cat, combo_key: k });
       }
     }
 
-    if (invalidKeys.length > 0) {
-      await supabase
-        .from('branch_bookmarks')
-        .delete()
-        .eq('author', currentAuthor)
-        .in('combo_key', invalidKeys);
+    if (invalidRows.length > 0) {
+      await Promise.all(
+        invalidRows.map((inv) =>
+          supabase
+            .from('branch_bookmarks')
+            .delete()
+            .eq('author', currentAuthor)
+            .eq('category', inv.category)
+            .eq('combo_key', inv.combo_key)
+        )
+      );
     }
 
-    const likesMap = await fetchCardsLikes(
-      validEntries.map((v) => v.comboKey),
-      currentAuthor
-    );
+    const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
+    for (const catId of CATEGORY_LIST) {
+      const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
+      if (catKeys.length > 0) {
+        likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, currentAuthor));
+      }
+    }
 
     setItems(
       validEntries.map((v) => {
-        const likeInfo = likesMap.get(v.comboKey) || { count: 0, liked: false };
+        const likeInfo = likesByCat.get(v.category)?.get(v.comboKey) || { count: 0, liked: false };
         return {
           ...v,
           likesCount: likeInfo.count,
@@ -83,41 +104,55 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     loadBookmarks();
   }, [loadBookmarks]);
 
-  const handleRemove = async (e: React.MouseEvent, comboKey: string) => {
+  const handleRemove = async (e: React.MouseEvent, item: BookmarkItem) => {
     e.stopPropagation();
     if (!confirm('Удалить эту ветку из закладок?')) return;
     const { error } = await supabase
       .from('branch_bookmarks')
       .delete()
-      .eq('combo_key', comboKey)
+      .eq('category', item.category)
+      .eq('combo_key', item.comboKey)
       .eq('author', currentAuthor);
 
     if (error) alert('Ошибка: ' + error.message);
-    else setItems((prev) => prev.filter((item) => item.comboKey !== comboKey));
+    else {
+      setItems((prev) =>
+        prev.filter((x) => !(x.category === item.category && x.comboKey === item.comboKey))
+      );
+    }
   };
 
   const handleShare = (e: React.MouseEvent, item: BookmarkItem) => {
     e.stopPropagation();
-    triggerShare(buildMenuShareUrl(item.words), item.words.join(' + '), item.comboKey);
+    const uid = `${item.category}_${item.comboKey}`;
+    triggerShare(buildMenuShareUrl(item.category, item.words), item.words.join(' + '), uid);
   };
 
   const handleToggleLike = async (e: React.MouseEvent, item: BookmarkItem) => {
     e.stopPropagation();
-    if (likingKey === item.comboKey) return;
-    setLikingKey(item.comboKey);
+    const uid = `${item.category}_${item.comboKey}`;
+    if (likingKey === uid) return;
+    setLikingKey(uid);
 
     const nextLiked = !item.isLiked;
     setItems((prev) =>
       prev.map((r) =>
-        r.comboKey === item.comboKey
+        r.category === item.category && r.comboKey === item.comboKey
           ? { ...r, isLiked: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
           : r
       )
     );
 
     const { error } = nextLiked
-      ? await supabase.from('branch_likes').upsert([{ combo_key: item.comboKey, author: currentAuthor }])
-      : await supabase.from('branch_likes').delete().eq('combo_key', item.comboKey).eq('author', currentAuthor);
+      ? await supabase
+          .from('branch_likes')
+          .upsert([{ category: item.category, combo_key: item.comboKey, author: currentAuthor }])
+      : await supabase
+          .from('branch_likes')
+          .delete()
+          .eq('category', item.category)
+          .eq('combo_key', item.comboKey)
+          .eq('author', currentAuthor);
 
     if (error) {
       alert('Ошибка: ' + error.message);
@@ -126,23 +161,66 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     setLikingKey(null);
   };
 
+  const filteredItems =
+    filterCat === 'all' ? items : items.filter((it) => it.category === filterCat);
+
   return (
     <div className="feed-container">
       <div className="breadcrumbs">Мои закладки</div>
 
+      {!loading && items.length > 0 && (
+        <div className="cat-filter-bar">
+          <button
+            type="button"
+            className={`cat-filter-btn ${filterCat === 'all' ? 'active' : ''}`}
+            onClick={() => setFilterCat('all')}
+          >
+            Все ({items.length})
+          </button>
+          {CATEGORY_LIST.map((catId) => {
+            const cat = CATEGORIES_META[catId];
+            const count = items.filter((it) => it.category === catId).length;
+            return (
+              <button
+                key={catId}
+                type="button"
+                className={`cat-filter-btn ${cat.themeClass} ${filterCat === catId ? 'active' : ''}`}
+                onClick={() => setFilterCat(catId)}
+                title={cat.title}
+              >
+                <span>{cat.icon}</span>
+                {count > 0 && <span className="cat-filter-count">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {loading ? (
         <p className="empty-text">Загружаем закладки...</p>
-      ) : items.length === 0 ? (
-        <p className="empty-text">У тебя пока нет сохранённых закладок.</p>
+      ) : filteredItems.length === 0 ? (
+        <p className="empty-text">
+          {filterCat === 'all'
+            ? 'У тебя пока нет сохранённых закладок.'
+            : `В категории «${CATEGORIES_META[filterCat].shortTitle}» закладок нет.`}
+        </p>
       ) : (
-        items.map((item) => {
+        filteredItems.map((item) => {
           const isFinal = item.nextCount === 0;
+          const cat = CATEGORIES_META[item.category];
+          const uid = `${item.category}_${item.comboKey}`;
           return (
             <div
-              key={item.comboKey}
-              className={`fantasy-item chat-room-card ${isFinal ? 'final-bookmark' : ''}`}
-              onClick={() => onOpenPath(item.words)}
+              key={uid}
+              className={`fantasy-item chat-room-card ${cat.themeClass} ${isFinal ? 'final-bookmark' : ''}`}
+              onClick={() => onOpenPath(item.category, item.words)}
             >
+              <div className="cat-badge-row">
+                <span className="cat-badge-pill">
+                  {cat.icon} {cat.shortTitle}
+                </span>
+              </div>
+
               <div className="chat-room-top">
                 <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
                   {item.words.map((w, i) => (
@@ -161,7 +239,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
                 <button
                   type="button"
                   className="room-action-btn room-hide-btn"
-                  onClick={(e) => handleRemove(e, item.comboKey)}
+                  onClick={(e) => handleRemove(e, item)}
                   title="Удалить из закладок"
                 >
                   ✕
@@ -173,14 +251,14 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
                   onClick={(e) => handleShare(e, item)}
                   title="Поделиться веткой"
                 >
-                  {isCopied(item.comboKey) ? '✓' : '↗'}
+                  {isCopied(uid) ? '✓' : '↗'}
                 </button>
 
                 <button
                   type="button"
                   className={`room-action-btn room-like-btn ${item.isLiked ? 'liked' : ''}`}
                   onClick={(e) => handleToggleLike(e, item)}
-                  disabled={likingKey === item.comboKey}
+                  disabled={likingKey === uid}
                   title="Лайкнуть ветку"
                 >
                   {item.isLiked ? '❤️' : '🤍'} {item.likesCount}

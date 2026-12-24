@@ -2,13 +2,14 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { norm, getComboKey, getCardsForPath } from './Tree';
-import { buildMenuShareUrl, useShareCopy } from './Link';
+import { buildMenuShareUrl, useShareCopy, CATEGORIES_META, type CategoryId } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Hook';
 import Chat from './Chat';
 import FeedCard from './Card';
 
 interface Props {
+  category: CategoryId;
   fantasies: Fantasy[];
   currentAuthor: string;
   loading: boolean;
@@ -21,18 +22,20 @@ interface Props {
   onPathChange: (nextPath: string[]) => void;
   onGoHub: () => void;
   onRetry: () => void;
+  onCreateNew: () => void;
   onContinueBranch: () => void;
 }
 
 export default function Feed({
-  fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
-  onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onContinueBranch,
+  category, fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
+  onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const { isCopied, triggerShare } = useShareCopy();
   const [bookmarkedSet, setBookmarkedSet] = useState<Set<string>>(new Set());
   const [bookmarkingKey, setBookmarkingKey] = useState<string | null>(null);
 
+  const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path), [path]);
 
   const sharedChatWords = useMemo(() => {
@@ -63,11 +66,12 @@ export default function Feed({
     const { data } = await supabase
       .from('branch_bookmarks')
       .select('combo_key')
+      .eq('category', category)
       .eq('author', currentAuthor)
       .in('combo_key', keysToCheck);
 
     setBookmarkedSet(new Set((data || []).map((r: any) => String(r.combo_key))));
-  }, [comboKey, cardKeys, currentAuthor, path.length]);
+  }, [category, comboKey, cardKeys, currentAuthor, path.length]);
 
   useEffect(() => {
     loadBookmarks();
@@ -87,8 +91,15 @@ export default function Feed({
     });
 
     const { error: bmError } = nextBookmarked
-      ? await supabase.from('branch_bookmarks').upsert([{ combo_key: targetKey, author: currentAuthor }])
-      : await supabase.from('branch_bookmarks').delete().eq('combo_key', targetKey).eq('author', currentAuthor);
+      ? await supabase
+          .from('branch_bookmarks')
+          .upsert([{ category, combo_key: targetKey, author: currentAuthor }])
+      : await supabase
+          .from('branch_bookmarks')
+          .delete()
+          .eq('category', category)
+          .eq('combo_key', targetKey)
+          .eq('author', currentAuthor);
 
     if (bmError) {
       alert('Ошибка закладки: ' + bmError.message);
@@ -100,7 +111,7 @@ export default function Feed({
   const {
     msgCount, unreadCount, setUnreadCount, likesCount, isLiked, liking,
     toggleLike, cardLikesMap, likingCardKey, toggleCardLike,
-  } = useFeedStats(comboKey, cardKeys, currentAuthor, path.length > 0, sharedChatKey !== null);
+  } = useFeedStats(category, comboKey, cardKeys, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
     const q = norm(searchQuery);
@@ -115,6 +126,7 @@ export default function Feed({
   if (sharedChatKey !== null) {
     return (
       <Chat
+        category={category}
         path={sharedChatWords}
         currentAuthor={currentAuthor}
         onRead={() => { setUnreadCount(0); onUnreadChanged?.(); }}
@@ -144,7 +156,7 @@ export default function Feed({
           </div>
         </div>
       ) : path.length === 0 ? (
-        <div className="breadcrumbs">Меню категории</div>
+        <div className="breadcrumbs">{catMeta.icon} {catMeta.title}</div>
       ) : (
         <div className="breadcrumbs breadcrumbs-pills">
           <div className="crumb-pills-list">
@@ -153,7 +165,16 @@ export default function Feed({
         </div>
       )}
 
-      {path.length > 0 && (
+      {path.length === 0 ? (
+        <div className="nav-actions">
+          <button type="button" className="btn-ghost nav-btn" onClick={onGoHub}>
+            ← В главное меню
+          </button>
+          <button type="button" className="btn-pink nav-btn" style={{ padding: '10px 12px', fontSize: 13 }} onClick={onCreateNew}>
+            {catMeta.createLabel}
+          </button>
+        </div>
+      ) : (
         <div className="nav-actions">
           <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
           <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
@@ -180,7 +201,7 @@ export default function Feed({
             <button
               type="button"
               className="btn-ghost share-branch-btn"
-              onClick={() => triggerShare(buildMenuShareUrl(path), path.join(' + '))}
+              onClick={() => triggerShare(buildMenuShareUrl(category, path), path.join(' + '))}
               title="Поделиться"
             >
               {isCopied() ? '✓' : '↗'}
@@ -215,7 +236,7 @@ export default function Feed({
       )}
 
       {loading ? (
-        <p className="empty-text">Загружаем фантазии...</p>
+        <p className="empty-text">Загружаем...</p>
       ) : error ? (
         <div style={{ textAlign: 'center' }}>
           <p className="error-text">Ошибка: {error}</p>
@@ -223,7 +244,7 @@ export default function Feed({
         </div>
       ) : currentCards.length === 0 ? (
         path.length === 0 ? (
-          <p className="empty-text">Пока нет ни одной фантазии. Будь первым!</p>
+          <p className="empty-text">В этой категории пока пусто. Нажми «{catMeta.createLabel}»!</p>
         ) : (
           <div className="void-empty-state">Больше пока нет</div>
         )
@@ -236,6 +257,7 @@ export default function Feed({
             return (
               <FeedCard
                 key={norm(card.text)}
+                category={category}
                 card={card}
                 likesCount={likeInfo.count}
                 isLiked={likeInfo.liked}

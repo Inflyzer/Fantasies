@@ -1,5 +1,6 @@
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
+import { isValidCategory, type CategoryId } from './Link';
 import { norm } from './Tree';
 
 export function resolveDisplayWords(words: string[], fantasies: Fantasy[]): string[] {
@@ -15,13 +16,21 @@ export function resolveDisplayWords(words: string[], fantasies: Fantasy[]): stri
   return words.map((w) => dict.get(norm(w)) || w);
 }
 
-export async function countUnreadForAuthor(author: string, comboKey?: string): Promise<number> {
+export async function countUnreadForAuthor(
+  author: string,
+  category?: CategoryId,
+  comboKey?: string
+): Promise<number> {
   if (!author) return 0;
 
   let query = supabase
     .from('chat_subs')
-    .select('combo_key, last_read_seq')
+    .select('category, combo_key, last_read_seq')
     .eq('author', author);
+
+  if (category) {
+    query = query.eq('category', category);
+  }
 
   if (comboKey) {
     query = query.eq('combo_key', comboKey);
@@ -34,9 +43,11 @@ export async function countUnreadForAuthor(author: string, comboKey?: string): P
 
   const counts = await Promise.all(
     (subs as any[]).map(async (s) => {
+      const subCat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
       const { count } = await supabase
         .from('branch_messages')
         .select('id', { count: 'exact', head: true })
+        .eq('category', subCat)
         .eq('combo_key', String(s.combo_key))
         .neq('author', author)
         .gt('seq_id', Number(s.last_read_seq || 0));
@@ -48,6 +59,7 @@ export async function countUnreadForAuthor(author: string, comboKey?: string): P
 }
 
 export async function fetchFeedBranchStats(
+  category: CategoryId,
   comboKey: string,
   author?: string,
   needLikes = false
@@ -56,10 +68,15 @@ export async function fetchFeedBranchStats(
     supabase
       .from('branch_messages')
       .select('id', { count: 'exact', head: true })
+      .eq('category', category)
       .eq('combo_key', comboKey),
-    author ? countUnreadForAuthor(author, comboKey) : Promise.resolve(0),
+    author ? countUnreadForAuthor(author, category, comboKey) : Promise.resolve(0),
     needLikes
-      ? supabase.from('branch_likes').select('author').eq('combo_key', comboKey)
+      ? supabase
+          .from('branch_likes')
+          .select('author')
+          .eq('category', category)
+          .eq('combo_key', comboKey)
       : Promise.resolve({ data: null }),
   ]);
 
@@ -72,6 +89,7 @@ export async function fetchFeedBranchStats(
 }
 
 export async function fetchCardsLikes(
+  category: CategoryId,
   keys: string[],
   author?: string
 ): Promise<Map<string, { count: number; liked: boolean }>> {
@@ -81,6 +99,7 @@ export async function fetchCardsLikes(
   const { data } = await supabase
     .from('branch_likes')
     .select('combo_key, author')
+    .eq('category', category)
     .in('combo_key', keys);
 
   for (const row of data || []) {

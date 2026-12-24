@@ -1,7 +1,8 @@
 import React from 'react';
-import { buildChatShareUrl, useShareCopy } from './Link';
+import { buildChatShareUrl, useShareCopy, CATEGORIES_META, type CategoryId } from './Link';
 
 interface Props {
+  category: CategoryId;
   path: string[];
   isSubscribed: boolean;
   subLoading: boolean;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export default function ChatHeader({
+  category,
   path,
   isSubscribed,
   subLoading,
@@ -27,6 +29,7 @@ export default function ChatHeader({
   onToggleLike,
 }: Props) {
   const { isCopied, triggerShare } = useShareCopy();
+  const catMeta = CATEGORIES_META[category];
 
   if (path.length === 0) {
     return (
@@ -35,7 +38,7 @@ export default function ChatHeader({
           ← Назад
         </button>
         <div className="breadcrumbs" style={{ flex: 1 }}>
-          Общий чат
+          {catMeta.icon} Общий чат
         </div>
         <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">
           ⌂
@@ -74,7 +77,7 @@ export default function ChatHeader({
         <button
           type="button"
           className="btn-ghost chat-top-share"
-          onClick={() => triggerShare(buildChatShareUrl(path), `Чат: ${path.join(' + ')}`)}
+          onClick={() => triggerShare(buildChatShareUrl(category, path), `Чат: ${path.join(' + ')}`)}
           title="Поделиться чатом"
         >
           {isCopied() ? '✓' : '↗'}

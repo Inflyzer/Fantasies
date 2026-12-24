@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { parseRouteFromLocation, type RouteView } from './Link';
+import { parseRouteFromLocation, type RouteView, type CategoryId } from './Link';
 import { useRouteSync } from './Route';
 
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
 
+  const [category, setCategory] = useState<CategoryId>(initialRoute.category);
   const [path, setPath] = useState<string[]>(initialRoute.path);
   const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
   const [profileAuthor, setProfileAuthor] = useState<string | null>(initialRoute.profileAuthor);
@@ -29,6 +30,7 @@ export function useAppNavigation(displayName: string) {
   const applyPopRoute = useCallback((next: ReturnType<typeof parseRouteFromLocation>) => {
     setExitConfirmOpen(false);
     setView(next.view);
+    setCategory(next.category);
     setPath(next.path);
     setSharedChatKey(next.chatKey);
     setProfileAuthor(next.view === 'profile' ? next.profileAuthor : null);
@@ -41,6 +43,7 @@ export function useAppNavigation(displayName: string) {
   useRouteSync({
     initialRoute,
     view,
+    category,
     path,
     sharedChatKey,
     activeProfileAuthor,
@@ -76,8 +79,9 @@ export function useAppNavigation(displayName: string) {
     setExitConfirmOpen(false);
   };
 
-  const resetToView = (nextView: RouteView) => {
+  const resetToView = (nextView: RouteView, nextCategory?: CategoryId) => {
     setExitConfirmOpen(false);
+    if (nextCategory) setCategory(nextCategory);
 
     if (nextView === 'profile') {
       const isAlreadyMyPage =
@@ -102,6 +106,10 @@ export function useAppNavigation(displayName: string) {
     setAlbumFromGrid(false);
   };
 
+  const openCategory = (nextCat: CategoryId) => {
+    resetToView('feed', nextCat);
+  };
+
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
     setExitConfirmOpen(false);
 
@@ -120,19 +128,24 @@ export function useAppNavigation(displayName: string) {
 
   return {
     view,
+    category,
+    setCategory,
     path,
     setPath: (nextPath: string[]) =>
       nextPath.length === 0 ? resetToView('feed') : setPath(nextPath),
     sharedChatKey,
     setSharedChatKey,
-    openBookmarkBranch: (words: string[]) => {
+    openCategory,
+    openBookmarkBranch: (targetCat: CategoryId, words: string[]) => {
       setExitConfirmOpen(false);
+      setCategory(targetCat);
       setView('feed');
       setSharedChatKey(null);
       setPath(words);
     },
-    startBranchCreation: (prefix: string[]) => {
+    startBranchCreation: (targetCat: CategoryId, prefix: string[]) => {
       setExitConfirmOpen(false);
+      setCategory(targetCat);
       setBranchPrefix(prefix);
       setView('create');
     },

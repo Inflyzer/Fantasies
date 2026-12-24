@@ -2,10 +2,18 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
-import { shareLink, buildChatShareUrl } from './Link';
+import {
+  shareLink,
+  buildChatShareUrl,
+  CATEGORIES_META,
+  CATEGORY_LIST,
+  isValidCategory,
+  type CategoryId,
+} from './Link';
 import BranchChat from './Chat';
 
 export interface ChatRoomItem {
+  category: CategoryId;
   comboKey: string;
   path: string[];
   displayPath: string[];
@@ -35,32 +43,43 @@ function formatRoomTime(iso?: string) {
 export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promise<ChatRoomItem[]> {
   const { data: subs } = await supabase
     .from('chat_subs')
-    .select('combo_key, last_read_seq')
+    .select('category, combo_key, last_read_seq')
     .eq('author', author);
 
   if (!subs || subs.length === 0) return [];
 
-  const keys = subs.map((s) => s.combo_key);
+  const keys = Array.from(new Set(subs.map((s) => String(s.combo_key))));
 
-  const [{ data: msgs }, likesMap] = await Promise.all([
-    supabase
-      .from('branch_messages')
-      .select('seq_id, combo_key, author, text, file_type, created_at')
-      .in('combo_key', keys)
-      .order('seq_id', { ascending: false }),
-    fetchCardsLikes(keys, author),
-  ]);
+  const { data: msgs } = await supabase
+    .from('branch_messages')
+    .select('seq_id, category, combo_key, author, text, file_type, created_at')
+    .in('combo_key', keys)
+    .order('seq_id', { ascending: false });
 
-  const msgsByKey = new Map<string, any[]>();
+  const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
+  for (const catId of CATEGORY_LIST) {
+    const catKeys = subs
+      .filter((s: any) => (isValidCategory(s.category) ? s.category : 'fantasies') === catId)
+      .map((s: any) => String(s.combo_key));
+    if (catKeys.length > 0) {
+      likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, author));
+    }
+  }
+
+  const msgsByUid = new Map<string, any[]>();
   for (const m of msgs || []) {
-    const arr = msgsByKey.get(m.combo_key) || [];
+    const mCat: CategoryId = isValidCategory(m.category) ? m.category : 'fantasies';
+    const uid = `${mCat}::${m.combo_key}`;
+    const arr = msgsByUid.get(uid) || [];
     arr.push(m);
-    msgsByKey.set(m.combo_key, arr);
+    msgsByUid.set(uid, arr);
   }
 
   const items: ChatRoomItem[] = subs.map((s: any) => {
+    const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
     const isGlobal = s.combo_key === '__GLOBAL__';
-    const roomMsgs = msgsByKey.get(s.combo_key) || [];
+    const uid = `${cat}::${s.combo_key}`;
+    const roomMsgs = msgsByUid.get(uid) || [];
     const lastMsg = roomMsgs[0];
     const lastReadSeq = Number(s.last_read_seq || 0);
 
@@ -82,13 +101,15 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       }
     }
 
-    const likeInfo = likesMap.get(s.combo_key) || { count: 0, liked: false };
+    const likeInfo = likesByCat.get(cat)?.get(s.combo_key) || { count: 0, liked: false };
     const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
+    const catFantasies = fantasies.filter((f) => f.category === cat);
 
     return {
+      category: cat,
       comboKey: s.combo_key,
       path: pathArr,
-      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, fantasies),
+      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, catFantasies),
       isGlobal,
       lastText,
       lastTime: formatRoomTime(lastMsg?.created_at),
@@ -117,7 +138,8 @@ interface Props {
 export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
   const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [openPath, setOpenPath] = useState<string[] | null>(null);
+  const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
+  const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
 
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
@@ -139,23 +161,40 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
     const nextLiked = !room.likedByMe;
     setRooms((prev) =>
       prev.map((r) =>
-        r.comboKey === room.comboKey
+        r.category === room.category && r.comboKey === room.comboKey
           ? { ...r, likedByMe: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
           : r
       )
     );
     if (nextLiked) {
-      await supabase.from('branch_likes').upsert([{ author: currentAuthor, combo_key: room.comboKey }]);
+      await supabase
+        .from('branch_likes')
+        .upsert([{ category: room.category, author: currentAuthor, combo_key: room.comboKey }]);
     } else {
-      await supabase.from('branch_likes').delete().eq('author', currentAuthor).eq('combo_key', room.comboKey);
+      await supabase
+        .from('branch_likes')
+        .delete()
+        .eq('category', room.category)
+        .eq('author', currentAuthor)
+        .eq('combo_key', room.comboKey);
     }
   };
 
   const unsubscribe = async (room: ChatRoomItem) => {
-    setRooms((prev) => prev.filter((r) => r.comboKey !== room.comboKey));
-    await supabase.from('chat_subs').delete().eq('author', currentAuthor).eq('combo_key', room.comboKey);
+    setRooms((prev) =>
+      prev.filter((r) => !(r.category === room.category && r.comboKey === room.comboKey))
+    );
+    await supabase
+      .from('chat_subs')
+      .delete()
+      .eq('category', room.category)
+      .eq('author', currentAuthor)
+      .eq('combo_key', room.comboKey);
     onUnreadChanged();
   };
+
+  const filteredRooms =
+    filterCat === 'all' ? rooms : rooms.filter((r) => r.category === filterCat);
 
   return (
     <div className="feed-container">
@@ -163,73 +202,129 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
         <button type="button" className="btn-ghost nav-btn" onClick={onGoHome}>← В главное меню</button>
       </div>
       <div className="breadcrumbs">Мои чаты</div>
-      {loading ? (
-        <p className="empty-text">Загрузка чатов...</p>
-      ) : rooms.length === 0 ? (
-        <p className="empty-text">Вы пока не подписаны ни на один чат.</p>
-      ) : (
-        <div className="cards-list">
-          {rooms.map((r) => (
-            <div key={r.comboKey} className="fantasy-item chat-room-card">
-              <div className="chat-room-top" onClick={() => setOpenPath(r.displayPath)}>
-                <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-                  {r.isGlobal ? (
-                    <span className="crumb-subpill">🌐 Общий чат</span>
-                  ) : (
-                    r.displayPath.map((w, idx) => (
-                      <span key={idx} className="crumb-subpill">{w}</span>
-                    ))
-                  )}
-                </div>
-                {r.unreadCount > 0 && <span className="unread-pill">+{r.unreadCount}</span>}
-              </div>
 
-              <div className="chat-room-preview" onClick={() => setOpenPath(r.displayPath)}>
-                <span className="chat-room-preview-text">{r.lastText}</span>
-                {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
-              </div>
-
-              <div className="chat-room-footer">
-                <button type="button" className="room-stat-pill" onClick={() => setOpenPath(r.displayPath)}>
-                  💬 Открыть
-                </button>
-                <button
-                  type="button"
-                  className={`room-action-btn room-like-btn ${r.likedByMe ? 'liked' : ''}`}
-                  onClick={() => toggleLike(r)}
-                >
-                  {r.likedByMe ? '❤️' : '🤍'} {r.likesCount > 0 ? r.likesCount : ''}
-                </button>
-                {!r.isGlobal && (
-                  <button
-                    type="button"
-                    className="room-action-btn room-share-btn"
-                    onClick={() => shareLink(buildChatShareUrl(r.path), r.displayPath.join(' + '))}
-                  >
-                    ↗
-                  </button>
-                )}
-                <button type="button" className="room-action-btn room-hide-btn" onClick={() => unsubscribe(r)}>
-                  ✕
-                </button>
-              </div>
-            </div>
-          ))}
+      {!loading && rooms.length > 0 && (
+        <div className="cat-filter-bar">
+          <button
+            type="button"
+            className={`cat-filter-btn ${filterCat === 'all' ? 'active' : ''}`}
+            onClick={() => setFilterCat('all')}
+          >
+            Все ({rooms.length})
+          </button>
+          {CATEGORY_LIST.map((catId) => {
+            const cat = CATEGORIES_META[catId];
+            const count = rooms.filter((r) => r.category === catId).length;
+            return (
+              <button
+                key={catId}
+                type="button"
+                className={`cat-filter-btn ${cat.themeClass} ${filterCat === catId ? 'active' : ''}`}
+                onClick={() => setFilterCat(catId)}
+                title={cat.title}
+              >
+                <span>{cat.icon}</span>
+                {count > 0 && <span className="cat-filter-count">{count}</span>}
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {openPath !== null && (
+      {loading ? (
+        <p className="empty-text">Загрузка чатов...</p>
+      ) : filteredRooms.length === 0 ? (
+        <p className="empty-text">
+          {filterCat === 'all'
+            ? 'Вы пока не подписаны ни на один чат.'
+            : `В категории «${CATEGORIES_META[filterCat].shortTitle}» чатов нет.`}
+        </p>
+      ) : (
+        <div className="cards-list">
+          {filteredRooms.map((r) => {
+            const cat = CATEGORIES_META[r.category];
+            const uid = `${r.category}::${r.comboKey}`;
+            return (
+              <div key={uid} className={`fantasy-item chat-room-card ${cat.themeClass}`}>
+                <div className="cat-badge-row">
+                  <span className="cat-badge-pill">
+                    {cat.icon} {cat.shortTitle}
+                  </span>
+                </div>
+
+                <div
+                  className="chat-room-top"
+                  onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                >
+                  <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
+                    {r.isGlobal ? (
+                      <span className="crumb-subpill">🌐 Общий чат</span>
+                    ) : (
+                      r.displayPath.map((w, idx) => (
+                        <span key={idx} className="crumb-subpill">{w}</span>
+                      ))
+                    )}
+                  </div>
+                  {r.unreadCount > 0 && <span className="unread-pill">+{r.unreadCount}</span>}
+                </div>
+
+                <div
+                  className="chat-room-preview"
+                  onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                >
+                  <span className="chat-room-preview-text">{r.lastText}</span>
+                  {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
+                </div>
+
+                <div className="chat-room-footer">
+                  <button
+                    type="button"
+                    className="room-stat-pill"
+                    onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                  >
+                    💬 Открыть
+                  </button>
+                  <button
+                    type="button"
+                    className={`room-action-btn room-like-btn ${r.likedByMe ? 'liked' : ''}`}
+                    onClick={() => toggleLike(r)}
+                  >
+                    {r.likedByMe ? '❤️' : '🤍'} {r.likesCount > 0 ? r.likesCount : ''}
+                  </button>
+                  {!r.isGlobal && (
+                    <button
+                      type="button"
+                      className="room-action-btn room-share-btn"
+                      onClick={() =>
+                        shareLink(buildChatShareUrl(r.category, r.path), r.displayPath.join(' + '))
+                      }
+                    >
+                      ↗
+                    </button>
+                  )}
+                  <button type="button" className="room-action-btn room-hide-btn" onClick={() => unsubscribe(r)}>
+                    ✕
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {openChat !== null && (
         <BranchChat
-          path={openPath}
+          category={openChat.category}
+          path={openChat.path}
           currentAuthor={currentAuthor}
           onRead={onUnreadChanged}
           onClose={() => {
-            setOpenPath(null);
+            setOpenChat(null);
             load();
             onUnreadChanged();
           }}
           onGoHome={() => {
-            setOpenPath(null);
+            setOpenChat(null);
             onUnreadChanged();
             onGoHome();
           }}

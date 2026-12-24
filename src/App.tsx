@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppSession } from './Session';
+import { CATEGORIES_META } from './Link';
 import AppHeader from './Header';
 import Auth from './Auth';
 import Hub from './Hub';
@@ -46,13 +47,17 @@ export default function App() {
           myAvatarUrl={s.myAvatarUrl}
           totalUnread={s.totalUnread}
           onGoTo={(next) => s.goTo(next)}
+          onOpenCategory={(cat) => s.openCategory(cat)}
         />
         <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
       </div>
     );
   }
 
-  const scopeThemeClass = s.view !== 'feed' ? `ptheme-${profileTheme}` : 'ptheme-fantasies';
+  const isCategoryScope = s.view === 'feed' || s.view === 'create';
+  const scopeThemeClass = isCategoryScope
+    ? CATEGORIES_META[s.category].themeClass
+    : `ptheme-${profileTheme}`;
 
   return (
     <div className={`page page-app ${scopeThemeClass}`}>
@@ -101,6 +106,7 @@ export default function App() {
       ) : s.view !== 'feed' ? (
         <Manage
           mode={s.view}
+          category={s.category}
           currentAuthor={s.displayName}
           myFantasies={s.myFantasies}
           prefixPath={s.branchPrefix}
@@ -109,7 +115,8 @@ export default function App() {
         />
       ) : (
         <Feed
-          fantasies={s.fantasies}
+          category={s.category}
+          fantasies={s.categoryFantasies}
           currentAuthor={s.displayName}
           loading={s.loadingFantasies}
           error={s.loadError}
@@ -127,7 +134,8 @@ export default function App() {
           }}
           onGoHub={() => s.goTo('hub')}
           onRetry={() => s.loadFantasies()}
-          onContinueBranch={s.handleContinueBranch}
+          onCreateNew={() => s.handleCreateNew([])}
+          onContinueBranch={() => s.handleCreateNew([...s.displayPath])}
         />
       )}
 

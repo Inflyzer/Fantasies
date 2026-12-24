@@ -1,11 +1,13 @@
 import React from 'react';
 import { getComboKey } from './Tree';
+import { CATEGORIES_META, type CategoryId } from './Link';
 import { useChatController } from './Logic';
 import ChatHeader from './ChatHeader';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
 
 interface Props {
+  category: CategoryId;
   path: string[];
   currentAuthor: string;
   onRead?: () => void;
@@ -14,6 +16,7 @@ interface Props {
 }
 
 export default function Chat({
+  category,
   path,
   currentAuthor,
   onRead,
@@ -21,12 +24,14 @@ export default function Chat({
   onGoHome,
 }: Props) {
   const comboKey = getComboKey(path);
-  const c = useChatController(path, comboKey, currentAuthor, onRead);
+  const c = useChatController(category, path, comboKey, currentAuthor, onRead);
+  const themeClass = CATEGORIES_META[category].themeClass;
 
   return (
-    <div className="chat-overlay">
+    <div className={`chat-overlay ${themeClass}`}>
       <div className="chat-inner">
         <ChatHeader
+          category={category}
           path={path}
           isSubscribed={c.isSubscribed}
           subLoading={c.subLoading}

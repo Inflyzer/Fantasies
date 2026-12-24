@@ -3,10 +3,64 @@ import { getComboKey } from './Tree';
 
 const SEP = '|||';
 
+export type CategoryId = 'startups' | 'travel' | 'stories' | 'fantasies';
+
+export const CATEGORIES_META: Record<
+  CategoryId,
+  {
+    id: CategoryId;
+    icon: string;
+    title: string;
+    shortTitle: string;
+    createLabel: string;
+    themeClass: string;
+  }
+> = {
+  startups: {
+    id: 'startups',
+    icon: '🏙️',
+    title: 'Идеи для стартапов',
+    shortTitle: 'Стартапы',
+    createLabel: '+ Создать идею',
+    themeClass: 'ptheme-startups',
+  },
+  travel: {
+    id: 'travel',
+    icon: '🌅',
+    title: 'Путешествия и мероприятия',
+    shortTitle: 'Путешествия',
+    createLabel: '+ Создать маршрут',
+    themeClass: 'ptheme-travel',
+  },
+  stories: {
+    id: 'stories',
+    icon: '📜',
+    title: 'Сюжеты для книг, фильмов и игр',
+    shortTitle: 'Сюжеты',
+    createLabel: '+ Создать сюжет',
+    themeClass: 'ptheme-stories',
+  },
+  fantasies: {
+    id: 'fantasies',
+    icon: '🔥',
+    title: 'Сексуальные фантазии',
+    shortTitle: 'Фантазии',
+    createLabel: '+ Создать фантазию',
+    themeClass: 'ptheme-fantasies',
+  },
+};
+
+export const CATEGORY_LIST: CategoryId[] = ['startups', 'travel', 'stories', 'fantasies'];
+
+export function isValidCategory(val: string | null | undefined): val is CategoryId {
+  return val === 'startups' || val === 'travel' || val === 'stories' || val === 'fantasies';
+}
+
 export type RouteView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
 
 export interface AppRouteState {
   view: RouteView;
+  category: CategoryId;
   path: string[];
   chatKey: string | null;
   profileAuthor: string | null;
@@ -15,21 +69,22 @@ export interface AppRouteState {
   albumFromGrid?: boolean;
 }
 
-export function buildMenuShareUrl(path: string[]): string {
-  return buildFullUrl({ view: 'feed', path, chatKey: null, profileAuthor: null });
+export function buildMenuShareUrl(category: CategoryId, path: string[]): string {
+  return buildFullUrl({ view: 'feed', category, path, chatKey: null, profileAuthor: null });
 }
 
-export function buildChatShareUrl(path: string[]): string {
-  return buildFullUrl({ view: 'feed', path, chatKey: getComboKey(path), profileAuthor: null });
+export function buildChatShareUrl(category: CategoryId, path: string[]): string {
+  return buildFullUrl({ view: 'feed', category, path, chatKey: getComboKey(path), profileAuthor: null });
 }
 
 export function buildProfileShareUrl(author: string): string {
-  return buildFullUrl({ view: 'profile', path: [], chatKey: null, profileAuthor: author });
+  return buildFullUrl({ view: 'profile', category: 'fantasies', path: [], chatKey: null, profileAuthor: author });
 }
 
 export function buildAlbumShareUrl(author: string, mode: 'grid' | 'carousel', idx = 0): string {
   return buildFullUrl({
     view: 'profile',
+    category: 'fantasies',
     path: [],
     chatKey: null,
     profileAuthor: author,
@@ -45,10 +100,12 @@ function buildFullUrl(state: AppRouteState): string {
 export function parseRouteFromLocation(): AppRouteState {
   const rawHash = window.location.hash.replace(/^#/, '');
   if (!rawHash) {
-    return { view: 'hub', path: [], chatKey: null, profileAuthor: null };
+    return { view: 'hub', category: 'fantasies', path: [], chatKey: null, profileAuthor: null };
   }
 
   const params = new URLSearchParams(rawHash);
+  const rawCat = params.get('cat');
+  const category: CategoryId = isValidCategory(rawCat) ? rawCat : 'fantasies';
 
   const userParam = params.get('u');
   if (userParam && userParam.trim()) {
@@ -60,6 +117,7 @@ export function parseRouteFromLocation(): AppRouteState {
 
     return {
       view: 'profile',
+      category,
       path: [],
       chatKey: null,
       profileAuthor: userParam.trim(),
@@ -75,6 +133,7 @@ export function parseRouteFromLocation(): AppRouteState {
   if (viewParam && ['feed', 'create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
     return {
       view: viewParam,
+      category,
       path: [],
       chatKey: viewParam === 'chats' && chatParam !== null ? chatParam : null,
       profileAuthor: null,
@@ -83,19 +142,19 @@ export function parseRouteFromLocation(): AppRouteState {
 
   if (chatParam !== null) {
     if (chatParam === '__GLOBAL__' || chatParam === '') {
-      return { view: 'feed', path: [], chatKey: '__GLOBAL__', profileAuthor: null };
+      return { view: 'feed', category, path: [], chatKey: '__GLOBAL__', profileAuthor: null };
     }
     const chatPath = chatParam.split(SEP).filter(Boolean);
-    return { view: 'feed', path: chatPath, chatKey: chatParam, profileAuthor: null };
+    return { view: 'feed', category, path: chatPath, chatKey: chatParam, profileAuthor: null };
   }
 
   const menuParam = params.get('p');
   if (menuParam !== null && menuParam !== '__GLOBAL__') {
     const menuPath = menuParam.split(SEP).filter(Boolean);
-    return { view: 'feed', path: menuPath, chatKey: null, profileAuthor: null };
+    return { view: 'feed', category, path: menuPath, chatKey: null, profileAuthor: null };
   }
 
-  return { view: 'hub', path: [], chatKey: null, profileAuthor: null };
+  return { view: 'hub', category, path: [], chatKey: null, profileAuthor: null };
 }
 
 export function buildRouteHash(state: AppRouteState): string {
@@ -116,20 +175,23 @@ export function buildRouteHash(state: AppRouteState): string {
   }
   if (state.view === 'chats') {
     if (state.chatKey !== null) {
-      return `#v=chats&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+      return `#v=chats&cat=${state.category}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
     }
     return '#v=chats';
+  }
+  if (state.view === 'create') {
+    return `#v=create&cat=${state.category}`;
   }
   if (state.view !== 'feed') {
     return `#v=${encodeURIComponent(state.view)}`;
   }
   if (state.chatKey !== null) {
-    return `#c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+    return `#cat=${state.category}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
   }
   if (state.path.length > 0) {
-    return `#p=${encodeURIComponent(getComboKey(state.path))}`;
+    return `#cat=${state.category}&p=${encodeURIComponent(getComboKey(state.path))}`;
   }
-  return '#v=feed';
+  return `#v=feed&cat=${state.category}`;
 }
 
 export async function shareLink(url: string, title: string, onCopied?: () => void) {
