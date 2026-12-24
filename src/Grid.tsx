@@ -147,7 +147,6 @@ export default function Grid({
 
   const displayedPhotos = editMode ? draftPhotos : localOrderedPhotos || photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
-  const scaleFactor = hoverZone ? 0.92 : 1.24;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -186,7 +185,7 @@ export default function Grid({
             height: floating.height,
             left: floating.left,
             top: floating.top,
-            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(${scaleFactor})`,
+            transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.24)`,
           }}
         >
           <img src={floating.photo.url} alt="" draggable={false} />
