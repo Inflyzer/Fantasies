@@ -36,6 +36,51 @@ export async function downloadPhotoFile(url: string) {
   }
 }
 
+export async function copyPhotoToClipboard(url: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      return false;
+    }
+    const res = await fetch(url);
+    const blob = await res.blob();
+
+    let pngBlob = blob;
+    if (blob.type !== 'image/png') {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(blob);
+      pngBlob = await new Promise<Blob>((resolve, reject) => {
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('no canvas'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob((out) => {
+            URL.revokeObjectURL(objUrl);
+            if (out) resolve(out);
+            else reject(new Error('toBlob failed'));
+          }, 'image/png');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error('img load failed'));
+        };
+        img.src = objUrl;
+      });
+    }
+
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function downloadPhotosZip(
   urls: string[],
   archiveName: string,

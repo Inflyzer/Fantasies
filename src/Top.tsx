@@ -5,13 +5,15 @@ import {
   IconAvatar,
   IconCheck,
   IconClose,
+  IconCopy,
   IconDownload,
   IconEdit,
+  IconFirst,
   IconGrid,
   IconList,
   IconPlus,
   IconShare,
-  IconSort,
+  IconTop,
   IconTrash,
 } from './Icons';
 
@@ -31,6 +33,10 @@ interface Props {
   zipPct?: number | null;
   deletingAll?: boolean;
   albumCopied?: boolean;
+  isActiveAvatar?: boolean;
+  downloadingSingle?: boolean;
+  copyingImage?: boolean;
+  imageCopied?: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onToggleSortView: () => void;
@@ -39,6 +45,14 @@ interface Props {
   onDownloadZip?: () => void;
   onShareAlbum?: () => void;
   onDeleteAll?: () => void;
+  onMakeFirst?: () => void;
+  onSetAvatar?: () => void;
+  onDeleteCurrent?: () => void;
+  onGoFirst?: () => void;
+  onShowGrid?: () => void;
+  onDownloadSingle?: () => void;
+  onSharePhoto?: () => void;
+  onCopyPhoto?: () => void;
 }
 
 export default function Top({
@@ -57,6 +71,10 @@ export default function Top({
   zipPct = null,
   deletingAll = false,
   albumCopied = false,
+  isActiveAvatar = false,
+  downloadingSingle = false,
+  copyingImage = false,
+  imageCopied = false,
   onStartEdit,
   onCancelEdit,
   onToggleSortView,
@@ -65,6 +83,14 @@ export default function Top({
   onDownloadZip,
   onShareAlbum,
   onDeleteAll,
+  onMakeFirst,
+  onSetAvatar,
+  onDeleteCurrent,
+  onGoFirst,
+  onShowGrid,
+  onDownloadSingle,
+  onSharePhoto,
+  onCopyPhoto,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -73,10 +99,10 @@ export default function Top({
   const isListView = sortMode === 'list';
 
   useEffect(() => {
-    if (reordering || isDraggingTile || viewMode !== 'grid') {
+    if (reordering || isDraggingTile) {
       setMenuOpen(false);
     }
-  }, [reordering, isDraggingTile, viewMode]);
+  }, [reordering, isDraggingTile]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -94,10 +120,7 @@ export default function Top({
   }, [menuOpen]);
 
   const showRightAction =
-    !loading &&
-    (reordering ||
-      viewMode === 'grid' ||
-      (isOwner && viewMode === 'carousel' && photosCount > 1));
+    !loading && (reordering || viewMode === 'grid' || viewMode === 'carousel');
 
   return (
     <div className={`album-top-bar ${reordering ? 'is-edit-solid' : ''}`}>
@@ -182,15 +205,137 @@ export default function Top({
             <IconClose />
           </button>
         ) : viewMode === 'carousel' ? (
-          <button
-            type="button"
-            className="btn-ghost album-top-trash"
-            disabled={savingOrder}
-            onClick={onStartEdit}
-            aria-label="Изменить порядок"
-          >
-            <IconSort />
-          </button>
+          <div ref={menuWrapRef} className="album-menu-anchor">
+            <button
+              type="button"
+              className="btn-ghost album-top-trash"
+              disabled={savingOrder}
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Меню фото"
+            >
+              <IconEdit />
+            </button>
+
+            {menuOpen && (
+              <div className="album-dropdown-menu">
+                {isOwner && photosCount > 1 && (
+                  <button
+                    type="button"
+                    className="album-dropdown-item"
+                    disabled={savingOrder || currentIndex === 0}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onMakeFirst?.();
+                    }}
+                  >
+                    <IconTop />
+                    <span>Сделать первой</span>
+                  </button>
+                )}
+
+                {isOwner && (
+                  <button
+                    type="button"
+                    className="album-dropdown-item"
+                    disabled={savingOrder}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSetAvatar?.();
+                    }}
+                  >
+                    <IconAvatar />
+                    <span>{isActiveAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой'}</span>
+                  </button>
+                )}
+
+                {photosCount > 1 && (
+                  <button
+                    type="button"
+                    className="album-dropdown-item"
+                    disabled={currentIndex === 0}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onGoFirst?.();
+                    }}
+                  >
+                    <IconFirst />
+                    <span>К первой</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="album-dropdown-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onShowGrid?.();
+                  }}
+                >
+                  <IconGrid />
+                  <span>Плитка</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="album-dropdown-item"
+                  disabled={downloadingSingle}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDownloadSingle?.();
+                  }}
+                >
+                  <IconDownload />
+                  <span>{downloadingSingle ? 'Скачиваем...' : 'Скачать'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="album-dropdown-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onSharePhoto?.();
+                  }}
+                >
+                  {albumCopied ? <IconCheck /> : <IconShare />}
+                  <span>{albumCopied ? 'Ссылка скопирована' : 'Поделиться'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="album-dropdown-item"
+                  disabled={copyingImage}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onCopyPhoto?.();
+                  }}
+                >
+                  {imageCopied ? <IconCheck /> : <IconCopy />}
+                  <span>
+                    {copyingImage
+                      ? 'Копируем...'
+                      : imageCopied
+                      ? 'Скопировано в буфер'
+                      : 'Копировать'}
+                  </span>
+                </button>
+
+                {isOwner && (
+                  <button
+                    type="button"
+                    className="album-dropdown-item is-danger"
+                    disabled={savingOrder}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDeleteCurrent?.();
+                    }}
+                  >
+                    <IconTrash />
+                    <span>Удалить</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <div ref={menuWrapRef} className="album-menu-anchor">
             <button

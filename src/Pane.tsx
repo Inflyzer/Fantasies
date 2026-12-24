@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { type SortMode } from './Sort';
+import { buildAlbumShareUrl, useShareCopy } from './Link';
+import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import Top from './Top';
 import Deck from './Deck';
-import Slide from './Slide';
-import { IconPlus } from './Icons';
 
 interface Props {
   isOwner: boolean;
@@ -36,44 +36,38 @@ interface Props {
 }
 
 export default function Pane(props: Props) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isCopied, triggerShare } = useShareCopy();
+  const [downloadingSingle, setDownloadingSingle] = useState(false);
+  const [copyingImage, setCopyingImage] = useState(false);
+  const [imageCopied, setImageCopied] = useState(false);
 
   if (!props.activePhoto) return null;
 
-  const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = Array.from(e.target.files || []);
-    e.target.value = '';
-    props.onUploadFiles(raw);
+  const activePhoto = props.activePhoto;
+
+  const handleDownloadSingle = async () => {
+    if (downloadingSingle) return;
+    setDownloadingSingle(true);
+    await downloadPhotoFile(activePhoto.url);
+    setDownloadingSingle(false);
   };
 
-  const addBtn = props.isOwner && (
-    <button
-      type="button"
-      className="btn-pink album-bar-btn"
-      disabled={props.uploadingPct !== null || props.deletingAll || props.savingOrder}
-      onClick={() => fileInputRef.current?.click()}
-      aria-label="Добавить"
-    >
-      {props.uploadingPct !== null ? (
-        <span className="album-pct-label">{props.uploadingPct}%</span>
-      ) : (
-        <IconPlus />
-      )}
-    </button>
-  );
+  const handleCopyPhoto = async () => {
+    if (copyingImage) return;
+    setCopyingImage(true);
+    const ok = await copyPhotoToClipboard(activePhoto.url);
+    setCopyingImage(false);
+    if (ok) {
+      setImageCopied(true);
+      window.setTimeout(() => setImageCopied(false), 2000);
+    } else {
+      alert('Браузер не разрешил скопировать картинку в буфер обмена');
+    }
+  };
 
   return (
     <div className="album-carousel-layer">
       <div className="album-inner">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          style={{ display: 'none' }}
-          onChange={handleFilesPick}
-        />
-
         <Top
           isOwner={props.isOwner}
           loading={false}
@@ -83,11 +77,34 @@ export default function Pane(props: Props) {
           currentIndex={props.currentIndex}
           sortMode={props.sortMode}
           reordering={props.reordering}
-          savingOrder={props.savingOrder || props.deletingAll}
+          savingOrder={
+            props.savingOrder ||
+            props.deletingAll ||
+            props.settingAvatar ||
+            props.deletingId === activePhoto.id
+          }
+          isActiveAvatar={props.isActiveAvatar}
+          albumCopied={isCopied()}
+          downloadingSingle={downloadingSingle}
+          copyingImage={copyingImage}
+          imageCopied={imageCopied}
           onStartEdit={props.onStartEdit}
           onCancelEdit={props.onCancelEdit}
           onToggleSortView={props.onToggleSortView}
           onBack={() => window.history.back()}
+          onMakeFirst={props.onMakeFirst}
+          onSetAvatar={() => props.onSetAvatar(activePhoto)}
+          onGoFirst={props.onGoFirst}
+          onShowGrid={props.onShowGrid}
+          onDownloadSingle={handleDownloadSingle}
+          onSharePhoto={() =>
+            triggerShare(
+              buildAlbumShareUrl(props.profileAuthor, 'carousel', props.currentIndex),
+              `Фото пользователя ${props.profileAuthor}`
+            )
+          }
+          onCopyPhoto={handleCopyPhoto}
+          onDeleteCurrent={() => props.onDelete(activePhoto)}
         />
 
         <Deck
@@ -97,28 +114,6 @@ export default function Pane(props: Props) {
           onPrev={props.onPrev}
           onNext={props.onNext}
         />
-
-        <div className="album-bottom-bar">
-          <Slide
-            isOwner={props.isOwner}
-            profileAuthor={props.profileAuthor}
-            currentIndex={props.currentIndex}
-            photosCount={props.displayedCount}
-            activePhoto={props.activePhoto}
-            isActiveAvatar={props.isActiveAvatar}
-            deletingId={props.deletingId}
-            savingOrder={props.savingOrder}
-            settingAvatar={props.settingAvatar}
-            addBtn={addBtn}
-            onPrev={props.onPrev}
-            onNext={props.onNext}
-            onGoFirst={props.onGoFirst}
-            onMakeFirst={props.onMakeFirst}
-            onShowGrid={props.onShowGrid}
-            onSetAvatar={props.onSetAvatar}
-            onDelete={props.onDelete}
-          />
-        </div>
       </div>
     </div>
   );
