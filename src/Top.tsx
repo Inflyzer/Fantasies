@@ -90,16 +90,40 @@ export default function Top({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent | TouchEvent) => {
+
+    let swallowClicks = false;
+
+    const handleOutside = (e: Event) => {
       if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
+        swallowClicks = true;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
         setMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('touchstart', handleOutside);
+
+    const handleGhostEvent = (e: Event) => {
+      if (!swallowClicks) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+    };
+
+    document.addEventListener('pointerdown', handleOutside, true);
+    document.addEventListener('touchstart', handleOutside, { capture: true, passive: false });
+    document.addEventListener('mousedown', handleOutside, true);
+    document.addEventListener('touchend', handleGhostEvent, { capture: true, passive: false });
+    document.addEventListener('mouseup', handleGhostEvent, true);
+    document.addEventListener('click', handleGhostEvent, true);
+
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('pointerdown', handleOutside, true);
+      document.removeEventListener('touchstart', handleOutside, true);
+      document.removeEventListener('mousedown', handleOutside, true);
+      document.removeEventListener('touchend', handleGhostEvent, true);
+      document.removeEventListener('mouseup', handleGhostEvent, true);
+      document.removeEventListener('click', handleGhostEvent, true);
     };
   }, [menuOpen]);
 
