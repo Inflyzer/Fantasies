@@ -5,54 +5,58 @@ const SEP = '|||';
 
 export type CategoryId = 'startups' | 'travel' | 'stories' | 'fantasies';
 
-export const CATEGORIES_META: Record<
-  CategoryId,
-  {
-    id: CategoryId;
-    icon: string;
-    title: string;
-    shortTitle: string;
-    createLabel: string;
-    themeClass: string;
-  }
-> = {
+export interface CategoryMeta {
+  id: CategoryId;
+  icon: string;
+  title: string;
+  subtitle: string;
+  createLabel: string;
+  newTitle: string;
+}
+
+export const CATEGORY_META: Record<CategoryId, CategoryMeta> = {
   startups: {
     id: 'startups',
     icon: '🏙️',
     title: 'Идеи для стартапов',
-    shortTitle: 'Стартапы',
+    subtitle: 'Бизнес, технологии и новые проекты',
     createLabel: '+ Создать идею',
-    themeClass: 'ptheme-startups',
+    newTitle: 'Новая идея',
   },
   travel: {
     id: 'travel',
     icon: '🌅',
     title: 'Путешествия и мероприятия',
-    shortTitle: 'Путешествия',
+    subtitle: 'Маршруты, места, отдых и события',
     createLabel: '+ Создать маршрут',
-    themeClass: 'ptheme-travel',
+    newTitle: 'Новый маршрут',
   },
   stories: {
     id: 'stories',
     icon: '📜',
     title: 'Сюжеты для книг, фильмов и игр',
-    shortTitle: 'Сюжеты',
+    subtitle: 'Миры, сценарии и повороты историй',
     createLabel: '+ Создать сюжет',
-    themeClass: 'ptheme-stories',
+    newTitle: 'Новый сюжет',
   },
   fantasies: {
     id: 'fantasies',
     icon: '🔥',
     title: 'Сексуальные фантазии',
-    shortTitle: 'Фантазии',
+    subtitle: 'Откровенные сценарии и ролевые игры',
     createLabel: '+ Создать фантазию',
-    themeClass: 'ptheme-fantasies',
+    newTitle: 'Новая фантазия',
   },
 };
 
-export const CATEGORY_LIST: CategoryId[] = ['startups', 'travel', 'stories', 'fantasies'];
+export const CATEGORY_LIST: CategoryMeta[] = [
+  CATEGORY_META.startups,
+  CATEGORY_META.travel,
+  CATEGORY_META.stories,
+  CATEGORY_META.fantasies,
+];
 
-export function isValidCategory(val: string | null | undefined): val is CategoryId {
+export function isCategoryId(val: string | null | undefined): val is CategoryId {
   return val === 'startups' || val === 'travel' || val === 'stories' || val === 'fantasies';
 }
 
@@ -60,7 +64,7 @@ export type RouteView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookma
 
 export interface AppRouteState {
   view: RouteView;
-  category: CategoryId;
+  category?: CategoryId;
   path: string[];
   chatKey: string | null;
   profileAuthor: string | null;
@@ -78,13 +82,12 @@ export function buildChatShareUrl(category: CategoryId, path: string[]): string 
 }
 
 export function buildProfileShareUrl(author: string): string {
-  return buildFullUrl({ view: 'profile', category: 'fantasies', path: [], chatKey: null, profileAuthor: author });
+  return buildFullUrl({ view: 'profile', path: [], chatKey: null, profileAuthor: author });
 }
 
 export function buildAlbumShareUrl(author: string, mode: 'grid' | 'carousel', idx = 0): string {
   return buildFullUrl({
     view: 'profile',
-    category: 'fantasies',
     path: [],
     chatKey: null,
     profileAuthor: author,
@@ -104,8 +107,8 @@ export function parseRouteFromLocation(): AppRouteState {
   }
 
   const params = new URLSearchParams(rawHash);
-  const rawCat = params.get('cat');
-  const category: CategoryId = isValidCategory(rawCat) ? rawCat : 'fantasies';
+  const catRaw = params.get('cat');
+  const category: CategoryId = isCategoryId(catRaw) ? catRaw : 'fantasies';
 
   const userParam = params.get('u');
   if (userParam && userParam.trim()) {
@@ -158,6 +161,7 @@ export function parseRouteFromLocation(): AppRouteState {
 }
 
 export function buildRouteHash(state: AppRouteState): string {
+  const cat = state.category || 'fantasies';
   if (state.view === 'hub') {
     return '';
   }
@@ -175,23 +179,20 @@ export function buildRouteHash(state: AppRouteState): string {
   }
   if (state.view === 'chats') {
     if (state.chatKey !== null) {
-      return `#v=chats&cat=${state.category}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+      return `#v=chats&cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
     }
-    return '#v=chats';
-  }
-  if (state.view === 'create') {
-    return `#v=create&cat=${state.category}`;
+    return `#v=chats`;
   }
   if (state.view !== 'feed') {
-    return `#v=${encodeURIComponent(state.view)}`;
+    return `#v=${encodeURIComponent(state.view)}&cat=${encodeURIComponent(cat)}`;
   }
   if (state.chatKey !== null) {
-    return `#cat=${state.category}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+    return `#cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
   }
   if (state.path.length > 0) {
-    return `#cat=${state.category}&p=${encodeURIComponent(getComboKey(state.path))}`;
+    return `#cat=${encodeURIComponent(cat)}&p=${encodeURIComponent(getComboKey(state.path))}`;
   }
-  return `#v=feed&cat=${state.category}`;
+  return `#v=feed&cat=${encodeURIComponent(cat)}`;
 }
 
 export async function shareLink(url: string, title: string, onCopied?: () => void) {
