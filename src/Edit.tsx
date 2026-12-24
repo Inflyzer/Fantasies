@@ -1,15 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './Db';
 import { useHistoryGuard } from './Route';
-import { CATEGORIES_META, type CategoryId } from './Link';
-import FloorBuilder, { type BlockItem } from './Form';
+import { CATEGORY_META, type CategoryId } from './Link';
+import { packFloors } from './Tree';
+import FloorBuilder, { type FloorDraft } from './Form';
 import MyList from './List';
+
+export interface FantasyFloor {
+  mode: 'all' | 'any';
+  words: string[];
+}
 
 export interface Fantasy {
   id: string;
   author: string;
   category: CategoryId;
-  steps: string[][];
+  steps: FantasyFloor[];
 }
 
 interface Props {
@@ -18,31 +24,29 @@ interface Props {
   currentAuthor: string;
   myFantasies: Fantasy[];
   prefixPath?: string[];
-  onDone: (stayInManage?: boolean) => void;
+  onDone: (stayInManage?: boolean, targetCategory?: CategoryId) => void;
   onDeleted: (id: string) => void;
 }
 
 export const FLOOR_SEP = '|||';
 
-function makeChainSignature(floors: string[][]): string {
+function makeChainSignature(floors: FantasyFloor[]): string {
   return floors
-    .map((fl) =>
-      fl
+    .map((fl) => {
+      const words = fl.words
         .map((w) => w.trim().toLowerCase())
         .filter(Boolean)
         .sort()
-        .join('|||')
-    )
+        .join('|||');
+      return words ? `${fl.mode}:${words}` : '';
+    })
     .filter(Boolean)
     .join('###');
 }
 
-const CREATE_TITLES: Record<CategoryId, string> = {
-  startups: 'Новая идея',
-  travel: 'Новый маршрут',
-  stories: 'Новый сюжет',
-  fantasies: 'Новая фантазия',
-};
+const emptyFloors = (): FloorDraft[] => [
+  { mode: 'all', blocks: [{ text: '', locked: false }] },
+];
 
 export default function Manage({
   mode,
@@ -54,34 +58,37 @@ export default function Manage({
   onDeleted,
 }: Props) {
   const [basket, setBasket] = useState<string[]>([]);
-  const [floors, setFloors] = useState<BlockItem[][]>([[{ text: '', locked: false }]]);
-  const [editingItem, setEditingItem] = useState<Fantasy | null>(null);
+  const [floors, setFloors] = useState<FloorDraft[]>(emptyFloors);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<CategoryId>(category);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const activeCategory: CategoryId = editingItem ? editingItem.category : category;
-
   useEffect(() => {
-    if (mode === 'create' && !editingItem) {
+    if (mode === 'create' && !editingId) {
       setBasket([...prefixPath]);
-      setFloors([[{ text: '', locked: false }]]);
+      setFloors(emptyFloors());
     }
-  }, [mode, prefixPath, editingItem]);
+  }, [mode, prefixPath, editingId]);
 
-  useHistoryGuard(Boolean(editingItem), '__editFantasy', () => {
-    setEditingItem(null);
+  useHistoryGuard(Boolean(editingId), '__editFantasy', () => {
+    setEditingId(null);
     setBasket([]);
-    setFloors([[{ text: '', locked: false }]]);
+    setFloors(emptyFloors());
     return true;
   });
 
   const startEdit = (item: Fantasy) => {
-    setEditingItem(item);
+    setEditingId(item.id);
+    setEditingCategory(item.category || category);
     setBasket([]);
     setFloors(
       item.steps.length > 0
-        ? item.steps.map((fl) => fl.map((text) => ({ text, locked: false })))
-        : [[{ text: '', locked: false }]]
+        ? item.steps.map((fl) => ({
+            mode: fl.mode === 'any' ? 'any' : 'all',
+            blocks: fl.words.map((text) => ({ text, locked: false })),
+          }))
+        : emptyFloors()
     );
   };
 
@@ -90,10 +97,10 @@ export default function Manage({
       window.history.back();
       return;
     }
-    setEditingItem(null);
+    setEditingId(null);
     setBasket([]);
-    setFloors([[{ text: '', locked: false }]]);
-    if (mode === 'create') onDone(false);
+    setFloors(emptyFloors());
+    if (mode === 'create') onDone(false, category);
   };
 
   const moveFromBasketToFloor = (word: string, targetFloorIdx: number) => {
@@ -108,10 +115,10 @@ export default function Manage({
     setFloors((prev) =>
       prev.map((fl, fIdx) => {
         if (fIdx !== targetFloorIdx) return fl;
-        if (fl.length === 1 && !fl[0].locked && fl[0].text.trim() === '') {
-          return [{ text: word, locked: true }];
+        if (fl.blocks.length === 1 && !fl.blocks[0].locked && fl.blocks[0].text.trim() === '') {
+          return { ...fl, blocks: [{ text: word, locked: true }] };
         }
-        return [{ text: word, locked: true }, ...fl];
+        return { ...fl, blocks: [{ text: word, locked: true }, ...fl.blocks] };
       })
     );
   };
@@ -121,14 +128,17 @@ export default function Manage({
     setFloors((prev) =>
       prev.map((fl, fIdx) => {
         if (fIdx !== floorIdx) return fl;
-        const filtered = fl.filter((_, bIdx) => bIdx !== blockIdx);
-        return filtered.length > 0 ? filtered : [{ text: '', locked: false }];
+        const filtered = fl.blocks.filter((_, bIdx) => bIdx !== blockIdx);
+        return {
+          ...fl,
+          blocks: filtered.length > 0 ? filtered : [{ text: '', locked: false }],
+        };
       })
     );
   };
 
   const handleRemoveFloor = (floorIdx: number) => {
-    const returnedWords = floors[floorIdx].filter((b) => b.locked).map((b) => b.text);
+    const returnedWords = floors[floorIdx].blocks.filter((b) => b.locked).map((b) => b.text);
     if (returnedWords.length > 0) setBasket((prev) => [...prev, ...returnedWords]);
     setFloors((prev) => prev.filter((_, fIdx) => fIdx !== floorIdx));
   };
@@ -136,37 +146,41 @@ export default function Manage({
   const handleSave = async () => {
     if (basket.length > 0) return alert('Распредели все блоки из корзины по этажам перед публикацией!');
 
-    const cleanFloors = floors
-      .map((fl) => fl.map((b) => b.text.trim()).filter(Boolean))
-      .filter((fl) => fl.length > 0);
+    const cleanFloors: FantasyFloor[] = floors
+      .map((fl) => ({
+        mode: fl.mode,
+        words: fl.blocks.map((b) => b.text.trim()).filter(Boolean),
+      }))
+      .filter((fl) => fl.words.length > 0);
 
     if (!cleanFloors.length) return alert('Напиши хотя бы один блок!');
 
+    const activeCat = editingId ? editingCategory : category;
     const newSignature = makeChainSignature(cleanFloors);
     const isDuplicate = myFantasies.some(
       (item) =>
-        item.id !== editingItem?.id &&
-        item.category === activeCategory &&
+        item.id !== editingId &&
+        item.category === activeCat &&
         makeChainSignature(item.steps) === newSignature
     );
     if (isDuplicate) return alert('У тебя уже есть такая запись в этой категории!');
 
-    const packedSteps = cleanFloors.map((fl) => fl.join(FLOOR_SEP));
-    const wasEditing = Boolean(editingItem);
+    const packedSteps = packFloors(cleanFloors);
+    const wasEditing = Boolean(editingId);
 
     setSaving(true);
-    const { error } = editingItem
-      ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingItem.id)
+    const { error } = editingId
+      ? await supabase.from('chains').update({ steps: packedSteps }).eq('id', editingId)
       : await supabase
           .from('chains')
-          .insert([{ author: currentAuthor, category: activeCategory, steps: packedSteps }]);
+          .insert([{ author: currentAuthor, category: activeCat, steps: packedSteps }]);
     setSaving(false);
 
     if (!error) {
-      setEditingItem(null);
+      setEditingId(null);
       setBasket([]);
-      setFloors([[{ text: '', locked: false }]]);
-      onDone(wasEditing);
+      setFloors(emptyFloors());
+      onDone(wasEditing, activeCat);
     } else {
       alert('Ошибка: ' + error.message);
     }
@@ -182,32 +196,30 @@ export default function Manage({
     else alert('Ошибка удаления: ' + error.message);
   };
 
-  if (mode === 'create' || editingItem) {
-    const isBranching = !editingItem && prefixPath.length > 0;
-    const catMeta = CATEGORIES_META[activeCategory];
-    const builderTitle = editingItem
-      ? `${catMeta.icon} Редактирование`
+  if (mode === 'create' || editingId) {
+    const isBranching = !editingId && prefixPath.length > 0;
+    const meta = CATEGORY_META[editingId ? editingCategory : category];
+    const formTitle = editingId
+      ? 'Редактирование'
       : isBranching
-      ? `${catMeta.icon} Продолжение ветки`
-      : `${catMeta.icon} ${CREATE_TITLES[activeCategory]}`;
+      ? `Продолжение • ${meta.title}`
+      : meta.newTitle;
 
     return (
-      <div className={editingItem ? catMeta.themeClass : undefined} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-        <FloorBuilder
-          title={builderTitle}
-          isBranching={isBranching}
-          basket={basket}
-          floors={floors}
-          saving={saving}
-          submitLabel={editingItem ? 'Сохранить изменения' : 'Опубликовать'}
-          onMoveFromBasket={moveFromBasketToFloor}
-          onReturnToBasket={returnToBasket}
-          onFloorsChange={setFloors}
-          onRemoveFloor={handleRemoveFloor}
-          onSave={handleSave}
-          onCancel={cancelEdit}
-        />
-      </div>
+      <FloorBuilder
+        title={formTitle}
+        isBranching={isBranching}
+        basket={basket}
+        floors={floors}
+        saving={saving}
+        submitLabel={editingId ? 'Сохранить изменения' : 'Опубликовать'}
+        onMoveFromBasket={moveFromBasketToFloor}
+        onReturnToBasket={returnToBasket}
+        onFloorsChange={setFloors}
+        onRemoveFloor={handleRemoveFloor}
+        onSave={handleSave}
+        onCancel={cancelEdit}
+      />
     );
   }
 

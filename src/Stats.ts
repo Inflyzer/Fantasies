@@ -1,13 +1,13 @@
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
-import { isValidCategory, type CategoryId } from './Link';
+import { type CategoryId } from './Link';
 import { norm } from './Tree';
 
 export function resolveDisplayWords(words: string[], fantasies: Fantasy[]): string[] {
   const dict = new Map<string, string>();
   for (const f of fantasies) {
     for (const floor of f.steps || []) {
-      for (const w of floor) {
+      for (const w of floor.words || []) {
         const key = norm(w);
         if (!dict.has(key)) dict.set(key, w);
       }
@@ -31,7 +31,6 @@ export async function countUnreadForAuthor(
   if (category) {
     query = query.eq('category', category);
   }
-
   if (comboKey) {
     query = query.eq('combo_key', comboKey);
   } else {
@@ -43,11 +42,10 @@ export async function countUnreadForAuthor(
 
   const counts = await Promise.all(
     (subs as any[]).map(async (s) => {
-      const subCat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
       const { count } = await supabase
         .from('branch_messages')
         .select('id', { count: 'exact', head: true })
-        .eq('category', subCat)
+        .eq('category', String(s.category || 'fantasies'))
         .eq('combo_key', String(s.combo_key))
         .neq('author', author)
         .gt('seq_id', Number(s.last_read_seq || 0));

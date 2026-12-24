@@ -3,6 +3,11 @@ export interface BlockItem {
   locked: boolean;
 }
 
+export interface FloorDraft {
+  mode: 'all' | 'any';
+  blocks: BlockItem[];
+}
+
 export const countWords = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
 export function moveArrayItem<T>(list: T[], fromIdx: number, toIdx: number): T[] {
@@ -21,13 +26,13 @@ export function moveArrayItem<T>(list: T[], fromIdx: number, toIdx: number): T[]
   return next;
 }
 
-export function moveBlockInFloors(floors: BlockItem[][], fIdx: number, bIdx: number, dir: -1 | 1) {
-  const cur = floors[fIdx];
+export function moveBlockInFloors(floors: FloorDraft[], fIdx: number, bIdx: number, dir: -1 | 1) {
+  const cur = floors[fIdx].blocks;
   const nextB = bIdx + dir;
 
   if (nextB >= 0 && nextB < cur.length) {
     const nextFloors = floors.map((fl, idx) =>
-      idx === fIdx ? moveArrayItem(fl, bIdx, nextB) : [...fl]
+      idx === fIdx ? { ...fl, blocks: moveArrayItem(fl.blocks, bIdx, nextB) } : { ...fl, blocks: [...fl.blocks] }
     );
     return { nextFloors, nextActiveFloor: fIdx };
   }
@@ -37,13 +42,13 @@ export function moveBlockInFloors(floors: BlockItem[][], fIdx: number, bIdx: num
     return { nextFloors: floors, nextActiveFloor: fIdx };
   }
 
-  const copy = floors.map((fl) => fl.map((b) => ({ ...b })));
-  const [item] = copy[fIdx].splice(bIdx, 1);
-  if (copy[fIdx].length === 0) copy[fIdx].push({ text: '', locked: false });
+  const copy = floors.map((fl) => ({ ...fl, blocks: fl.blocks.map((b) => ({ ...b })) }));
+  const [item] = copy[fIdx].blocks.splice(bIdx, 1);
+  if (copy[fIdx].blocks.length === 0) copy[fIdx].blocks.push({ text: '', locked: false });
 
-  const target = copy[nextF];
+  const target = copy[nextF].blocks;
   if (target.length === 1 && !target[0].locked && !target[0].text.trim()) {
-    copy[nextF] = [item];
+    copy[nextF].blocks = [item];
   } else if (dir === -1) {
     target.push(item);
   } else {

@@ -1,4 +1,6 @@
-import { FLOOR_SEP, type Fantasy } from './Edit';
+import { FLOOR_SEP, type Fantasy, type FantasyFloor } from './Edit';
+
+export const ANY_PREFIX = 'ANY:::';
 
 export const norm = (str: string) => str.trim().toLowerCase();
 
@@ -10,29 +12,72 @@ export const getComboKey = (path: string[]) =>
         .sort()
         .join('|||');
 
-export const unpackFloors = (steps: unknown): string[][] => {
+export const unpackFloors = (steps: unknown): FantasyFloor[] => {
   if (!Array.isArray(steps)) return [];
-  return steps.map((s) =>
-    Array.isArray(s) ? s.map(String) : String(s).split(FLOOR_SEP).filter(Boolean)
-  );
+  return steps
+    .map((s) => {
+      if (s && typeof s === 'object' && !Array.isArray(s) && Array.isArray((s as any).words)) {
+        const obj = s as any;
+        return {
+          mode: obj.mode === 'any' ? 'any' : 'all',
+          words: obj.words.map(String).filter(Boolean),
+        } as FantasyFloor;
+      }
+      if (Array.isArray(s)) {
+        return { mode: 'all', words: s.map(String).filter(Boolean) } as FantasyFloor;
+      }
+      let raw = String(s || '');
+      let mode: 'all' | 'any' = 'all';
+      if (raw.startsWith(ANY_PREFIX)) {
+        mode = 'any';
+        raw = raw.slice(ANY_PREFIX.length);
+      }
+      return {
+        mode,
+        words: raw.split(FLOOR_SEP).map((w) => w.trim()).filter(Boolean),
+      } as FantasyFloor;
+    })
+    .filter((fl) => fl.words.length > 0);
 };
 
-function getAllowedNormForPath(floors: string[][], pickedNorm: Set<string>): { allowedNorm: Set<string>; activeFloorIdx: number } | null {
+export const packFloors = (floors: FantasyFloor[]): string[] => {
+  return floors
+    .map((fl) => {
+      const joined = fl.words.join(FLOOR_SEP);
+      return fl.mode === 'any' ? `${ANY_PREFIX}${joined}` : joined;
+    })
+    .filter(Boolean);
+};
+
+function evaluatePath(
+  floors: FantasyFloor[],
+  pickedNorm: Set<string>
+): { activeFloorIdx: number } | null {
   if (floors.length === 0) return null;
 
   let activeFloorIdx = -1;
   for (let fIdx = 0; fIdx < floors.length; fIdx++) {
-    const isFloorCleared = floors[fIdx].every((w) => pickedNorm.has(norm(w)));
-    if (!isFloorCleared) {
-      activeFloorIdx = fIdx;
-      break;
+    const fl = floors[fIdx];
+    const pickedOnFloor = fl.words.filter((w) => pickedNorm.has(norm(w)));
+
+    if (fl.mode === 'any') {
+      if (pickedOnFloor.length > 1) return null;
+      if (pickedOnFloor.length === 0) {
+        activeFloorIdx = fIdx;
+        break;
+      }
+    } else {
+      if (pickedOnFloor.length < fl.words.length) {
+        activeFloorIdx = fIdx;
+        break;
+      }
     }
   }
 
   const maxIdx = activeFloorIdx === -1 ? floors.length - 1 : activeFloorIdx;
   const allowedNorm = new Set<string>();
   for (let i = 0; i <= maxIdx; i++) {
-    for (const w of floors[i]) {
+    for (const w of floors[i].words) {
       allowedNorm.add(norm(w));
     }
   }
@@ -41,7 +86,7 @@ function getAllowedNormForPath(floors: string[][], pickedNorm: Set<string>): { a
     if (!allowedNorm.has(p)) return null;
   }
 
-  return { allowedNorm, activeFloorIdx };
+  return { activeFloorIdx };
 }
 
 export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): boolean {
@@ -49,7 +94,7 @@ export function isPathPossible(fantasies: Fantasy[], targetPath: string[]): bool
   const pickedNorm = new Set(targetPath.map(norm));
   if (pickedNorm.size !== targetPath.length) return false;
 
-  return fantasies.some((f) => getAllowedNormForPath(f.steps, pickedNorm) !== null);
+  return fantasies.some((f) => evaluatePath(f.steps, pickedNorm) !== null);
 }
 
 export function getCardsForPath(fantasies: Fantasy[], targetPath: string[]) {
@@ -58,10 +103,10 @@ export function getCardsForPath(fantasies: Fantasy[], targetPath: string[]) {
   if (pickedNorm.size !== targetPath.length) return [];
 
   for (const f of fantasies) {
-    const res = getAllowedNormForPath(f.steps, pickedNorm);
+    const res = evaluatePath(f.steps, pickedNorm);
     if (!res || res.activeFloorIdx === -1) continue;
 
-    for (const text of f.steps[res.activeFloorIdx]) {
+    for (const text of f.steps[res.activeFloorIdx].words) {
       const key = norm(text);
       if (key && !pickedNorm.has(key) && !map.has(key)) {
         map.set(key, { text });
