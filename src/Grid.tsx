@@ -179,9 +179,7 @@ export default function Grid({
       {floating &&
         createPortal(
           <div
-            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
-              hoverZone ? `over-${hoverZone}` : ''
-            }`}
+            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
             style={{
               width: floating.width,
               height: floating.height,

@@ -19,27 +19,10 @@
   z-index: 9999 !important;
   opacity: 1 !important;
   background-color: var(--t-solid, #18040e) !important;
-  border: 1.5px solid #fbbf24 !important;
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88), 0 0 14px rgba(251, 191, 36, 0.5) !important;
 }
 
 .photo-floating-tile img {
   opacity: 1 !important;
-}
-
-.photo-floating-tile.is-avatar {
-  border: 2px solid #fbbf24 !important;
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88), 0 0 18px rgba(251, 191, 36, 0.75) !important;
-}
-
-.photo-floating-tile.over-avatar {
-  border: 2px solid #fbbf24 !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 24px rgba(251, 191, 36, 0.95) !important;
-}
-
-.photo-floating-tile.over-delete {
-  border: 2px solid #f43f5e !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 24px rgba(244, 63, 94, 0.95) !important;
 }
 
 .album-drag-toggle {
