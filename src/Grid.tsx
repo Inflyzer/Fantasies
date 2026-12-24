@@ -148,6 +148,7 @@ export default function Grid({
 
   const displayedPhotos = editMode ? draftPhotos : localOrderedPhotos || photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
+  const portalTarget = document.querySelector('.album-overlay') || document.body;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -179,7 +180,9 @@ export default function Grid({
       {floating &&
         createPortal(
           <div
-            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
+            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
+              hoverZone ? `over-${hoverZone}` : ''
+            }`}
             style={{
               width: floating.width,
               height: floating.height,
@@ -190,7 +193,7 @@ export default function Grid({
           >
             <img src={floating.photo.url} alt="" draggable={false} />
           </div>,
-          document.body
+          portalTarget
         )}
     </div>
   );
