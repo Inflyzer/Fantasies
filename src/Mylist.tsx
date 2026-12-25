@@ -48,7 +48,7 @@ export default function MyList({ items, deletingId, onEdit, onDelete }: Props) {
         </p>
       ) : (
         filtered.map((item) => {
-          const meta = CATEGORY_META[item.category] || CATEGORIES_META.fantasies;
+          const meta = CATEGORIES_META[item.category] || CATEGORIES_META.fantasies;
           return (
             <div key={item.id} className={`fantasy-item ptheme-${meta.id}`}>
               <div className="cat-item-badge">
