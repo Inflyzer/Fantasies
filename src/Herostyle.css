@@ -25,12 +25,6 @@
   box-sizing: border-box;
 }
 
-.profile-sq-spacer {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-}
-
 .profile-top-title {
   flex: 1;
   min-width: 0;
@@ -133,26 +127,6 @@
   box-sizing: border-box;
 }
 
-.profile-top-share {
-  position: absolute;
-  top: 16px;
-  right: 0;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 4;
-}
-
-.profile-top-share.copied {
-  background: rgba(0, 230, 118, 0.22);
-  border-color: rgba(0, 230, 118, 0.65);
-  color: #69f0ae;
-}
-
 .profile-banner-top {
   display: flex;
   flex-direction: column;
@@ -243,21 +217,6 @@
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.profile-dm-bubble {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 76px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
-  user-select: none;
-  cursor: default;
-  z-index: 2;
 }
 
 .profile-add-badge {
