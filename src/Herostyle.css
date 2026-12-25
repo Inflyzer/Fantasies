@@ -1,8 +1,8 @@
 .profile-page-wrap {
-  width: calc(100% + 32px);
-  max-width: none;
-  margin: -16px -16px 0;
-  gap: 0;
+  width: 100%;
+  max-width: 400px;
+  margin: -8px auto 0;
+  gap: 3px;
 }
 
 .profile-top-bar {
@@ -18,38 +18,61 @@
   flex-shrink: 0;
 }
 
+/* Эффект клавиатуры: внешняя зона нажатия впритык, визуальная клавиша через ::before */
 .profile-sq-btn {
+  position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  border-top: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-sizing: border-box;
+  z-index: 1;
 }
 
-.profile-top-bar > .profile-sq-btn:first-child {
-  border-left: none !important;
+.profile-sq-btn::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 7px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  z-index: -1;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
-.profile-menu-anchor .profile-sq-btn {
-  border-right: none !important;
+.profile-sq-btn:active::before {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+  transform: scale(0.96);
+}
+
+.profile-menu-anchor {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 85;
+  display: flex;
 }
 
 .profile-top-title {
+  position: relative;
   flex: 1;
   min-width: 0;
   height: 44px;
   padding: 0 12px;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,16 +83,30 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   box-sizing: border-box;
+  z-index: 1;
+}
+
+.profile-top-title::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 7px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  z-index: -1;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
 .profile-top-title-btn {
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.14s ease;
 }
 
-.profile-top-title-btn:active {
-  background: var(--t-tint-hi) !important;
+.profile-top-title-btn:active::before {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+  transform: scale(0.985);
 }
 
 .profile-menu-backdrop {
@@ -79,33 +116,26 @@
   background: transparent;
 }
 
-.profile-menu-anchor {
-  position: relative;
-  flex-shrink: 0;
-  z-index: 85;
-}
-
 .profile-dropdown-menu {
   position: absolute;
-  top: 100%;
-  right: 0;
+  top: calc(100% + 3px);
+  right: 1px;
   min-width: 220px;
-  padding: 0;
-  border-radius: 0;
+  padding: 3px;
+  border-radius: 10px;
   background: var(--t-solid, #0a443b);
   border: 1px solid var(--t-border-hi);
-  border-right: none;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 20px var(--t-glow);
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
   z-index: 90;
 }
 
 .profile-dropdown-item {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 0;
+  padding: 11px 12px;
+  border-radius: 7px;
   border: none;
   background: transparent;
   color: #ffffff;
@@ -145,66 +175,76 @@
 .profile-dropdown-divider {
   height: 1px;
   background: var(--t-border);
-  margin: 0;
+  margin: 2px 4px;
 }
 
+/* Полоска тем — тоже как клавиатура: кликается без щелей, клавиши слегка скруглены */
 .profile-theme-bar {
   display: flex;
   align-items: stretch;
   gap: 0;
   width: 100%;
-  height: 32px;
+  height: 34px;
   margin-top: 0;
   box-sizing: border-box;
 }
 
 .profile-theme-sq {
+  position: relative;
   flex: 1;
-  height: 32px;
+  height: 34px;
   padding: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-top: none;
-  border-right: none;
-  background: var(--t-grad);
   cursor: pointer;
-  transition: filter 0.14s ease, box-shadow 0.14s ease;
   box-sizing: border-box;
+  z-index: 1;
 }
 
-.profile-theme-sq:first-child {
-  border-left: none;
+.profile-theme-sq::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 6px;
+  background: var(--t-grad);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: -1;
+  transition: filter 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
-.profile-theme-sq:active {
+.profile-theme-sq:active::before {
   filter: brightness(1.15);
+  transform: scale(0.96);
 }
 
-.profile-theme-sq.active {
+.profile-theme-sq.active::before {
   border: 2px solid #ffffff;
-  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.45);
-  z-index: 2;
+  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.45);
 }
 
 .profile-big-avatar {
-  width: 100%;
+  width: calc(100% - 2px);
+  margin: 1px auto 0;
   aspect-ratio: 1 / 1;
-  border-radius: 0;
+  border-radius: 12px;
   background: var(--t-grad);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-bottom: 1px solid var(--t-border);
+  border: 1px solid var(--t-border-hi);
   flex-shrink: 0;
   overflow: hidden;
   box-sizing: border-box;
-  transition: filter 0.15s;
+  box-shadow: 0 10px 26px -10px var(--t-glow);
+  transition: filter 0.15s, transform 0.12s ease;
 }
 
 .profile-big-avatar.is-placeholder {
   background: var(--t-deep);
-  border-bottom: 1px solid var(--t-border);
+  border: 1px solid var(--t-border);
   color: var(--t-accent);
 }
 
@@ -220,6 +260,7 @@
 
 .profile-big-avatar.clickable:active {
   filter: brightness(1.08);
+  transform: scale(0.992);
 }
 
 .profile-big-avatar-img {
@@ -231,7 +272,7 @@
 
 .profile-city-row {
   width: 100%;
-  padding: 14px 16px 6px;
+  padding: 12px 12px 6px;
   display: flex;
   align-items: center;
   justify-content: center;

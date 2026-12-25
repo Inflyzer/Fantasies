@@ -8,17 +8,17 @@
   background: var(--t-bg);
   display: flex;
   justify-content: center;
-  padding: 0;
+  padding: 8px 10px 6px;
   box-sizing: border-box;
 }
 
 .album-inner {
   width: 100%;
-  max-width: none;
+  max-width: 400px;
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 4px;
 }
 
 .album-top-bar {
@@ -34,51 +34,87 @@
   flex-shrink: 0;
 }
 
+/* Эффект клавиатуры для верхней панели галереи */
 .album-top-back,
 .album-top-trash {
+  position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
   max-height: 44px;
   padding: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  border-top: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-sizing: border-box;
+  z-index: 1;
 }
 
-.album-top-bar > .album-top-back:first-child {
-  border-left: none !important;
+.album-top-back::before,
+.album-top-trash::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 7px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  z-index: -1;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
-.album-menu-anchor .album-top-trash,
-.album-top-bar > .album-top-trash:last-child {
-  border-right: none !important;
+.album-top-back:active::before,
+.album-top-trash:active:not(:disabled)::before {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+  transform: scale(0.96);
 }
 
 .album-top-counter {
+  position: relative;
   flex: 1;
   height: 44px;
   min-height: 44px;
   max-height: 44px;
   padding-top: 0;
   padding-bottom: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  z-index: 1;
+}
+
+.album-top-counter::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 7px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  z-index: -1;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
 .album-top-counter.is-clickable {
   cursor: pointer;
+}
+
+.album-top-counter.is-clickable:active::before {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+  transform: scale(0.985);
 }
 
 .album-empty-box {
@@ -87,8 +123,8 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  border-radius: 0;
-  border: none;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
   background: var(--t-card);
 }
 
@@ -97,6 +133,7 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
+  border-radius: 8px;
 }
 
 .album-grid-scroll::-webkit-scrollbar {
@@ -113,17 +150,17 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;
   width: 100%;
-  padding: 0;
+  padding: 1px;
   box-sizing: border-box;
 }
 
 .photo-grid-item {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 0 !important;
+  border-radius: 7px !important;
   overflow: hidden;
   background: var(--t-card);
-  border: none;
+  border: 1px solid var(--t-border);
   cursor: pointer;
   will-change: transform, opacity;
   box-sizing: border-box;
@@ -156,7 +193,7 @@
   z-index: 9999 !important;
   opacity: 1 !important;
   background-color: var(--t-solid, #18040e) !important;
-  border-radius: 0 !important;
+  border-radius: 7px !important;
   overflow: hidden;
   border: 1px solid var(--t-border);
   box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88);
