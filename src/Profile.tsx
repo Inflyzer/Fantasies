@@ -6,6 +6,14 @@ import { useProfilePhotos } from './Albumhook';
 import Album from './Album';
 import Stage from './Stage';
 
+const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
+  { id: 'malachite', label: 'Изумруд' },
+  { id: 'startups', label: 'Небоскрёбы' },
+  { id: 'travel', label: 'Закат' },
+  { id: 'stories', label: 'Тёмное дерево' },
+  { id: 'fantasies', label: 'Фантазии' },
+];
+
 interface Props {
   profileAuthor: string;
   currentAuthor: string;
@@ -221,6 +229,23 @@ export default function Profile({
         </div>
       </div>
 
+      {isOwner && (
+        <div className="profile-theme-bar">
+          {THEME_IDS.map((sw) => {
+            const active = sw.id === profileTheme;
+            return (
+              <button
+                key={sw.id}
+                type="button"
+                className={`profile-theme-sq swatch-${sw.id} ${active ? 'active' : ''}`}
+                onClick={() => onSelectTheme(sw.id)}
+                aria-label={sw.label}
+              />
+            );
+          })}
+        </div>
+      )}
+
       <div className="profile-banner">
         <div className="profile-banner-top">
           <Stage
@@ -230,8 +255,6 @@ export default function Profile({
             avatarUrl={avatarUrl}
             loading={loading}
             uploadingPct={uploadingPct}
-            profileTheme={profileTheme}
-            onSelectTheme={onSelectTheme}
             onUpload={uploadPhotos}
             onAlbumChange={onAlbumChange}
           />

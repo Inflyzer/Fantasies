@@ -137,7 +137,7 @@
   --t-danger-text: #f9a8d4;
 }
 
-/* Карточки Главного меню и кружочки-переключатели */
+/* Карточки Главного меню */
 .hub-card.theme-profile {
   background: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
   border: 1px solid rgba(110, 231, 183, 0.42);
@@ -160,11 +160,4 @@
 .hub-card.theme-stories .hub-card-sub,
 .hub-card.theme-fantasies .hub-card-sub {
   color: var(--t-accent);
-}
-
-.profile-theme-dot {
-  background: var(--t-grad);
-}
-.profile-theme-dot.active {
-  box-shadow: 0 0 14px var(--c1);
 }

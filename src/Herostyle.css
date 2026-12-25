@@ -117,10 +117,42 @@
   margin: 2px 6px;
 }
 
+.profile-theme-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+
+.profile-theme-sq {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  background: var(--t-grad);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  box-sizing: border-box;
+}
+
+.profile-theme-sq:active {
+  transform: scale(0.92);
+}
+
+.profile-theme-sq.active {
+  border: 2.5px solid #ffffff;
+  transform: scale(1.1);
+  box-shadow: 0 0 14px var(--c1);
+}
+
 .profile-banner {
   position: relative;
   width: 100%;
-  padding: 16px 0 4px;
+  padding: 12px 0 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -150,30 +182,6 @@
   align-items: flex-end;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.profile-theme-dot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 21px;
-  height: 21px;
-  margin-top: -10.5px;
-  margin-left: -10.5px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.48);
-  cursor: pointer;
-  z-index: 4;
-  --dot-scale: 1;
-  transform: rotate(var(--dot-angle)) translate(104px) rotate(calc(-1 * var(--dot-angle))) scale(var(--dot-scale));
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  box-sizing: border-box;
-}
-
-.profile-theme-dot.active {
-  border: 2.5px solid #ffffff;
-  --dot-scale: 1.22;
 }
 
 .profile-big-avatar {

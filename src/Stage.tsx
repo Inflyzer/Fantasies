@@ -1,14 +1,6 @@
 import React, { useRef } from 'react';
-import { type ProfileThemeId, type UserPhoto } from './Types';
+import { type UserPhoto } from './Types';
 import { MoonArt, SparkArt } from './Arts';
-
-const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
-  { id: 'malachite', label: 'Изумруд' },
-  { id: 'startups', label: 'Небоскрёбы' },
-  { id: 'travel', label: 'Закат' },
-  { id: 'stories', label: 'Тёмное дерево' },
-  { id: 'fantasies', label: 'Фантазии' },
-];
 
 interface Props {
   isOwner: boolean;
@@ -17,8 +9,6 @@ interface Props {
   avatarUrl: string | null;
   loading: boolean;
   uploadingPct: number | null;
-  profileTheme: ProfileThemeId;
-  onSelectTheme: (theme: ProfileThemeId) => void;
   onUpload: (files: File[]) => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
@@ -30,8 +20,6 @@ export default function Stage({
   avatarUrl,
   loading,
   uploadingPct,
-  profileTheme,
-  onSelectTheme,
   onUpload,
   onAlbumChange,
 }: Props) {
@@ -112,22 +100,6 @@ export default function Stage({
 
       <div className="profile-cascade-stage">
         <div className="profile-avatar-anchor">
-          {isOwner &&
-            THEME_IDS.map((sw, idx) => {
-              const active = sw.id === profileTheme;
-              const angle = -132 - idx * 13.5;
-              return (
-                <button
-                  key={sw.id}
-                  type="button"
-                  style={{ '--dot-angle': `${angle}deg` } as React.CSSProperties}
-                  className={`profile-theme-dot swatch-${sw.id} ${active ? 'active' : ''}`}
-                  onClick={() => onSelectTheme(sw.id)}
-                  aria-label={sw.label}
-                />
-              );
-            })}
-
           {isOwner && (
             <button
               type="button"
