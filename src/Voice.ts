@@ -1,46 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 
-function pickAudioMime(): string {
+function pickMimeType(): string {
   if (typeof MediaRecorder === 'undefined') return '';
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4',
-    'audio/ogg;codecs=opus',
-  ];
-  for (const mime of candidates) {
-    if (MediaRecorder.isTypeSupported(mime)) return mime;
+  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  for (const t of list) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
   }
   return '';
 }
 
-function extFromMime(mime: string): string {
-  if (mime.includes('mp4') || mime.includes('m4a')) return 'm4a';
-  if (mime.includes('ogg')) return 'ogg';
-  return 'webm';
-}
-
-export function formatVoiceDuration(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-export function useVoiceRecorder(onReady: (file: File) => void) {
-  const [recording, setRecording] = useState(false);
-  const [paused, setPaused] = useState(false);
+export function useVoiceRecorder(onRecorded: (file: File) => void) {
+  const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
+  const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
-  const discardRef = useRef(false);
-  const onReadyRef = useRef(onReady);
-  onReadyRef.current = onReady;
+  const cancelledRef = useRef(false);
+  const onRecordedRef = useRef(onRecorded);
+  onRecordedRef.current = onRecorded;
 
   const stopTimer = () => {
-    if (timerRef.current !== null) {
+    if (timerRef.current) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
@@ -49,128 +32,96 @@ export function useVoiceRecorder(onReady: (file: File) => void) {
   const startTimer = () => {
     stopTimer();
     timerRef.current = window.setInterval(() => {
-      setSeconds((prev) => prev + 1);
+      setSeconds((s) => s + 1);
     }, 1000);
   };
 
   const cleanup = () => {
     stopTimer();
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
     recorderRef.current = null;
-    chunksRef.current = [];
-    setRecording(false);
-    setPaused(false);
+    setIsRecording(false);
+    setIsPaused(false);
     setSeconds(0);
   };
 
-  useEffect(() => {
-    return () => {
-      discardRef.current = true;
-      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-        try {
-          recorderRef.current.stop();
-        } catch {}
-      }
-      cleanup();
-    };
-  }, []);
+  useEffect(() => cleanup, []);
 
   const start = async () => {
-    if (recording) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      alert('Твой браузер не поддерживает запись голосовых сообщений.');
-      return;
-    }
-
+    if (isRecording) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = pickAudioMime();
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
-
       streamRef.current = stream;
-      recorderRef.current = recorder;
       chunksRef.current = [];
-      discardRef.current = false;
+      cancelledRef.current = false;
+
+      const mimeType = pickMimeType();
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      recorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
 
       recorder.onstop = () => {
-        const shouldDiscard = discardRef.current;
-        const actualMime = recorder.mimeType || mime || 'audio/webm';
-        const blob = new Blob(chunksRef.current, { type: actualMime });
+        const wasCancelled = cancelledRef.current;
+        const type = recorder.mimeType || mimeType || 'audio/webm';
+        const blob = new Blob(chunksRef.current, { type });
         cleanup();
-
-        if (!shouldDiscard && blob.size > 0) {
-          const ext = extFromMime(actualMime);
-          const file = new File([blob], `voice_${Date.now()}.${ext}`, {
-            type: actualMime.split(';')[0] || 'audio/webm',
-          });
-          onReadyRef.current(file);
+        if (!wasCancelled && blob.size > 0) {
+          const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+          const file = new File([blob], `voice_${Date.now()}.${ext}`, { type });
+          onRecordedRef.current(file);
         }
       };
 
-      recorder.start(250);
-      setRecording(true);
-      setPaused(false);
+      recorder.start(200);
       setSeconds(0);
+      setIsPaused(false);
+      setIsRecording(true);
       startTimer();
     } catch {
       cleanup();
-      alert('Нет доступа к микрофону. Разреши использование микрофона в настройках браузера.');
+      alert('Нет доступа к микрофону. Разреши доступ в настройках браузера.');
     }
   };
 
-  const togglePause = () => {
+  const pause = () => {
     const rec = recorderRef.current;
-    if (!rec) return;
-
-    if (rec.state === 'recording') {
-      try {
-        rec.pause();
-        stopTimer();
-        setPaused(true);
-      } catch {}
-    } else if (rec.state === 'paused') {
-      try {
-        rec.resume();
-        setPaused(false);
-        startTimer();
-      } catch {}
+    if (rec && rec.state === 'recording') {
+      rec.pause();
+      setIsPaused(true);
+      stopTimer();
     }
   };
 
-  const finishForPreview = () => {
-    if (!recorderRef.current || recorderRef.current.state === 'inactive') {
-      cleanup();
-      return;
+  const resume = () => {
+    const rec = recorderRef.current;
+    if (rec && rec.state === 'paused') {
+      rec.resume();
+      setIsPaused(false);
+      startTimer();
     }
-    discardRef.current = false;
-    recorderRef.current.stop();
+  };
+
+  const stop = () => {
+    cancelledRef.current = false;
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    } else {
+      cleanup();
+    }
   };
 
   const cancel = () => {
-    discardRef.current = true;
-    if (!recorderRef.current || recorderRef.current.state === 'inactive') {
+    cancelledRef.current = true;
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    } else {
       cleanup();
-      return;
     }
-    recorderRef.current.stop();
   };
 
-  return {
-    recording,
-    paused,
-    seconds,
-    start,
-    togglePause,
-    finishForPreview,
-    cancel,
-  };
+  return { isRecording, isPaused, seconds, start, pause, resume, stop, cancel };
 }

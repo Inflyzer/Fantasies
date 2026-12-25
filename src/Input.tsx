@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { type PendingFileItem } from './Logic';
 import { type QuoteItem, type PendingForwardBatch } from './ChatTypes';
 import { useVoiceRecorder } from './Voice';
@@ -22,6 +22,14 @@ interface Props {
 
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+const MicSvg = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+    <line x1="12" y1="19" x2="12" y2="22" />
+  </svg>
+);
+
 export default function ChatInputBar({
   text,
   pendingFiles,
@@ -38,6 +46,7 @@ export default function ChatInputBar({
   onSubmit,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [inspectItem, setInspectItem] = useState<PendingFileItem | null>(null);
   const voice = useVoiceRecorder((audioFile) => onFilesSelect([audioFile]));
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,7 +70,7 @@ export default function ChatInputBar({
           <span className="voice-rec-timer">{fmtSec(voice.seconds)}</span>
         </div>
         <button type="button" className="voice-ctrl-btn" onClick={voice.isPaused ? voice.resume : voice.pause}>
-          {voice.isPaused ? '🎤' : '⏸'}
+          {voice.isPaused ? <MicSvg /> : '⏸'}
         </button>
         <button type="button" className="voice-ctrl-btn" onClick={voice.stop}>⏹</button>
       </div>
@@ -121,16 +130,46 @@ export default function ChatInputBar({
       {pendingFiles.length > 0 && (
         <div className="pending-gallery">
           {pendingFiles.map((item) => (
-            <div key={item.id} className="pending-thumb">
+            <div key={item.id} className="pending-thumb" onClick={() => setInspectItem(item)}>
               {item.type.startsWith('image/') ? (
                 <img src={item.previewUrl} alt={item.name} />
+              ) : item.type.startsWith('video/') ? (
+                <video src={item.previewUrl} muted playsInline />
               ) : (
                 <div className="pending-doc"><span>📎</span><small>{item.name}</small></div>
               )}
               {item.uploading && <div className="pending-overlay"><span>{item.progress}%</span></div>}
-              <button type="button" className="pending-remove-btn" onClick={() => onRemoveFile(item.id)}>✕</button>
+              <button
+                type="button"
+                className="pending-remove-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemoveFile(item.id);
+                }}
+              >
+                ✕
+              </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {inspectItem && (
+        <div className="img-lightbox" onClick={() => setInspectItem(null)}>
+          {inspectItem.type.startsWith('video/') ? (
+            <video
+              src={inspectItem.previewUrl}
+              controls
+              autoPlay
+              playsInline
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 12 }}
+            />
+          ) : inspectItem.type.startsWith('image/') ? (
+            <img src={inspectItem.previewUrl} alt={inspectItem.name} />
+          ) : (
+            <div className="glass-box" style={{ textAlign: 'center' }}>{inspectItem.name}</div>
+          )}
         </div>
       )}
 
@@ -150,7 +189,9 @@ export default function ChatInputBar({
           maxLength={500}
         />
         {!editingMsgId && !hasContent ? (
-          <button type="button" className="chat-mic-btn" onClick={voice.start} disabled={sending}>🎤</button>
+          <button type="button" className="chat-mic-btn" onClick={voice.start} disabled={sending} aria-label="Голосовое сообщение">
+            <MicSvg />
+          </button>
         ) : (
           <button type="submit" className="chat-send-btn" disabled={!canSend}>{sending ? '⏳' : '↑'}</button>
         )}
