@@ -12,9 +12,11 @@ interface Props {
   albumFromGrid: boolean;
   myCount: number;
   totalUnread: number;
+  directUnread: number;
   profileTheme: ProfileThemeId;
   onSelectTheme: (theme: ProfileThemeId) => void;
   onGoTo: (nextView: RouteView) => void;
+  onOpenDirectWith: (peerAuthor: string) => void;
   onSignOut: () => void;
   onDeleteAccount: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
@@ -30,9 +32,11 @@ export default function Profile({
   albumFromGrid,
   myCount,
   totalUnread,
+  directUnread,
   profileTheme,
   onSelectTheme,
   onGoTo,
+  onOpenDirectWith,
   onSignOut,
   onDeleteAccount,
   onAlbumChange,
@@ -93,6 +97,7 @@ export default function Profile({
             onSelectTheme={onSelectTheme}
             onUpload={uploadPhotos}
             onAlbumChange={onAlbumChange}
+            onOpenDirect={() => onOpenDirectWith(profileAuthor)}
           />
 
           <div className="profile-banner-info">
@@ -107,6 +112,10 @@ export default function Profile({
             </button>
             <button type="button" className="btn-ghost profile-menu-btn" onClick={() => onGoTo('bookmarks')}>
               Мои закладки
+            </button>
+            <button type="button" className="btn-ghost profile-menu-btn profile-menu-chats" onClick={() => onGoTo('direct')}>
+              <span>Личные сообщения</span>
+              {directUnread > 0 && <span className="unread-pill">+{directUnread}</span>}
             </button>
             <button type="button" className="btn-ghost profile-menu-btn profile-menu-chats" onClick={() => onGoTo('chats')}>
               <span>Мои чаты</span>
