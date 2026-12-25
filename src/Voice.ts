@@ -26,8 +26,9 @@ export function formatVoiceDuration(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function useVoiceRecorder(onRecorded: (file: File) => void) {
+export function useVoiceRecorder(onReady: (file: File) => void) {
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -35,14 +36,25 @@ export function useVoiceRecorder(onRecorded: (file: File) => void) {
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<number | null>(null);
   const discardRef = useRef(false);
-  const onRecordedRef = useRef(onRecorded);
-  onRecordedRef.current = onRecorded;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
-  const cleanup = () => {
+  const stopTimer = () => {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
+  };
+
+  const startTimer = () => {
+    stopTimer();
+    timerRef.current = window.setInterval(() => {
+      setSeconds((prev) => prev + 1);
+    }, 1000);
+  };
+
+  const cleanup = () => {
+    stopTimer();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -50,6 +62,7 @@ export function useVoiceRecorder(onRecorded: (file: File) => void) {
     recorderRef.current = null;
     chunksRef.current = [];
     setRecording(false);
+    setPaused(false);
     setSeconds(0);
   };
 
@@ -99,24 +112,41 @@ export function useVoiceRecorder(onRecorded: (file: File) => void) {
           const file = new File([blob], `voice_${Date.now()}.${ext}`, {
             type: actualMime.split(';')[0] || 'audio/webm',
           });
-          onRecordedRef.current(file);
+          onReadyRef.current(file);
         }
       };
 
       recorder.start(250);
       setRecording(true);
+      setPaused(false);
       setSeconds(0);
-
-      timerRef.current = window.setInterval(() => {
-        setSeconds((prev) => prev + 1);
-      }, 1000);
+      startTimer();
     } catch {
       cleanup();
       alert('Нет доступа к микрофону. Разреши использование микрофона в настройках браузера.');
     }
   };
 
-  const stopAndSend = () => {
+  const togglePause = () => {
+    const rec = recorderRef.current;
+    if (!rec) return;
+
+    if (rec.state === 'recording') {
+      try {
+        rec.pause();
+        stopTimer();
+        setPaused(true);
+      } catch {}
+    } else if (rec.state === 'paused') {
+      try {
+        rec.resume();
+        setPaused(false);
+        startTimer();
+      } catch {}
+    }
+  };
+
+  const finishForPreview = () => {
     if (!recorderRef.current || recorderRef.current.state === 'inactive') {
       cleanup();
       return;
@@ -136,9 +166,11 @@ export function useVoiceRecorder(onRecorded: (file: File) => void) {
 
   return {
     recording,
+    paused,
     seconds,
     start,
-    stopAndSend,
+    togglePause,
+    finishForPreview,
     cancel,
   };
 }
