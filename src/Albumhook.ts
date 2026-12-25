@@ -9,6 +9,12 @@ function parseGender(raw: unknown): UserGender | null {
   return raw === 'male' || raw === 'female' ? raw : null;
 }
 
+function parseBirthDate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const clean = raw.trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
+}
+
 export function useProfilePhotos(
   profileAuthor: string,
   currentAuthor: string,
@@ -19,6 +25,7 @@ export function useProfilePhotos(
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [city, setCity] = useState<string | null>(null);
   const [gender, setGender] = useState<UserGender | null>(null);
+  const [birthDate, setBirthDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -26,6 +33,7 @@ export function useProfilePhotos(
   const [settingAvatar, setSettingAvatar] = useState(false);
   const [savingCity, setSavingCity] = useState(false);
   const [savingGender, setSavingGender] = useState(false);
+  const [savingBirthDate, setSavingBirthDate] = useState(false);
 
   const loadPhotos = useCallback(async () => {
     if (!profileAuthor) return;
@@ -39,7 +47,7 @@ export function useProfilePhotos(
         .order('created_at', { ascending: false }),
       supabase
         .from('user_avatars')
-        .select('url, city, gender')
+        .select('url, city, gender, birth_date')
         .ilike('author', profileAuthor)
         .maybeSingle(),
     ]);
@@ -50,6 +58,7 @@ export function useProfilePhotos(
     setAvatarUrl(avatarRes.data?.url || null);
     setCity(avatarRes.data?.city || null);
     setGender(parseGender(avatarRes.data?.gender));
+    setBirthDate(parseBirthDate(avatarRes.data?.birth_date));
     setLoading(false);
   }, [profileAuthor]);
 
@@ -60,9 +69,10 @@ export function useProfilePhotos(
   const syncProfileRow = async (
     nextAvatar: string | null,
     nextCity: string | null,
-    nextGender: UserGender | null
+    nextGender: UserGender | null,
+    nextBirthDate: string | null
   ) => {
-    if (!nextAvatar && !nextCity && !nextGender) {
+    if (!nextAvatar && !nextCity && !nextGender && !nextBirthDate) {
       return supabase.from('user_avatars').delete().eq('author', currentAuthor);
     }
     return supabase.from('user_avatars').upsert([
@@ -71,6 +81,7 @@ export function useProfilePhotos(
         url: nextAvatar || '',
         city: nextCity || null,
         gender: nextGender || null,
+        birth_date: nextBirthDate || null,
         updated_at: new Date().toISOString(),
       },
     ]);
@@ -81,7 +92,7 @@ export function useProfilePhotos(
     const clean = nextCity && nextCity.trim() ? nextCity.trim() : null;
     setSavingCity(true);
 
-    const { error } = await syncProfileRow(avatarUrl, clean, gender);
+    const { error } = await syncProfileRow(avatarUrl, clean, gender, birthDate);
 
     setSavingCity(false);
     if (error) {
@@ -96,7 +107,7 @@ export function useProfilePhotos(
     if (!isOwner || savingGender) return false;
     setSavingGender(true);
 
-    const { error } = await syncProfileRow(avatarUrl, city, nextGender);
+    const { error } = await syncProfileRow(avatarUrl, city, nextGender, birthDate);
 
     setSavingGender(false);
     if (error) {
@@ -104,6 +115,22 @@ export function useProfilePhotos(
       return false;
     }
     setGender(nextGender);
+    return true;
+  };
+
+  const updateBirthDate = async (nextBirthDate: string | null) => {
+    if (!isOwner || savingBirthDate) return false;
+    const clean = parseBirthDate(nextBirthDate);
+    setSavingBirthDate(true);
+
+    const { error } = await syncProfileRow(avatarUrl, city, gender, clean);
+
+    setSavingBirthDate(false);
+    if (error) {
+      alert('Не удалось сохранить дату рождения: ' + error.message);
+      return false;
+    }
+    setBirthDate(clean);
     return true;
   };
 
@@ -116,7 +143,7 @@ export function useProfilePhotos(
     setSettingAvatar(true);
 
     if (isAlready) {
-      const { error } = await syncProfileRow(null, city, gender);
+      const { error } = await syncProfileRow(null, city, gender, birthDate);
       setSettingAvatar(false);
       if (error) alert('Ошибка: ' + error.message);
       else {
@@ -126,7 +153,7 @@ export function useProfilePhotos(
       return;
     }
 
-    const { error } = await syncProfileRow(photo.url, city, gender);
+    const { error } = await syncProfileRow(photo.url, city, gender, birthDate);
 
     setSettingAvatar(false);
     if (error) {
@@ -207,7 +234,7 @@ export function useProfilePhotos(
     } else {
       setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
       if (avatarUrl === photo.url) {
-        await syncProfileRow(null, city, gender);
+        await syncProfileRow(null, city, gender, birthDate);
         setAvatarUrl(null);
         onAvatarUpdated?.(null);
       }
@@ -244,10 +271,13 @@ export function useProfilePhotos(
     avatarUrl,
     city,
     gender,
+    birthDate,
     savingCity,
     savingGender,
+    savingBirthDate,
     updateCity,
     updateGender,
+    updateBirthDate,
     loading,
     uploadingPct,
     deletingId,

@@ -8,10 +8,12 @@ interface Props {
   avatarUrl: string | null;
   city: string | null;
   gender: UserGender | null;
+  birthDate: string | null;
   isOwner: boolean;
   loading: boolean;
   onOpenCityPicker: () => void;
   onOpenGenderPicker: () => void;
+  onOpenAgeAction: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
@@ -21,16 +23,33 @@ function getGenderEmoji(gender: UserGender | null): string {
   return '⚧️';
 }
 
+export function calcAgeFromIso(iso: string | null): number | null {
+  if (!iso) return null;
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+  const [y, m, d] = parts;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  const curMonth = now.getMonth() + 1;
+  const curDay = now.getDate();
+  if (curMonth < m || (curMonth === m && curDay < d)) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+}
+
 export default function Stage({
   profileAuthor,
   photos,
   avatarUrl,
   city,
   gender,
+  birthDate,
   isOwner,
   loading,
   onOpenCityPicker,
   onOpenGenderPicker,
+  onOpenAgeAction,
   onAlbumChange,
 }: Props) {
   const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
@@ -46,6 +65,9 @@ export default function Stage({
   };
 
   const genderEmoji = getGenderEmoji(gender);
+  const age = calcAgeFromIso(birthDate);
+  const hasAge = age !== null;
+  const canClickAge = isOwner || hasAge;
 
   return (
     <>
@@ -92,6 +114,21 @@ export default function Stage({
             <span className="profile-city-plain is-empty">
               {genderEmoji}
             </span>
+          )}
+
+          <span className="profile-meta-sep" aria-hidden="true">|</span>
+
+          {canClickAge ? (
+            <button
+              type="button"
+              className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
+              onClick={onOpenAgeAction}
+              aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
+            >
+              {hasAge ? age : '🎂'}
+            </button>
+          ) : (
+            <span className="profile-city-plain is-empty">🎂</span>
           )}
         </div>
       )}
