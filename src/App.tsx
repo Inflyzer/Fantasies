@@ -8,6 +8,7 @@ import Exit from './Exit';
 import Manage from './Edit';
 import Feed from './Feed';
 import MyChats from './Rooms';
+import DirectRooms from './DirectRooms';
 import Bookmarks from './Bookmarks';
 import Profile from './Profile';
 import { type ProfileThemeId } from './Stage';
@@ -45,7 +46,6 @@ export default function App() {
       <div className="page page-app ptheme-malachite">
         <Hub
           myAvatarUrl={s.myAvatarUrl}
-          totalUnread={s.totalUnread}
           onGoTo={(next) => s.goTo(next)}
           onOpenCategory={(cat) => s.openCategory(cat)}
         />
@@ -65,7 +65,6 @@ export default function App() {
         <AppHeader
           displayName={s.displayName}
           avatarUrl={s.myAvatarUrl}
-          totalUnread={s.totalUnread}
           onGoTo={(next) => s.goTo(next)}
         />
       )}
@@ -79,9 +78,11 @@ export default function App() {
           albumFromGrid={s.albumFromGrid}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
+          directUnread={s.directUnread}
           profileTheme={profileTheme}
           onSelectTheme={handleSelectTheme}
           onGoTo={(next) => s.goTo(next)}
+          onOpenDirectWith={(peer) => s.openDirectWith(peer)}
           onSignOut={s.handleSignOut}
           onDeleteAccount={s.handleDeleteAccount}
           onAlbumChange={(mode, idx, fromGrid) => {
@@ -89,6 +90,14 @@ export default function App() {
           }}
           onAvatarUpdated={(url) => s.setMyAvatarUrl(url)}
           onGoFeed={() => s.goTo('hub')}
+        />
+      ) : s.view === 'direct' ? (
+        <DirectRooms
+          currentAuthor={s.displayName}
+          initialPeer={s.directPeer}
+          themeClass={scopeThemeClass}
+          onUnreadChanged={s.refreshDirectUnread}
+          onGoHome={() => s.goTo('hub')}
         />
       ) : s.view === 'chats' ? (
         <MyChats

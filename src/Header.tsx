@@ -5,14 +5,12 @@ import { SparkArt } from './Arts';
 interface Props {
   displayName: string;
   avatarUrl: string | null;
-  totalUnread: number;
   onGoTo: (nextView: RouteView) => void;
 }
 
 export default function AppHeader({
   displayName,
   avatarUrl,
-  totalUnread,
   onGoTo,
 }: Props) {
   return (
@@ -26,7 +24,6 @@ export default function AppHeader({
               <SparkArt />
             )}
           </div>
-          {totalUnread > 0 && <span className="avatar-unread-dot" />}
         </div>
         <b className="profile-name">{displayName}</b>
       </div>

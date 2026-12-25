@@ -11,14 +11,12 @@ const HUB_CARD_CLASS: Record<CategoryId, string> = {
 
 interface Props {
   myAvatarUrl: string | null;
-  totalUnread: number;
   onGoTo: (next: RouteView) => void;
   onOpenCategory: (cat: CategoryId) => void;
 }
 
 export default function Hub({
   myAvatarUrl,
-  totalUnread,
   onGoTo,
   onOpenCategory,
 }: Props) {
@@ -35,7 +33,6 @@ export default function Hub({
               <SparkArt />
             )}
           </div>
-          {totalUnread > 0 && <span className="avatar-unread-dot" />}
         </div>
         <div className="hub-card-body">
           <div className="hub-card-title">Моя страница</div>
