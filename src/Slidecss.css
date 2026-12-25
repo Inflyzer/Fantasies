@@ -44,6 +44,7 @@
   border-radius: 0;
   background: var(--t-solid, #18040e);
   border: 1px solid var(--t-border-hi);
+  border-right: none;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 20px var(--t-glow);
   display: flex;
   flex-direction: column;
@@ -106,19 +107,19 @@
   background: var(--t-bg, radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208));
   display: flex;
   justify-content: center;
-  padding: 16px 0 6px;
+  padding: 0;
   box-sizing: border-box;
 }
 
 .album-inner.is-carousel-view {
   max-width: 100%;
-  gap: 8px;
+  gap: 0;
 }
 
 .album-inner.is-carousel-view .album-top-bar {
-  max-width: 400px;
-  width: calc(100% - 32px);
-  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  margin: 0;
 }
 
 .album-carousel-stage {

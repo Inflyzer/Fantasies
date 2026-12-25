@@ -89,7 +89,7 @@ export default function Profile({
   };
 
   return (
-    <div className="feed-container">
+    <div className="feed-container profile-page-wrap">
       {menuOpen && (
         <div
           className="profile-menu-backdrop"
@@ -249,13 +249,10 @@ export default function Profile({
       <div className="profile-banner">
         <div className="profile-banner-top">
           <Stage
-            isOwner={isOwner}
             profileAuthor={profileAuthor}
             photos={photos}
             avatarUrl={avatarUrl}
             loading={loading}
-            uploadingPct={uploadingPct}
-            onUpload={uploadPhotos}
             onAlbumChange={onAlbumChange}
           />
         </div>
