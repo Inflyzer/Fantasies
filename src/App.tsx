@@ -56,11 +56,7 @@ export default function App() {
   return (
     <div className={`page page-app ${scopeThemeClass}`}>
       {s.view === 'hub' ? (
-        <Hub
-          myAvatarUrl={s.myAvatarUrl}
-          onGoTo={(next) => s.goTo(next)}
-          onOpenCategory={(cat) => s.openCategory(cat)}
-        />
+        <Hub onOpenCategory={(cat) => s.openCategory(cat)} />
       ) : s.view === 'profile' ? (
         <Profile
           profileAuthor={s.activeProfileAuthor || s.displayName}

@@ -1,7 +1,6 @@
 import React from 'react';
-import { type CategoryId, type RouteView } from './Types';
+import { type CategoryId } from './Types';
 import { CATEGORIES_META, CATEGORY_LIST } from './Catalog';
-import { SparkArt } from './Arts';
 
 const HUB_CARD_CLASS: Record<CategoryId, string> = {
   startups: 'theme-startups',
@@ -11,35 +10,13 @@ const HUB_CARD_CLASS: Record<CategoryId, string> = {
 };
 
 interface Props {
-  myAvatarUrl: string | null;
-  onGoTo: (next: RouteView) => void;
   onOpenCategory: (cat: CategoryId) => void;
 }
 
-export default function Hub({
-  myAvatarUrl,
-  onGoTo,
-  onOpenCategory,
-}: Props) {
+export default function Hub({ onOpenCategory }: Props) {
   return (
     <div className="hub-container">
       <div className="hub-main-title">Главное меню</div>
-
-      <div className="hub-card theme-profile" onClick={() => onGoTo('profile')}>
-        <div className="avatar-wrap">
-          <div className={`hub-profile-avatar ${!myAvatarUrl ? 'is-placeholder' : ''}`}>
-            {myAvatarUrl ? (
-              <img src={myAvatarUrl} alt="Моя страница" className="avatar-img" />
-            ) : (
-              <SparkArt />
-            )}
-          </div>
-        </div>
-        <div className="hub-card-body">
-          <div className="hub-card-title">Моя страница</div>
-          <div className="hub-card-sub">Профиль, фото, чаты и закладки</div>
-        </div>
-      </div>
 
       <div className="hub-grid">
         {CATEGORY_LIST.map((cat) => (
