@@ -1,9 +1,9 @@
 import { supabase } from './Db';
 import { type ChatMessage } from './Msgs';
-import { type UploadedAttachment } from './Send';
+import { deleteChatFiles, type UploadedAttachment } from './Send';
 
 export function makeDirectRoomKey(userA: string, userB: string): string {
-  return [userA.trim().toLowerCase(), userB.trim().toLowerCase()].sort().join('__');
+  return [userA.trim(), userB.trim()].sort().join('__');
 }
 
 export async function markDirectRead(roomKey: string, author: string) {
@@ -21,7 +21,7 @@ export async function countDirectUnread(author: string): Promise<number> {
   const { data: msgs } = await supabase
     .from('direct_messages')
     .select('room_key, seq_id')
-    .ilike('recipient', author);
+    .eq('recipient', author);
 
   if (!msgs || msgs.length === 0) return 0;
 
@@ -29,7 +29,7 @@ export async function countDirectUnread(author: string): Promise<number> {
   const { data: reads } = await supabase
     .from('direct_reads')
     .select('room_key, last_read_seq, hidden')
-    .ilike('author', author)
+    .eq('author', author)
     .in('room_key', roomKeys);
 
   const readMap = new Map<string, { seq: number; hidden: boolean }>();
@@ -50,6 +50,60 @@ export async function countDirectUnread(author: string): Promise<number> {
     }
   }
   return unread;
+}
+
+export async function purgeDirectRoomIfEmpty(roomKey: string) {
+  if (!roomKey) return;
+
+  const { data: msgs } = await supabase
+    .from('direct_messages')
+    .select('id, file_url, attachments')
+    .eq('room_key', roomKey);
+
+  if (!msgs || msgs.length === 0) {
+    await supabase.from('direct_reads').delete().eq('room_key', roomKey);
+    return;
+  }
+
+  const { data: reads } = await supabase
+    .from('direct_reads')
+    .select('author, hidden')
+    .eq('room_key', roomKey);
+
+  const participants = roomKey.split('__').filter(Boolean);
+  const hiddenAuthors = new Set(
+    (reads || []).filter((r: any) => Boolean(r.hidden)).map((r: any) => String(r.author))
+  );
+
+  const bothHidden =
+    participants.length >= 2 && participants.every((p) => hiddenAuthors.has(p));
+
+  if (!bothHidden) return;
+
+  const paths = new Set<string>();
+  const marker = '/chat-files/';
+  const collectUrl = (url?: string | null) => {
+    if (!url) return;
+    const idx = url.indexOf(marker);
+    if (idx !== -1) {
+      const raw = url.slice(idx + marker.length).split('?')[0];
+      if (raw) paths.add(decodeURIComponent(raw));
+    }
+  };
+
+  for (const m of msgs as any[]) {
+    collectUrl(m.file_url);
+    if (Array.isArray(m.attachments)) {
+      for (const a of m.attachments) collectUrl(a?.url);
+    }
+  }
+
+  await supabase.from('direct_messages').delete().eq('room_key', roomKey);
+  await supabase.from('direct_reads').delete().eq('room_key', roomKey);
+
+  if (paths.size > 0) {
+    await deleteChatFiles(Array.from(paths));
+  }
 }
 
 export async function sendDirectMessage(
@@ -84,7 +138,7 @@ export async function sendDirectMessage(
       .from('direct_reads')
       .update({ hidden: false })
       .eq('room_key', roomKey)
-      .ilike('author', recipient);
+      .eq('author', recipient);
   }
 
   const mapped: ChatMessage | null = res.data
@@ -114,7 +168,7 @@ export async function hideDirectDialog(roomKey: string, author: string) {
 
   const maxSeq = Number(maxRow?.seq_id || 0);
 
-  return supabase.from('direct_reads').upsert([
+  await supabase.from('direct_reads').upsert([
     {
       room_key: roomKey,
       author,
@@ -123,4 +177,6 @@ export async function hideDirectDialog(roomKey: string, author: string) {
       updated_at: new Date().toISOString(),
     },
   ]);
+
+  await purgeDirectRoomIfEmpty(roomKey);
 }

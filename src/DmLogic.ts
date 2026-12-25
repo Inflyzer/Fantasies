@@ -9,6 +9,7 @@ import {
   makeDirectRoomKey,
   markDirectRead,
   sendDirectMessage,
+  purgeDirectRoomIfEmpty,
 } from './DmSend';
 import { type ChatMessage } from './Msgs';
 import { type PendingFileItem } from './Logic';
@@ -239,6 +240,7 @@ export function useDirectChatController(
       if (pathsToDelete.length > 0) {
         await deleteChatFiles(pathsToDelete);
       }
+      await purgeDirectRoomIfEmpty(roomKey);
     } else {
       alert('Ошибка удаления: ' + error.message);
     }
