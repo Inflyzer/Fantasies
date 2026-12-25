@@ -124,7 +124,10 @@ export default function DirectRooms({
                       </div>
                     </div>
                     <div className="chat-room-preview" style={{ marginTop: 3 }}>
-                      <span className="chat-room-preview-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span
+                        className="chat-room-preview-text"
+                        style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                      >
                         {r.lastText}
                       </span>
                     </div>
@@ -132,11 +135,27 @@ export default function DirectRooms({
                   <button
                     type="button"
                     className="room-action-btn room-hide-btn"
-                    style={{ width: 32, height: 32, flex: '0 0 32px' }}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      flex: '0 0 32px',
+                      borderRadius: 10,
+                      border: '1px solid var(--t-danger-border)',
+                      background: 'var(--t-danger-bg)',
+                      color: 'var(--t-danger-text)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      cursor: 'pointer',
+                    }}
                     onClick={(e) => handleHide(e, r)}
                     title="Удалить диалог"
                   >
-                    ✕
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
                   </button>
                 </div>
               </div>

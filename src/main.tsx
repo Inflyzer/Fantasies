@@ -6,18 +6,8 @@ import './Themes.css';
 import './Themes2.css';
 import './Audio.css';
 import './ChatActions.css';
-
-document.addEventListener(
-  'contextmenu',
-  (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target && target.closest('input, textarea, [contenteditable="true"]')) {
-      return;
-    }
-    e.preventDefault();
-  },
-  { capture: true }
-);
+import './ChatMenus.css';
+import './Forward.css';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -25,6 +15,18 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(swUrl).catch(() => {});
   });
 }
+
+document.addEventListener(
+  'contextmenu',
+  (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      return;
+    }
+    e.preventDefault();
+  },
+  { capture: true }
+);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
