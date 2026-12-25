@@ -34,6 +34,7 @@
   flex-shrink: 0;
   z-index: 85;
   display: flex;
+  margin: 0;
 }
 
 .album-dropdown-menu {
@@ -42,7 +43,7 @@
   right: 0;
   min-width: 220px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--t-solid, #18040e);
   border: 1px solid var(--t-border-hi);
@@ -108,20 +109,20 @@
   background: var(--t-bg, radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208));
   display: flex;
   justify-content: center;
-  padding: 8px 0 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
 .album-inner.is-carousel-view {
   max-width: none;
   width: 100%;
-  gap: 6px;
+  gap: 0;
 }
 
 .album-inner.is-carousel-view .album-top-bar {
-  max-width: 400px;
-  width: calc(100% - 20px);
-  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  margin: 0;
 }
 
 .album-carousel-stage {
