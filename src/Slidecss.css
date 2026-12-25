@@ -4,16 +4,22 @@
 }
 
 .album-drop-zone.is-hover-avatar {
+  color: #fef3c7 !important;
+}
+
+.album-drop-zone.is-hover-avatar::before {
   border-color: #fbbf24 !important;
   background: rgba(251, 191, 36, 0.24) !important;
-  color: #fef3c7 !important;
   box-shadow: 0 0 18px rgba(251, 191, 36, 0.7) !important;
 }
 
 .album-drop-zone.is-hover-delete {
+  color: #fecdd3 !important;
+}
+
+.album-drop-zone.is-hover-delete::before {
   border-color: #f43f5e !important;
   background: rgba(244, 63, 94, 0.24) !important;
-  color: #fecdd3 !important;
   box-shadow: 0 0 18px rgba(244, 63, 94, 0.7) !important;
 }
 
@@ -43,7 +49,7 @@
   right: 0;
   min-width: 220px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--t-solid, #18040e);
   border: 1px solid var(--t-border-hi);
@@ -143,7 +149,7 @@
 .album-carousel-img {
   max-width: 100%;
   max-height: 100%;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   object-fit: contain;
   display: block;
 }

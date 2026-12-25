@@ -11,18 +11,19 @@
   padding: 0;
   box-sizing: border-box;
   overflow: hidden;
+  background: var(--t-bg);
 }
 
 .hub-card {
   position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
   width: 100%;
   padding: clamp(12px, 2.6dvh, 26px) clamp(16px, 5vw, 28px);
   border-radius: 0 !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-top: none !important;
+  border: none !important;
+  background: transparent !important;
   box-shadow: none !important;
   display: flex;
   align-items: center;
@@ -35,8 +36,17 @@
   transition: filter 0.14s ease;
 }
 
-.hub-card:last-child {
-  border-bottom: none !important;
+.hub-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 14px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 12px 28px -8px var(--t-glow);
+  pointer-events: none;
+  box-sizing: border-box;
 }
 
 .hub-card:active {

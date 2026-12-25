@@ -138,7 +138,7 @@
 }
 
 /* Карточки Главного меню */
-.hub-card.theme-profile {
+.hub-card.theme-profile::before {
   background: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
   border: 1px solid rgba(110, 231, 183, 0.42);
   box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.42);
@@ -147,10 +147,10 @@
   color: #6ee7b7;
 }
 
-.hub-card.theme-startups,
-.hub-card.theme-travel,
-.hub-card.theme-stories,
-.hub-card.theme-fantasies {
+.hub-card.theme-startups::before,
+.hub-card.theme-travel::before,
+.hub-card.theme-stories::before,
+.hub-card.theme-fantasies::before {
   background: var(--t-bg);
   border: 1px solid var(--t-border);
   box-shadow: 0 12px 28px -8px var(--t-glow);
