@@ -1,0 +1,106 @@
+.fwd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.fwd-modal-box {
+  width: 100%;
+  max-width: 380px;
+  max-height: 78dvh;
+  background: var(--t-solid, #18040e);
+  border: 1px solid var(--t-border-hi);
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.88), 0 0 24px var(--t-glow);
+  box-sizing: border-box;
+}
+.fwd-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fwd-modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+.fwd-tabs {
+  display: flex;
+  gap: 6px;
+}
+.fwd-tab-btn {
+  flex: 1;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: var(--t-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fwd-tab-btn.active {
+  background: var(--t-grad);
+  border-color: var(--t-border-hi);
+  color: #fff;
+}
+.fwd-list {
+  flex: 1;
+  min-height: 140px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fwd-target-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--t-border);
+  background: var(--t-deep);
+  color: #fff;
+  cursor: pointer;
+  user-select: none;
+}
+.fwd-target-row.is-checked {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+}
+.fwd-target-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fwd-target-sub {
+  font-size: 11px;
+  color: var(--t-accent);
+  opacity: 0.85;
+}
+.fwd-send-multi-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  background: var(--t-grad);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}

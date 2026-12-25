@@ -1,67 +1,25 @@
 import { supabase } from './Db';
-import { type ChatMessage } from './Msgs';
+import { type ChatMessage, type QuoteItem } from './ChatTypes';
 import { type UploadedAttachment } from './Send';
 
-export function makeDirectRoomKey(userA: string, userB: string): string {
-  return [userA.trim().toLowerCase(), userB.trim().toLowerCase()].sort().join('__');
+export function getRoomKey(a: string, b: string): string {
+  return [a.trim().toLowerCase(), b.trim().toLowerCase()].sort().join('::');
 }
 
 export async function markDirectRead(roomKey: string, author: string) {
-  if (!roomKey || !author) return;
-  const { error } = await supabase.rpc('mark_direct_read', {
-    p_room_key: roomKey,
-    p_author: author,
-  });
-  if (error) console.error('mark_direct_read error:', error.message);
-}
-
-export async function countDirectUnread(author: string): Promise<number> {
-  if (!author) return 0;
-
-  const { data: msgs } = await supabase
-    .from('direct_messages')
-    .select('room_key, seq_id')
-    .ilike('recipient', author);
-
-  if (!msgs || msgs.length === 0) return 0;
-
-  const roomKeys = Array.from(new Set(msgs.map((m: any) => String(m.room_key))));
-  const { data: reads } = await supabase
-    .from('direct_reads')
-    .select('room_key, last_read_seq, hidden')
-    .ilike('author', author)
-    .in('room_key', roomKeys);
-
-  const readMap = new Map<string, { seq: number; hidden: boolean }>();
-  for (const r of reads || []) {
-    readMap.set(String(r.room_key), {
-      seq: Number(r.last_read_seq || 0),
-      hidden: Boolean(r.hidden),
-    });
-  }
-
-  let unread = 0;
-  for (const m of msgs as any[]) {
-    const rk = String(m.room_key);
-    const st = readMap.get(rk);
-    if (st?.hidden) continue;
-    if (Number(m.seq_id || 0) > (st?.seq || 0)) {
-      unread += 1;
-    }
-  }
-  return unread;
+  await supabase.rpc('mark_direct_read', { p_room_key: roomKey, p_author: author });
 }
 
 export async function sendDirectMessage(
   sender: string,
   recipient: string,
   text: string,
-  attachments: UploadedAttachment[] = []
+  attachments: UploadedAttachment[] = [],
+  quotes: QuoteItem[] = []
 ) {
-  const roomKey = makeDirectRoomKey(sender, recipient);
+  const roomKey = getRoomKey(sender, recipient);
   const first = attachments[0] || null;
-
-  const payload: Record<string, any> = {
+  const payload = {
     room_key: roomKey,
     sender,
     recipient,
@@ -70,57 +28,118 @@ export async function sendDirectMessage(
     file_name: first?.name || null,
     file_type: first?.type || null,
     attachments: attachments.map((a) => ({ url: a.url, name: a.name, type: a.type })),
+    quotes,
   };
 
   const res = await supabase
     .from('direct_messages')
     .insert([payload])
-    .select('id, seq_id, sender, recipient, text, created_at, file_url, file_name, file_type, attachments')
+    .select('id, seq_id, sender, text, created_at, file_url, file_name, file_type, attachments, quotes, forwarded_from')
     .single();
 
   if (res.data) {
     await markDirectRead(roomKey, sender);
     await supabase
       .from('direct_reads')
-      .update({ hidden: false })
-      .eq('room_key', roomKey)
-      .ilike('author', recipient);
+      .upsert([{ room_key: roomKey, author: recipient, hidden: false }], { onConflict: 'room_key,author' });
+    return {
+      data: { ...res.data, author: res.data.sender } as ChatMessage,
+      error: null,
+    };
   }
-
-  const mapped: ChatMessage | null = res.data
-    ? {
-        id: res.data.id,
-        author: res.data.sender,
-        text: res.data.text || '',
-        created_at: res.data.created_at,
-        file_url: res.data.file_url,
-        file_name: res.data.file_name,
-        file_type: res.data.file_type,
-        attachments: res.data.attachments,
-      }
-    : null;
-
-  return { data: mapped, error: res.error };
+  return { data: null, error: res.error };
 }
 
-export async function hideDirectDialog(roomKey: string, author: string) {
-  const { data: maxRow } = await supabase
+export async function hideDirectRoom(roomKey: string, author: string) {
+  return supabase
+    .from('direct_reads')
+    .upsert([{ room_key: roomKey, author, hidden: true, updated_at: new Date().toISOString() }]);
+}
+
+export async function countUnreadDirectForAuthor(author: string): Promise<number> {
+  if (!author) return 0;
+  const { data: msgs } = await supabase
     .from('direct_messages')
-    .select('seq_id')
-    .eq('room_key', roomKey)
-    .order('seq_id', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .select('room_key, seq_id')
+    .ilike('recipient', author);
+  if (!msgs || msgs.length === 0) return 0;
 
-  const maxSeq = Number(maxRow?.seq_id || 0);
+  const { data: reads } = await supabase
+    .from('direct_reads')
+    .select('room_key, last_read_seq')
+    .ilike('author', author);
 
-  return supabase.from('direct_reads').upsert([
-    {
-      room_key: roomKey,
-      author,
-      last_read_seq: maxSeq,
-      hidden: true,
-      updated_at: new Date().toISOString(),
-    },
+  const readMap = new Map<string, number>();
+  for (const r of reads || []) readMap.set(r.room_key, Number(r.last_read_seq || 0));
+
+  let total = 0;
+  for (const m of msgs) {
+    if (Number(m.seq_id || 0) > (readMap.get(m.room_key) || 0)) total += 1;
+  }
+  return total;
+}
+
+export interface DirectRoomItem {
+  roomKey: string;
+  peerAuthor: string;
+  lastText: string;
+  lastTime: string;
+  lastTs: string;
+  unreadCount: number;
+}
+
+export async function fetchDirectRooms(author: string): Promise<DirectRoomItem[]> {
+  const meLow = author.trim().toLowerCase();
+  const [{ data: msgs }, { data: reads }] = await Promise.all([
+    supabase
+      .from('direct_messages')
+      .select('seq_id, room_key, sender, recipient, text, file_type, created_at')
+      .or(`sender.ilike.${author},recipient.ilike.${author}`)
+      .order('seq_id', { ascending: false }),
+    supabase.from('direct_reads').select('room_key, last_read_seq, hidden').ilike('author', author),
   ]);
+
+  const readMap = new Map<string, { seq: number; hidden: boolean }>();
+  for (const r of reads || []) {
+    readMap.set(r.room_key, { seq: Number(r.last_read_seq || 0), hidden: Boolean(r.hidden) });
+  }
+
+  const byRoom = new Map<string, any[]>();
+  for (const m of msgs || []) {
+    const arr = byRoom.get(m.room_key) || [];
+    arr.push(m);
+    byRoom.set(m.room_key, arr);
+  }
+
+  const items: DirectRoomItem[] = [];
+  byRoom.forEach((roomMsgs, roomKey) => {
+    const info = readMap.get(roomKey);
+    const last = roomMsgs[0];
+    let unread = 0;
+    for (const m of roomMsgs) {
+      if (Number(m.seq_id || 0) <= (info?.seq || 0)) break;
+      if (m.sender.toLowerCase() !== meLow) unread += 1;
+    }
+    if (info?.hidden && unread === 0) return;
+    const peer = last.sender.toLowerCase() === meLow ? last.recipient : last.sender;
+    const lastText = last.text?.trim()
+      ? last.text.trim()
+      : last.file_type?.startsWith('audio/')
+      ? '🎤 Голосовое'
+      : last.file_type?.startsWith('image/')
+      ? '📷 Фото'
+      : last.file_type
+      ? '📎 Файл'
+      : 'Пересланное сообщение';
+    items.push({
+      roomKey,
+      peerAuthor: peer,
+      lastText,
+      lastTime: new Date(last.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      lastTs: last.created_at,
+      unreadCount: unread,
+    });
+  });
+
+  return items.sort((a, b) => b.lastTs.localeCompare(a.lastTs));
 }

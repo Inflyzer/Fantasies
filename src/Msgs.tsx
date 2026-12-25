@@ -1,55 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './Db';
-import { SparkArt } from './Arts';
-import { MsgFile, type AttachmentItem } from './Attach';
+import { type ChatMessage } from './ChatTypes';
+import MsgItem from './MsgItem';
 
-export type { AttachmentItem };
-
-export interface ChatMessage {
-  id: string;
-  author: string;
-  text: string;
-  created_at: string;
-  file_url?: string | null;
-  file_name?: string | null;
-  file_type?: string | null;
-  attachments?: AttachmentItem[] | null;
-}
+export type { ChatMessage };
 
 interface Props {
   messages: ChatMessage[];
   loading: boolean;
   currentAuthor: string;
   editingMsgId: string | null;
-  onEdit: (m: ChatMessage) => void;
-  onDelete: (id: string) => void;
-}
-
-function formatMsgTime(iso: string) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const now = new Date();
-  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
-  if (sameDay) return time;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (
-    d.getFullYear() === yesterday.getFullYear() &&
-    d.getMonth() === yesterday.getMonth() &&
-    d.getDate() === yesterday.getDate()
-  ) {
-    return `Вчера, ${time}`;
-  }
-  return `${d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}, ${time}`;
-}
-
-function openAuthorProfile(author: string) {
-  if (!author) return;
-  window.dispatchEvent(new CustomEvent('app:open-profile', { detail: author }));
+  selectedIds: Set<string>;
+  onShortClick: (m: ChatMessage, x: number, y: number) => void;
+  onLongPress: (m: ChatMessage) => void;
 }
 
 export default function ChatList({
@@ -57,16 +20,19 @@ export default function ChatList({
   loading,
   currentAuthor,
   editingMsgId,
-  onEdit,
-  onDelete,
+  selectedIds,
+  onShortClick,
+  onLongPress,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
-  const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
+  const [highlightId, setHighlightId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!editingMsgId) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, editingMsgId]);
+    if (!editingMsgId && selectedIds.size === 0) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, editingMsgId, selectedIds.size]);
 
   const authorsKey = useMemo(() => {
     const set = new Set<string>();
@@ -78,32 +44,30 @@ export default function ChatList({
 
   useEffect(() => {
     if (!authorsKey) return;
-    let cancelled = false;
-
     supabase
       .from('user_avatars')
       .select('author, url')
       .in('author', authorsKey.split('|'))
       .then(({ data }) => {
-        if (cancelled || !data) return;
+        if (!data) return;
         const next: Record<string, string> = {};
         for (const row of data) {
           if (row.author && row.url) next[row.author.toLowerCase()] = row.url;
         }
         setAvatarsMap(next);
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [authorsKey]);
 
-  const getFiles = (m: ChatMessage): AttachmentItem[] => {
-    if (Array.isArray(m.attachments) && m.attachments.length > 0) return m.attachments;
-    if (m.file_url) {
-      return [{ url: m.file_url, name: m.file_name || 'Файл', type: m.file_type || '' }];
-    }
-    return [];
+  const handleJump = (id: string) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightId(id);
+    window.setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 1400);
+  };
+
+  const openProfile = (author: string) => {
+    window.dispatchEvent(new CustomEvent('app:open-profile', { detail: author }));
   };
 
   return (
@@ -113,68 +77,23 @@ export default function ChatList({
       ) : messages.length === 0 ? (
         <p className="chat-empty">Сообщений пока нет. Напиши первым!</p>
       ) : (
-        messages.map((m) => {
-          const isMine = m.author === currentAuthor;
-          const files = getFiles(m);
-          const avatarUrl = !isMine ? avatarsMap[m.author.toLowerCase()] : undefined;
-
-          if (isMine) {
-            return (
-              <div key={m.id} className="chat-msg mine">
-                {files.map((f, i) => (
-                  <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                ))}
-                {m.text && <div className="chat-msg-text">{m.text}</div>}
-                <div className="chat-msg-footer">
-                  <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                  {m.text && (
-                    <button type="button" className="msg-edit-btn" onClick={() => onEdit(m)} title="Редактировать">
-                      ✎
-                    </button>
-                  )}
-                  <button type="button" className="msg-del-btn" onClick={() => onDelete(m.id)} title="Удалить">
-                    ✕
-                  </button>
-                </div>
-              </div>
-            );
-          }
-
-          return (
-            <div key={m.id} className="chat-msg-row">
-              <button
-                type="button"
-                className={`chat-msg-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}
-                onClick={() => openAuthorProfile(m.author)}
-                aria-label={`Страница ${m.author}`}
-              >
-                {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
-              </button>
-
-              <div className="chat-msg">
-                <div className="chat-msg-author clickable" onClick={() => openAuthorProfile(m.author)}>
-                  {m.author}
-                </div>
-                {files.map((f, i) => (
-                  <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                ))}
-                {m.text && <div className="chat-msg-text">{m.text}</div>}
-                <div className="chat-msg-footer">
-                  <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })
+        messages.map((m) => (
+          <MsgItem
+            key={m.id}
+            msg={m}
+            isMine={m.author === currentAuthor}
+            avatarUrl={avatarsMap[m.author.toLowerCase()]}
+            selectMode={selectedIds.size > 0}
+            selected={selectedIds.has(m.id)}
+            highlighted={highlightId === m.id}
+            onShortClick={onShortClick}
+            onLongPress={onLongPress}
+            onJumpToQuote={handleJump}
+            onOpenAuthor={openProfile}
+          />
+        ))
       )}
-
       <div ref={bottomRef} />
-
-      {previewImg && (
-        <div className="img-lightbox" onClick={() => setPreviewImg(null)}>
-          <img src={previewImg} alt="Просмотр" />
-        </div>
-      )}
     </div>
   );
 }

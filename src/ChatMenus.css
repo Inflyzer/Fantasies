@@ -1,0 +1,96 @@
+.msg-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(0, 0, 0, 0.35);
+}
+.msg-popup-menu {
+  position: fixed;
+  z-index: 265;
+  width: 196px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--t-solid, #18040e);
+  border: 1px solid var(--t-border-hi);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 20px var(--t-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-sizing: border-box;
+}
+.msg-popup-item {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.msg-popup-item:active {
+  background: var(--t-tint-hi);
+}
+.msg-popup-item.is-danger {
+  color: var(--t-danger-text);
+}
+.msg-popup-item.is-danger:active {
+  background: var(--t-danger-bg);
+}
+.msg-select-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.msg-select-cancel {
+  width: 42px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: var(--t-text);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.msg-select-btn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 14px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msg-select-btn:active:not(:disabled) {
+  background: var(--t-tint-hi);
+}
+.msg-select-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.msg-select-btn.is-danger {
+  color: var(--t-danger-text);
+  border-color: var(--t-danger-border);
+  background: var(--t-danger-bg);
+}
+.msg-select-btn.is-danger:disabled {
+  opacity: 0.28;
+}

@@ -5,6 +5,19 @@ import './Base.css';
 import './Themes.css';
 import './Themes2.css';
 import './Audio.css';
+import './ChatActions.css';
+
+document.addEventListener(
+  'contextmenu',
+  (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('input, textarea, [contenteditable="true"]')) {
+      return;
+    }
+    e.preventDefault();
+  },
+  { capture: true }
+);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

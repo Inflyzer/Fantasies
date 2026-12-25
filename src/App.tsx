@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppSession } from './Session';
 import { CATEGORIES_META } from './Link';
+import { type ForwardTarget, type PendingForwardBatch } from './ChatTypes';
 import AppHeader from './Header';
 import Auth from './Auth';
 import Hub from './Hub';
@@ -17,6 +18,7 @@ const THEME_STORAGE_KEY = 'app_profile_theme';
 
 export default function App() {
   const s = useAppSession();
+  const [forwardBatch, setForwardBatch] = useState<PendingForwardBatch | null>(null);
   const [profileTheme, setProfileTheme] = useState<ProfileThemeId>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as ProfileThemeId | null;
     return saved && ['malachite', 'startups', 'travel', 'stories', 'fantasies'].includes(saved)
@@ -27,6 +29,17 @@ export default function App() {
   const handleSelectTheme = (nextTheme: ProfileThemeId) => {
     setProfileTheme(nextTheme);
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  };
+
+  const handleNavigateForward = (target: ForwardTarget, batch: PendingForwardBatch) => {
+    setForwardBatch(batch);
+    if (target.type === 'direct' && target.peerAuthor) {
+      s.openDirectChat(target.peerAuthor);
+    } else if (target.type === 'branch' && target.category) {
+      s.openCategory(target.category);
+      s.setPath(target.path || []);
+      s.setSharedChatKey(target.comboKey || '__GLOBAL__');
+    }
   };
 
   if (!s.authReady) {
@@ -46,8 +59,14 @@ export default function App() {
       <div className="page page-app ptheme-malachite">
         <Hub
           myAvatarUrl={s.myAvatarUrl}
-          onGoTo={(next) => s.goTo(next)}
-          onOpenCategory={(cat) => s.openCategory(cat)}
+          onGoTo={(next) => {
+            setForwardBatch(null);
+            s.goTo(next);
+          }}
+          onOpenCategory={(cat) => {
+            setForwardBatch(null);
+            s.openCategory(cat);
+          }}
         />
         <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
       </div>
@@ -65,7 +84,10 @@ export default function App() {
         <AppHeader
           displayName={s.displayName}
           avatarUrl={s.myAvatarUrl}
-          onGoTo={(next) => s.goTo(next)}
+          onGoTo={(next) => {
+            setForwardBatch(null);
+            s.goTo(next);
+          }}
         />
       )}
 
@@ -78,11 +100,17 @@ export default function App() {
           albumFromGrid={s.albumFromGrid}
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
-          directUnread={s.directUnread}
+          unreadDirect={s.unreadDirect}
           profileTheme={profileTheme}
           onSelectTheme={handleSelectTheme}
-          onGoTo={(next) => s.goTo(next)}
-          onOpenDirectWith={(peer) => s.openDirectWith(peer)}
+          onGoTo={(next) => {
+            setForwardBatch(null);
+            s.goTo(next);
+          }}
+          onOpenDirect={(peer) => {
+            setForwardBatch(null);
+            s.openDirectChat(peer);
+          }}
           onSignOut={s.handleSignOut}
           onDeleteAccount={s.handleDeleteAccount}
           onAlbumChange={(mode, idx, fromGrid) => {
@@ -94,17 +122,28 @@ export default function App() {
       ) : s.view === 'direct' ? (
         <DirectRooms
           currentAuthor={s.displayName}
-          initialPeer={s.directPeer}
-          themeClass={scopeThemeClass}
-          onUnreadChanged={s.refreshDirectUnread}
-          onGoHome={() => s.goTo('hub')}
+          activePeer={s.directPeer}
+          initialForward={forwardBatch}
+          onSelectPeer={(peer) => {
+            if (!peer) setForwardBatch(null);
+            s.setDirectPeer(peer);
+          }}
+          onUnreadChanged={s.refreshTotalUnread}
+          onGoHome={() => {
+            setForwardBatch(null);
+            s.goTo('hub');
+          }}
+          onNavigateForward={handleNavigateForward}
         />
       ) : s.view === 'chats' ? (
         <MyChats
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
           onUnreadChanged={s.refreshTotalUnread}
-          onGoHome={() => s.goTo('hub')}
+          onGoHome={() => {
+            setForwardBatch(null);
+            s.goTo('hub');
+          }}
         />
       ) : s.view === 'bookmarks' ? (
         <Bookmarks
@@ -131,20 +170,27 @@ export default function App() {
           error={s.loadError}
           path={s.displayPath}
           sharedChatKey={s.sharedChatKey}
+          initialForward={forwardBatch}
           onOpenChatKey={(key) => s.setSharedChatKey(key)}
           onUnreadChanged={s.refreshTotalUnread}
           onCloseSharedChat={() => {
+            setForwardBatch(null);
             s.setSharedChatKey(null);
             s.refreshTotalUnread();
           }}
           onPathChange={(nextPath) => {
+            setForwardBatch(null);
             s.setSharedChatKey(null);
             s.setPath(nextPath);
           }}
-          onGoHub={() => s.goTo('hub')}
+          onGoHub={() => {
+            setForwardBatch(null);
+            s.goTo('hub');
+          }}
           onRetry={() => s.loadFantasies()}
           onCreateNew={() => s.handleCreateNew([])}
           onContinueBranch={() => s.handleCreateNew([...s.displayPath])}
+          onNavigateForward={handleNavigateForward}
         />
       )}
 

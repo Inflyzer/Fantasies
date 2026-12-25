@@ -1,5 +1,5 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './Db';
-import { type ChatMessage } from './Msgs';
+import { type ChatMessage, type QuoteItem } from './ChatTypes';
 import { type CategoryId } from './Link';
 import { compressImageFile } from './Compress';
 
@@ -11,12 +11,11 @@ export interface UploadedAttachment {
 }
 
 export async function markChatRead(category: CategoryId, comboKey: string, author: string) {
-  const { error } = await supabase.rpc('mark_chat_read', {
+  await supabase.rpc('mark_chat_read', {
     p_category: category,
     p_combo_key: comboKey,
     p_author: author,
   });
-  if (error) console.error('mark_chat_read error:', error.message);
 }
 
 export async function fetchChatMeta(
@@ -80,9 +79,7 @@ export async function toggleChatLike(
   nextLiked: boolean
 ) {
   if (nextLiked) {
-    return supabase
-      .from('branch_likes')
-      .upsert([{ category, combo_key: comboKey, author }]);
+    return supabase.from('branch_likes').upsert([{ category, combo_key: comboKey, author }]);
   }
   return supabase
     .from('branch_likes')
@@ -94,8 +91,7 @@ export async function toggleChatLike(
 
 export async function deleteChatFiles(storagePaths: string[]) {
   const valid = storagePaths.filter(Boolean);
-  if (valid.length === 0) return;
-  await supabase.storage.from('chat-files').remove(valid);
+  if (valid.length > 0) await supabase.storage.from('chat-files').remove(valid);
 }
 
 export function startChatFileUpload(
@@ -111,7 +107,6 @@ export function startChatFileUpload(
 
     const ext = file.name.split('.').pop() || 'bin';
     const safePath = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token || SUPABASE_ANON_KEY;
 
@@ -128,7 +123,6 @@ export function startChatFileUpload(
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
       };
-
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           const { data } = supabase.storage.from('chat-files').getPublicUrl(safePath);
@@ -137,16 +131,10 @@ export function startChatFileUpload(
             error: null,
           });
         } else {
-          let msg = `Ошибка ${xhr.status}`;
-          try {
-            const parsed = JSON.parse(xhr.responseText);
-            if (parsed.message) msg = parsed.message;
-          } catch {}
-          resolve({ attachment: null, error: msg });
+          resolve({ attachment: null, error: `Ошибка ${xhr.status}` });
         }
       };
-
-      xhr.onerror = () => resolve({ attachment: null, error: 'Ошибка сети при загрузке' });
+      xhr.onerror = () => resolve({ attachment: null, error: 'Ошибка сети' });
       xhr.onabort = () => resolve({ attachment: null, error: 'ABORTED' });
       xhr.send(formData);
     });
@@ -166,10 +154,11 @@ export async function sendChatMessage(
   comboKey: string,
   author: string,
   text: string,
-  attachments: UploadedAttachment[] = []
+  attachments: UploadedAttachment[] = [],
+  quotes: QuoteItem[] = []
 ) {
   const first = attachments[0] || null;
-  const payload: Record<string, any> = {
+  const payload = {
     category,
     combo_key: comboKey,
     author,
@@ -178,12 +167,13 @@ export async function sendChatMessage(
     file_name: first?.name || null,
     file_type: first?.type || null,
     attachments: attachments.map((a) => ({ url: a.url, name: a.name, type: a.type })),
+    quotes,
   };
 
   const res = await supabase
     .from('branch_messages')
     .insert([payload])
-    .select('id, seq_id, author, text, created_at, file_url, file_name, file_type, attachments')
+    .select('id, seq_id, author, text, created_at, file_url, file_name, file_type, attachments, quotes, forwarded_from')
     .single();
 
   if (res.data && comboKey !== '__GLOBAL__') {

@@ -5,6 +5,7 @@ import { norm, getComboKey, getCardsForPath } from './Tree';
 import { buildMenuShareUrl, useShareCopy, CATEGORIES_META, type CategoryId } from './Link';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Hook';
+import { type ForwardTarget, type PendingForwardBatch } from './ChatTypes';
 import Chat from './Chat';
 import FeedCard from './Card';
 
@@ -16,6 +17,7 @@ interface Props {
   error: string;
   path: string[];
   sharedChatKey?: string | null;
+  initialForward?: PendingForwardBatch | null;
   onOpenChatKey?: (key: string) => void;
   onUnreadChanged?: () => void;
   onCloseSharedChat?: () => void;
@@ -24,11 +26,27 @@ interface Props {
   onRetry: () => void;
   onCreateNew: () => void;
   onContinueBranch: () => void;
+  onNavigateForward?: (target: ForwardTarget, batch: PendingForwardBatch) => void;
 }
 
 export default function Feed({
-  category, fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
-  onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
+  category,
+  fantasies,
+  currentAuthor,
+  loading,
+  error,
+  path,
+  sharedChatKey = null,
+  initialForward = null,
+  onOpenChatKey,
+  onUnreadChanged,
+  onCloseSharedChat,
+  onPathChange,
+  onGoHub,
+  onRetry,
+  onCreateNew,
+  onContinueBranch,
+  onNavigateForward,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const { isCopied, triggerShare } = useShareCopy();
@@ -109,8 +127,16 @@ export default function Feed({
   };
 
   const {
-    msgCount, unreadCount, setUnreadCount, likesCount, isLiked, liking,
-    toggleLike, cardLikesMap, likingCardKey, toggleCardLike,
+    msgCount,
+    unreadCount,
+    setUnreadCount,
+    likesCount,
+    isLiked,
+    liking,
+    toggleLike,
+    cardLikesMap,
+    likingCardKey,
+    toggleCardLike,
   } = useFeedStats(category, comboKey, cardKeys, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
@@ -129,7 +155,11 @@ export default function Feed({
         category={category}
         path={sharedChatWords}
         currentAuthor={currentAuthor}
-        onRead={() => { setUnreadCount(0); onUnreadChanged?.(); }}
+        initialForward={initialForward}
+        onRead={() => {
+          setUnreadCount(0);
+          onUnreadChanged?.();
+        }}
         onClose={() => {
           setUnreadCount(0);
           onPathChange(sharedChatWords);
@@ -140,6 +170,7 @@ export default function Feed({
           setSearchQuery('');
           onGoHub();
         }}
+        onNavigateForward={onNavigateForward}
       />
     );
   }
@@ -152,15 +183,25 @@ export default function Feed({
       {isBranchFinished ? (
         <div className="final-chain-card">
           <div className="crumb-pills-list">
-            {path.map((step, idx) => <span key={idx} className="crumb-subpill final-subpill">{step}</span>)}
+            {path.map((step, idx) => (
+              <span key={idx} className="crumb-subpill final-subpill">
+                {step}
+              </span>
+            ))}
           </div>
         </div>
       ) : path.length === 0 ? (
-        <div className="breadcrumbs">{catMeta.icon} {catMeta.title}</div>
+        <div className="breadcrumbs">
+          {catMeta.icon} {catMeta.title}
+        </div>
       ) : (
         <div className="breadcrumbs breadcrumbs-pills">
           <div className="crumb-pills-list">
-            {path.map((step, idx) => <span key={idx} className="crumb-subpill">{step}</span>)}
+            {path.map((step, idx) => (
+              <span key={idx} className="crumb-subpill">
+                {step}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -170,20 +211,31 @@ export default function Feed({
           <button type="button" className="btn-ghost nav-btn" onClick={onGoHub}>
             ← В главное меню
           </button>
-          <button type="button" className="btn-pink nav-btn" style={{ padding: '10px 12px', fontSize: 13 }} onClick={onCreateNew}>
+          <button
+            type="button"
+            className="btn-pink nav-btn"
+            style={{ padding: '10px 12px', fontSize: 13 }}
+            onClick={onCreateNew}
+          >
             {catMeta.createLabel}
           </button>
         </div>
       ) : (
         <div className="nav-actions">
-          <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
+          <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>
+            ← Назад
+          </button>
+          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>
+            В меню категории
+          </button>
         </div>
       )}
 
       <div className="branch-top-actions">
         {path.length > 0 && (
-          <button type="button" className="btn-ghost grab-branch-btn" onClick={onContinueBranch}>Забрать</button>
+          <button type="button" className="btn-ghost grab-branch-btn" onClick={onContinueBranch}>
+            Забрать
+          </button>
         )}
         <button
           className="btn-ghost open-chat-btn"
@@ -215,7 +267,12 @@ export default function Feed({
             >
               {isCurrentBookmarked ? '★' : '☆'}
             </button>
-            <button type="button" className={`btn-ghost like-branch-btn ${isLiked ? 'liked' : ''}`} onClick={toggleLike} disabled={liking}>
+            <button
+              type="button"
+              className={`btn-ghost like-branch-btn ${isLiked ? 'liked' : ''}`}
+              onClick={toggleLike}
+              disabled={liking}
+            >
               {isLiked ? '❤️' : '🤍'} {likesCount}
             </button>
           </>
@@ -231,7 +288,11 @@ export default function Feed({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-          {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
+          {searchQuery && (
+            <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>
+              ×
+            </button>
+          )}
         </div>
       )}
 
@@ -240,7 +301,9 @@ export default function Feed({
       ) : error ? (
         <div style={{ textAlign: 'center' }}>
           <p className="error-text">Ошибка: {error}</p>
-          <button className="btn-ghost" style={{ marginTop: 10 }} onClick={onRetry}>Повторить загрузку</button>
+          <button className="btn-ghost" style={{ marginTop: 10 }} onClick={onRetry}>
+            Повторить загрузку
+          </button>
         </div>
       ) : currentCards.length === 0 ? (
         path.length === 0 ? (
