@@ -1,0 +1,197 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from './Client';
+import { type UserPhoto } from './Types';
+import { startChatFileUpload, deleteChatFiles } from './Upload';
+
+const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+
+export function useProfilePhotos(
+  profileAuthor: string,
+  currentAuthor: string,
+  onAvatarUpdated?: (url: string | null) => void
+) {
+  const isOwner = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
+  const [photos, setPhotos] = useState<UserPhoto[]>([]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [uploadingPct, setUploadingPct] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [settingAvatar, setSettingAvatar] = useState(false);
+
+  const loadPhotos = useCallback(async () => {
+    if (!profileAuthor) return;
+    setLoading(true);
+    const [photosRes, avatarRes] = await Promise.all([
+      supabase
+        .from('user_photos')
+        .select('id, author, url, storage_path, sort_order, created_at')
+        .ilike('author', profileAuthor)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('user_avatars')
+        .select('url')
+        .ilike('author', profileAuthor)
+        .maybeSingle(),
+    ]);
+
+    if (!photosRes.error && photosRes.data) {
+      setPhotos(photosRes.data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 })));
+    }
+    setAvatarUrl(avatarRes.data?.url || null);
+    setLoading(false);
+  }, [profileAuthor]);
+
+  useEffect(() => {
+    loadPhotos();
+  }, [loadPhotos]);
+
+  const setAsAvatar = async (photo: UserPhoto, silent = false) => {
+    if (!isOwner || (settingAvatar && !silent)) return;
+
+    const isAlready = avatarUrl === photo.url;
+    if (!silent && !confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
+
+    setSettingAvatar(true);
+
+    if (isAlready) {
+      const { error } = await supabase.from('user_avatars').delete().eq('author', currentAuthor);
+      setSettingAvatar(false);
+      if (error) alert('Ошибка: ' + error.message);
+      else {
+        setAvatarUrl(null);
+        onAvatarUpdated?.(null);
+      }
+      return;
+    }
+
+    const { error } = await supabase
+      .from('user_avatars')
+      .upsert([{ author: currentAuthor, url: photo.url, updated_at: new Date().toISOString() }]);
+
+    setSettingAvatar(false);
+    if (error) {
+      alert('Не удалось установить аватар: ' + error.message);
+    } else {
+      setAvatarUrl(photo.url);
+      onAvatarUpdated?.(photo.url);
+    }
+  };
+
+  const uploadPhotos = async (rawFiles: File[], onSuccess?: () => void) => {
+    if (rawFiles.length === 0 || !isOwner) return;
+
+    const valid: File[] = [];
+    for (const f of rawFiles) {
+      if (!f.type.startsWith('image/')) {
+        alert(`Файл «${f.name}» не является фотографией и пропущен.`);
+      } else if (f.size > MAX_PHOTO_SIZE) {
+        alert(`Фото «${f.name}» больше 20 МБ и пропущено.`);
+      } else {
+        valid.push(f);
+      }
+    }
+
+    if (valid.length === 0) return;
+
+    let minOrder = photos.reduce((min, p) => Math.min(min, p.sort_order ?? 0), 0);
+
+    for (let i = 0; i < valid.length; i++) {
+      const file = valid[i];
+      setUploadingPct(0);
+      const { promise } = startChatFileUpload(file, (pct) => {
+        setUploadingPct(pct);
+      });
+
+      const { attachment, error } = await promise;
+      if (error || !attachment) {
+        alert(`Ошибка загрузки «${file.name}»: ${error || 'Неизвестная ошибка'}`);
+        continue;
+      }
+
+      minOrder -= 1;
+
+      const { data: inserted, error: dbErr } = await supabase
+        .from('user_photos')
+        .insert([
+          {
+            author: currentAuthor,
+            url: attachment.url,
+            storage_path: attachment.storagePath,
+            sort_order: minOrder,
+          },
+        ])
+        .select('id, author, url, storage_path, sort_order, created_at')
+        .single();
+
+      if (dbErr) {
+        alert('Ошибка сохранения фото: ' + dbErr.message);
+        await deleteChatFiles([attachment.storagePath]);
+      } else if (inserted) {
+        setPhotos((prev) => [{ ...inserted, sort_order: inserted.sort_order ?? minOrder }, ...prev]);
+        onSuccess?.();
+      }
+    }
+
+    setUploadingPct(null);
+  };
+
+  const deletePhoto = async (photo: UserPhoto, silent = false) => {
+    if (!isOwner || (deletingId && !silent)) return;
+    if (!silent && !confirm('Удалить эту фотографию?')) return;
+
+    setDeletingId(photo.id);
+    const { error } = await supabase.from('user_photos').delete().eq('id', photo.id);
+
+    if (error) {
+      alert('Ошибка удаления: ' + error.message);
+    } else {
+      setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+      if (avatarUrl === photo.url) {
+        await supabase.from('user_avatars').delete().eq('author', currentAuthor);
+        setAvatarUrl(null);
+        onAvatarUpdated?.(null);
+      }
+      if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
+    }
+    setDeletingId(null);
+  };
+
+  const savePhotosOrder = async (orderedList: UserPhoto[]) => {
+    if (!isOwner) return false;
+    setSavingOrder(true);
+    const updated = orderedList.map((item, index) => ({ ...item, sort_order: index }));
+    setPhotos(updated);
+
+    const results = await Promise.all(
+      updated.map((item) =>
+        supabase.from('user_photos').update({ sort_order: item.sort_order }).eq('id', item.id)
+      )
+    );
+
+    setSavingOrder(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      alert('Не удалось сохранить порядок: ' + failed.error.message);
+      await loadPhotos();
+      return false;
+    }
+    return true;
+  };
+
+  return {
+    isOwner,
+    photos,
+    avatarUrl,
+    loading,
+    uploadingPct,
+    deletingId,
+    savingOrder,
+    settingAvatar,
+    setAsAvatar,
+    uploadPhotos,
+    deletePhoto,
+    savePhotosOrder,
+  };
+}
