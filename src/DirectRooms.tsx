@@ -32,7 +32,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
   const { data: reads } = await supabase
     .from('direct_reads')
     .select('room_key, last_read_seq, hidden')
-    .ilike('author', currentAuthor);
+    .eq('author', currentAuthor);
 
   const readMap = new Map<string, { seq: number; hidden: boolean }>();
   for (const r of reads || []) {
@@ -45,7 +45,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
   const { data: recentRows } = await supabase
     .from('direct_messages')
     .select('room_key, seq_id, sender, recipient, text, file_type, created_at')
-    .or(`sender.ilike.${currentAuthor},recipient.ilike.${currentAuthor}`)
+    .or(`sender.eq.${currentAuthor},recipient.eq.${currentAuthor}`)
     .order('seq_id', { ascending: false })
     .limit(400);
 
@@ -74,7 +74,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
     .from('direct_messages')
     .select('room_key, seq_id')
     .in('room_key', visibleRoomKeys)
-    .ilike('recipient', currentAuthor)
+    .eq('recipient', currentAuthor)
     .gt('seq_id', Number.isFinite(minReadSeq) ? minReadSeq : 0);
 
   const unreadCountMap = new Map<string, number>();
@@ -96,8 +96,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
 
   for (const rk of visibleRoomKeys) {
     const lastMsg = latestByRoom.get(rk);
-    const isMeSender =
-      String(lastMsg.sender || '').toLowerCase() === currentAuthor.toLowerCase();
+    const isMeSender = String(lastMsg.sender || '') === currentAuthor;
     const peerAuthor = isMeSender ? String(lastMsg.recipient) : String(lastMsg.sender);
     peerNames.add(peerAuthor);
 
@@ -118,7 +117,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
 
     for (const row of avatars || []) {
       if (row.author && row.url) {
-        avatarsMap[String(row.author).toLowerCase()] = row.url;
+        avatarsMap[String(row.author)] = row.url;
       }
     }
   }
@@ -127,8 +126,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
     const lastMsg = r.lastMsg;
     let lastText = 'Нет сообщений';
     if (lastMsg) {
-      const prefix =
-        String(lastMsg.sender || '').toLowerCase() === currentAuthor.toLowerCase() ? 'Вы: ' : '';
+      const prefix = String(lastMsg.sender || '') === currentAuthor ? 'Вы: ' : '';
       if (lastMsg.text && lastMsg.text.trim()) {
         lastText = prefix + lastMsg.text.trim();
       } else if (lastMsg.file_type) {
@@ -142,7 +140,7 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
     return {
       roomKey: r.roomKey,
       peerAuthor: r.peerAuthor,
-      peerAvatar: avatarsMap[r.peerAuthor.toLowerCase()] || null,
+      peerAvatar: avatarsMap[r.peerAuthor] || null,
       lastText,
       lastTime: formatRoomTime(lastMsg?.created_at),
       lastTs: lastMsg?.created_at || '',
