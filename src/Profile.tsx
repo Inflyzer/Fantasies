@@ -83,6 +83,11 @@ export default function Profile({
     }
   };
 
+  const handleOpenGallery = () => {
+    setMenuOpen(false);
+    onAlbumChange('grid', 0, false);
+  };
+
   const runMenuAction = (fn: () => void) => {
     setMenuOpen(false);
     fn();
@@ -112,7 +117,14 @@ export default function Profile({
           </svg>
         </button>
 
-        <div className="breadcrumbs profile-top-title">{profileAuthor}</div>
+        <button
+          type="button"
+          className="breadcrumbs profile-top-title profile-top-title-btn"
+          onClick={handleOpenGallery}
+          aria-label="Открыть галерею"
+        >
+          {profileAuthor}
+        </button>
 
         <div className="profile-menu-anchor">
           <button
