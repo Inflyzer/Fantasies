@@ -40,13 +40,6 @@ function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
 
-function formatBirthDateDigits(iso: string | null): string {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-');
-  if (!y || !m || !d) return iso;
-  return `${d}.${m}.${y}`;
-}
-
 interface Props {
   profileAuthor: string;
   currentAuthor: string;
@@ -196,21 +189,19 @@ export default function Profile({
     if (ok) closeGenderPicker();
   };
 
-  const openAgeAction = () => {
-    if (!isOwner && !birthDate) return;
-    if (isOwner) {
-      if (birthDate) {
-        const [y, m, d] = birthDate.split('-').map(Number);
-        if (y && m && d) {
-          setDraftYear(y);
-          setDraftMonth(m);
-          setDraftDay(d);
-        }
-      } else {
-        setDraftYear(currentYear - 25);
-        setDraftMonth(6);
-        setDraftDay(15);
+  const openAgePicker = () => {
+    if (!isOwner) return;
+    if (birthDate) {
+      const [y, m, d] = birthDate.split('-').map(Number);
+      if (y && m && d) {
+        setDraftYear(y);
+        setDraftMonth(m);
+        setDraftDay(d);
       }
+    } else {
+      setDraftYear(currentYear - 25);
+      setDraftMonth(6);
+      setDraftDay(15);
     }
     setAgeModalOpen(true);
   };
@@ -435,7 +426,7 @@ export default function Profile({
         loading={loading}
         onOpenCityPicker={openCityPicker}
         onOpenGenderPicker={openGenderPicker}
-        onOpenAgeAction={openAgeAction}
+        onOpenAgePicker={openAgePicker}
         onAlbumChange={onAlbumChange}
       />
 
@@ -563,7 +554,7 @@ export default function Profile({
         </div>
       )}
 
-      {ageModalOpen && (
+      {ageModalOpen && isOwner && (
         <div className="city-modal-backdrop" onClick={closeAgeModal}>
           <div className="glass-box city-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="city-modal-head">
@@ -578,75 +569,66 @@ export default function Profile({
               </button>
             </div>
 
-            {isOwner ? (
-              <>
-                <div className="birth-select-row">
-                  <select
-                    className="birth-select"
-                    value={clampedDay}
-                    onChange={(e) => setDraftDay(Number(e.target.value))}
-                    aria-label="День"
-                  >
-                    {daysList.map((d) => (
-                      <option key={d} value={d}>
-                        {String(d).padStart(2, '0')}
-                      </option>
-                    ))}
-                  </select>
+            <div className="birth-select-row">
+              <select
+                className="birth-select"
+                value={clampedDay}
+                onChange={(e) => setDraftDay(Number(e.target.value))}
+                aria-label="День"
+              >
+                {daysList.map((d) => (
+                  <option key={d} value={d}>
+                    {String(d).padStart(2, '0')}
+                  </option>
+                ))}
+              </select>
 
-                  <select
-                    className="birth-select birth-select-month"
-                    value={draftMonth}
-                    onChange={(e) => setDraftMonth(Number(e.target.value))}
-                    aria-label="Месяц"
-                  >
-                    {MONTHS_LIST.map((m) => (
-                      <option key={m.val} value={m.val}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
+              <select
+                className="birth-select birth-select-month"
+                value={draftMonth}
+                onChange={(e) => setDraftMonth(Number(e.target.value))}
+                aria-label="Месяц"
+              >
+                {MONTHS_LIST.map((m) => (
+                  <option key={m.val} value={m.val}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
 
-                  <select
-                    className="birth-select"
-                    value={draftYear}
-                    onChange={(e) => setDraftYear(Number(e.target.value))}
-                    aria-label="Год"
-                  >
-                    {yearsList.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <select
+                className="birth-select"
+                value={draftYear}
+                onChange={(e) => setDraftYear(Number(e.target.value))}
+                aria-label="Год"
+              >
+                {yearsList.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <button
-                  type="button"
-                  className="btn-pink"
-                  style={{ padding: '12px', fontSize: 15 }}
-                  disabled={savingBirthDate}
-                  onClick={handleSaveBirthDate}
-                >
-                  {savingBirthDate ? 'Сохраняем...' : 'Сохранить'}
-                </button>
+            <button
+              type="button"
+              className="btn-pink"
+              style={{ padding: '12px', fontSize: 15 }}
+              disabled={savingBirthDate}
+              onClick={handleSaveBirthDate}
+            >
+              {savingBirthDate ? 'Сохраняем...' : 'Сохранить'}
+            </button>
 
-                {birthDate && (
-                  <button
-                    type="button"
-                    className="btn-ghost city-clear-btn"
-                    disabled={savingBirthDate}
-                    onClick={handleClearBirthDate}
-                  >
-                    {savingBirthDate ? 'Сохраняем...' : 'Не указывать'}
-                  </button>
-                )}
-              </>
-            ) : (
-              <div className="birth-guest-view">
-                <span className="birth-guest-emoji">🎂</span>
-                <div className="birth-guest-date">{formatBirthDateDigits(birthDate)}</div>
-              </div>
+            {birthDate && (
+              <button
+                type="button"
+                className="btn-ghost city-clear-btn"
+                disabled={savingBirthDate}
+                onClick={handleClearBirthDate}
+              >
+                {savingBirthDate ? 'Сохраняем...' : 'Не указывать'}
+              </button>
             )}
           </div>
         </div>

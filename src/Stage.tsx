@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { type UserGender, type UserPhoto } from './Types';
 import { SparkArt } from './Arts';
 
@@ -13,7 +13,7 @@ interface Props {
   loading: boolean;
   onOpenCityPicker: () => void;
   onOpenGenderPicker: () => void;
-  onOpenAgeAction: () => void;
+  onOpenAgePicker: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
@@ -38,6 +38,13 @@ export function calcAgeFromIso(iso: string | null): number | null {
   return age >= 0 ? age : null;
 }
 
+function formatBirthDateDigits(iso: string | null): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso;
+  return `${d}.${m}.${y}`;
+}
+
 export default function Stage({
   profileAuthor,
   photos,
@@ -49,9 +56,22 @@ export default function Stage({
   loading,
   onOpenCityPicker,
   onOpenGenderPicker,
-  onOpenAgeAction,
+  onOpenAgePicker,
   onAlbumChange,
 }: Props) {
+  const [guestDateVisible, setGuestDateVisible] = useState(false);
+
+  useEffect(() => {
+    setGuestDateVisible(false);
+  }, [profileAuthor, birthDate]);
+
+  useEffect(() => {
+    if (!guestDateVisible) return;
+    const hideTip = () => setGuestDateVisible(false);
+    document.addEventListener('pointerdown', hideTip);
+    return () => document.removeEventListener('pointerdown', hideTip);
+  }, [guestDateVisible]);
+
   const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
@@ -68,6 +88,14 @@ export default function Stage({
   const age = calcAgeFromIso(birthDate);
   const hasAge = age !== null;
   const canClickAge = isOwner || hasAge;
+
+  const handleAgeClick = () => {
+    if (isOwner) {
+      onOpenAgePicker();
+    } else if (hasAge) {
+      setGuestDateVisible((prev) => !prev);
+    }
+  };
 
   return (
     <>
@@ -118,18 +146,29 @@ export default function Stage({
 
           <span className="profile-meta-sep" aria-hidden="true">|</span>
 
-          {canClickAge ? (
-            <button
-              type="button"
-              className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
-              onClick={onOpenAgeAction}
-              aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
-            >
-              {hasAge ? age : '🎂'}
-            </button>
-          ) : (
-            <span className="profile-city-plain is-empty">🎂</span>
-          )}
+          <div
+            className="profile-age-anchor"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {!isOwner && guestDateVisible && hasAge && (
+              <div className="profile-age-popover" role="status">
+                {formatBirthDateDigits(birthDate)}
+              </div>
+            )}
+
+            {canClickAge ? (
+              <button
+                type="button"
+                className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
+                onClick={handleAgeClick}
+                aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
+              >
+                {hasAge ? age : '🎂'}
+              </button>
+            ) : (
+              <span className="profile-city-plain is-empty">🎂</span>
+            )}
+          </div>
         </div>
       )}
     </>

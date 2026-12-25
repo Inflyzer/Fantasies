@@ -278,6 +278,55 @@
   transform: scale(0.95);
 }
 
+.profile-age-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-age-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--t-solid, #0a443b);
+  border: 1px solid var(--t-border-hi);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 40;
+  animation: ageTipFadeIn 0.14s ease-out;
+}
+
+.profile-age-popover::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--t-border-hi);
+}
+
+@keyframes ageTipFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .city-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -433,27 +482,4 @@
 .birth-select-month {
   flex: 1;
   min-width: 0;
-}
-
-.birth-guest-view {
-  padding: 12px 8px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.birth-guest-emoji {
-  font-size: 32px;
-  line-height: 1;
-}
-
-.birth-guest-date {
-  font-size: 22px;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.5px;
-  font-variant-numeric: tabular-nums;
 }
