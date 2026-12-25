@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 400px;
   margin: -8px auto 0;
-  gap: 3px;
+  gap: 2px;
 }
 
 .profile-top-bar {
@@ -18,42 +18,26 @@
   flex-shrink: 0;
 }
 
-/* Эффект клавиатуры: внешняя зона нажатия впритык, визуальная клавиша через ::before */
 .profile-sq-btn {
-  position: relative;
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
+  border-radius: 6px !important;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-sizing: border-box;
-  z-index: 1;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.profile-sq-btn::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border-radius: 7px;
-  background: var(--t-tint);
-  border: 1px solid var(--t-border);
-  pointer-events: none;
-  z-index: -1;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
-}
-
-.profile-sq-btn:active::before {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
-  transform: scale(0.96);
+.profile-sq-btn:active {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .profile-menu-anchor {
@@ -64,15 +48,13 @@
 }
 
 .profile-top-title {
-  position: relative;
   flex: 1;
   min-width: 0;
   height: 44px;
   padding: 0 12px;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
+  border-radius: 6px !important;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -83,19 +65,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   box-sizing: border-box;
-  z-index: 1;
-}
-
-.profile-top-title::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border-radius: 7px;
-  background: var(--t-card);
-  border: 1px solid var(--t-border);
-  pointer-events: none;
-  z-index: -1;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .profile-top-title-btn {
@@ -103,10 +73,9 @@
   font-family: inherit;
 }
 
-.profile-top-title-btn:active::before {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
-  transform: scale(0.985);
+.profile-top-title-btn:active {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .profile-menu-backdrop {
@@ -118,24 +87,25 @@
 
 .profile-dropdown-menu {
   position: absolute;
-  top: calc(100% + 3px);
-  right: 1px;
+  top: 100%;
+  right: 0;
   min-width: 220px;
-  padding: 3px;
-  border-radius: 10px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
   background: var(--t-solid, #0a443b);
   border: 1px solid var(--t-border-hi);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 20px var(--t-glow);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   z-index: 90;
 }
 
 .profile-dropdown-item {
   width: 100%;
-  padding: 11px 12px;
-  border-radius: 7px;
+  padding: 12px 14px;
+  border-radius: 0;
   border: none;
   background: transparent;
   color: #ffffff;
@@ -175,61 +145,45 @@
 .profile-dropdown-divider {
   height: 1px;
   background: var(--t-border);
-  margin: 2px 4px;
+  margin: 0;
 }
 
-/* Полоска тем — тоже как клавиатура: кликается без щелей, клавиши слегка скруглены */
 .profile-theme-bar {
   display: flex;
   align-items: stretch;
   gap: 0;
   width: 100%;
-  height: 34px;
+  height: 32px;
   margin-top: 0;
   box-sizing: border-box;
 }
 
 .profile-theme-sq {
-  position: relative;
   flex: 1;
-  height: 34px;
+  height: 32px;
   padding: 0;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  cursor: pointer;
-  box-sizing: border-box;
-  z-index: 1;
-}
-
-.profile-theme-sq::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border-radius: 6px;
+  border-radius: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.32);
   background: var(--t-grad);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  pointer-events: none;
-  z-index: -1;
-  transition: filter 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  cursor: pointer;
+  transition: filter 0.14s ease, box-shadow 0.14s ease;
+  box-sizing: border-box;
 }
 
-.profile-theme-sq:active::before {
+.profile-theme-sq:active {
   filter: brightness(1.15);
-  transform: scale(0.96);
 }
 
-.profile-theme-sq.active::before {
+.profile-theme-sq.active {
   border: 2px solid #ffffff;
   box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.45);
+  z-index: 2;
 }
 
 .profile-big-avatar {
-  width: calc(100% - 2px);
-  margin: 1px auto 0;
+  width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--t-grad);
   display: flex;
   align-items: center;
@@ -239,7 +193,7 @@
   overflow: hidden;
   box-sizing: border-box;
   box-shadow: 0 10px 26px -10px var(--t-glow);
-  transition: filter 0.15s, transform 0.12s ease;
+  transition: filter 0.15s;
 }
 
 .profile-big-avatar.is-placeholder {
@@ -260,7 +214,6 @@
 
 .profile-big-avatar.clickable:active {
   filter: brightness(1.08);
-  transform: scale(0.992);
 }
 
 .profile-big-avatar-img {
