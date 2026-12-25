@@ -25,14 +25,22 @@ export function useDirectController(currentAuthor: string, peerAuthor: string, o
   }, [roomKey, currentAuthor, onRead]);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+
     supabase
       .from('direct_messages')
       .select('id, sender, text, created_at, file_url, file_name, file_type, attachments, quotes, forwarded_from')
       .eq('room_key', roomKey)
       .order('created_at', { ascending: true })
-      .then(async ({ data }) => {
-        if (data) setMessages(data.map((r: any) => ({ ...r, author: r.sender })));
+      .then(async ({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error('direct_messages load error:', error.message);
+        }
+        if (data) {
+          setMessages(data.map((r: any) => ({ ...r, author: r.sender })));
+        }
         setLoading(false);
         await syncRead();
       });
@@ -59,6 +67,7 @@ export function useDirectController(currentAuthor: string, peerAuthor: string, o
       .subscribe();
 
     return () => {
+      active = false;
       supabase.removeChannel(channel);
     };
   }, [roomKey, syncRead]);
@@ -87,7 +96,10 @@ export function useDirectController(currentAuthor: string, peerAuthor: string, o
     for (const file of files) {
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const previewUrl = URL.createObjectURL(file);
-      setPendingFiles((p) => [...p, { id, name: file.name, type: file.type, previewUrl, progress: 0, uploading: true, uploaded: null }]);
+      setPendingFiles((p) => [
+        ...p,
+        { id, name: file.name, type: file.type, previewUrl, progress: 0, uploading: true, uploaded: null },
+      ]);
       const { promise, abort } = startChatFileUpload(file, (pct) => {
         setPendingFiles((p) => p.map((it) => (it.id === id ? { ...it, progress: pct } : it)));
       });
@@ -98,7 +110,9 @@ export function useDirectController(currentAuthor: string, peerAuthor: string, o
           URL.revokeObjectURL(previewUrl);
           setPendingFiles((p) => p.filter((it) => it.id !== id));
         } else if (attachment) {
-          setPendingFiles((p) => p.map((it) => (it.id === id ? { ...it, uploading: false, progress: 100, uploaded: attachment } : it)));
+          setPendingFiles((p) =>
+            p.map((it) => (it.id === id ? { ...it, uploading: false, progress: 100, uploaded: attachment } : it))
+          );
         }
       });
     }
@@ -125,9 +139,11 @@ export function useDirectController(currentAuthor: string, peerAuthor: string, o
     setText('');
     setPendingFiles([]);
     setReplyQuotes([]);
-    const { data } = await sendDirectMessage(currentAuthor, peerAuthor, clean, ready, quotesToSend);
+    const { data, error } = await sendDirectMessage(currentAuthor, peerAuthor, clean, ready, quotesToSend);
     setSending(false);
-    if (data) {
+    if (error) {
+      alert('Ошибка отправки: ' + error.message);
+    } else if (data) {
       setMessages((p) => (p.some((m) => m.id === data.id) ? p : [...p, data]));
       onRead?.();
     }
