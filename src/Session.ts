@@ -1,0 +1,235 @@
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { supabase } from './Db';
+import { unpackFloors } from './Tree';
+import { cleanupOrphanChats } from './Clean';
+import { deleteChatFiles } from './Send';
+import { isValidCategory, type RouteView, type CategoryId } from './Link';
+import { resolveDisplayWords, countUnreadForAuthor } from './Stats';
+import { countDirectUnread } from './DmSend';
+import { type Fantasy } from './Edit';
+import { useAppNavigation } from './Nav';
+
+export function useAppSession() {
+  const [user, setUser] = useState<any>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [fantasies, setFantasies] = useState<Fantasy[]>([]);
+  const [loadingFantasies, setLoadingFantasies] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
+  const [totalUnread, setTotalUnread] = useState(0);
+  const [directUnread, setDirectUnread] = useState(0);
+
+  const displayName =
+    user?.user_metadata?.display_name || user?.email?.split('@')[0] || '';
+
+  const nav = useAppNavigation(displayName);
+
+  const categoryFantasies = useMemo(
+    () => fantasies.filter((item) => item.category === nav.category),
+    [fantasies, nav.category]
+  );
+
+  const displayPath = useMemo(
+    () =>
+      categoryFantasies.length > 0
+        ? resolveDisplayWords(nav.path, categoryFantasies)
+        : nav.path,
+    [nav.path, categoryFantasies]
+  );
+
+  const loadFantasies = useCallback(async (runChatCleanup = false) => {
+    setLoadingFantasies(true);
+    setLoadError('');
+    try {
+      const { data, error } = await supabase
+        .from('chains')
+        .select('id, author, steps, category')
+        .order('created_at', { ascending: false });
+
+      if (error) setLoadError(error.message);
+      else if (data) {
+        const parsed: Fantasy[] = data.map((row: any) => ({
+          id: row.id,
+          author: row.author || '',
+          category: isValidCategory(row.category) ? row.category : 'fantasies',
+          steps: unpackFloors(row.steps),
+        }));
+        setFantasies(parsed);
+        if (runChatCleanup) await cleanupOrphanChats(parsed);
+      }
+    } catch (err: any) {
+      setLoadError(err?.message || 'Ошибка сети при загрузке');
+    } finally {
+      setLoadingFantasies(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setUser(data.session?.user ?? null);
+        setAuthReady(true);
+      })
+      .catch(() => setAuthReady(true));
+
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setUser((prev: any) => (prev?.id === s?.user?.id ? prev : s?.user ?? null));
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!authReady || !user) return;
+    loadFantasies();
+  }, [authReady, user, loadFantasies]);
+
+  useEffect(() => {
+    if (!displayName) {
+      setMyAvatarUrl(null);
+      return;
+    }
+    supabase
+      .from('user_avatars')
+      .select('url')
+      .eq('author', displayName)
+      .maybeSingle()
+      .then(({ data }) => {
+        setMyAvatarUrl(data?.url || null);
+      });
+  }, [displayName]);
+
+  const refreshTotalUnread = useCallback(async () => {
+    if (!displayName) {
+      setTotalUnread(0);
+      return;
+    }
+    const count = await countUnreadForAuthor(displayName);
+    setTotalUnread(count);
+  }, [displayName]);
+
+  const refreshDirectUnread = useCallback(async () => {
+    if (!displayName) {
+      setDirectUnread(0);
+      return;
+    }
+    const count = await countDirectUnread(displayName);
+    setDirectUnread(count);
+  }, [displayName]);
+
+  useEffect(() => {
+    if (!displayName) return;
+    refreshTotalUnread();
+
+    const channel = supabase
+      .channel(`unread_global_${displayName}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, refreshTotalUnread)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${displayName}` },
+        refreshTotalUnread
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [displayName, refreshTotalUnread]);
+
+  useEffect(() => {
+    if (!displayName) return;
+    refreshDirectUnread();
+
+    const channel = supabase
+      .channel(`unread_direct_${displayName}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, refreshDirectUnread)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_reads' }, refreshDirectUnread)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [displayName, refreshDirectUnread]);
+
+  const myFantasies = useMemo(
+    () => fantasies.filter((item) => item.author.toLowerCase() === displayName.toLowerCase()),
+    [fantasies, displayName]
+  );
+
+  const goTo = (nextView: RouteView, reload = false, nextCat?: CategoryId) => {
+    nav.resetToView(nextView, nextCat);
+    refreshTotalUnread();
+    refreshDirectUnread();
+    if (reload) loadFantasies(true);
+  };
+
+  const handleOpenBookmarkPath = (targetCat: CategoryId, words: string[]) => {
+    nav.openBookmarkBranch(targetCat, words);
+  };
+
+  const handleFantasyDeleted = async (id: string) => {
+    const nextList = fantasies.filter((item) => item.id !== id);
+    setFantasies(nextList);
+    await cleanupOrphanChats(nextList);
+  };
+
+  const handleCreateNew = (prefix: string[] = []) => {
+    nav.startBranchCreation(nav.category, prefix);
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setFantasies([]);
+    setMyAvatarUrl(null);
+    setLoadError('');
+    goTo('hub');
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm('Точно удалить аккаунт, все фотографии и свои записи навсегда?')) return;
+    const remaining = fantasies.filter((item) => item.author.toLowerCase() !== displayName.toLowerCase());
+    await cleanupOrphanChats(remaining);
+
+    const { data: myPhotos } = await supabase
+      .from('user_photos')
+      .select('storage_path')
+      .eq('author', displayName);
+
+    const photoPaths = (myPhotos || []).map((p: any) => p.storage_path).filter(Boolean);
+    if (photoPaths.length > 0) {
+      await deleteChatFiles(photoPaths);
+    }
+    await supabase.from('user_photos').delete().eq('author', displayName);
+    await supabase.from('user_avatars').delete().eq('author', displayName);
+
+    const { error } = await supabase.rpc('delete_user');
+    if (error) alert('Ошибка удаления: ' + error.message);
+    else await handleSignOut();
+  };
+
+  return {
+    user,
+    authReady,
+    fantasies,
+    categoryFantasies,
+    loadingFantasies,
+    loadError,
+    displayPath,
+    myAvatarUrl,
+    setMyAvatarUrl,
+    totalUnread,
+    directUnread,
+    displayName,
+    myFantasies,
+    loadFantasies,
+    refreshTotalUnread,
+    refreshDirectUnread,
+    goTo,
+    handleOpenBookmarkPath,
+    handleFantasyDeleted,
+    handleCreateNew,
+    handleSignOut,
+    handleDeleteAccount,
+    ...nav,
+  };
+}

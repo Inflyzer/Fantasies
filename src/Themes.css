@@ -1,0 +1,170 @@
+/* 1. Основная тема — Зелёный (хвойный изумруд -> глубокая бирюза) */
+.ptheme-malachite,
+.swatch-malachite {
+  --c1: #10b981;
+  --c2: #0d9488;
+  --c-ring: #6ee7b7;
+  --t-bg: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
+  --t-solid: #0a443b;
+  --t-deep: rgba(4, 28, 22, 0.72);
+  --t-card: rgba(6, 42, 34, 0.66);
+  --t-grad: linear-gradient(135deg, #10b981, #0d9488);
+  --t-grad-top: linear-gradient(180deg, #34d399 0%, #10b981 48%, #0d9488 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(13, 148, 136, 0.24));
+  --t-glow: rgba(16, 185, 129, 0.48);
+  --t-glow-hi: rgba(52, 211, 153, 0.85);
+  --t-inset-dark: rgba(4, 34, 27, 0.5);
+  --t-tint: rgba(52, 211, 153, 0.16);
+  --t-tint-hi: rgba(52, 211, 153, 0.32);
+  --t-border: rgba(110, 231, 183, 0.36);
+  --t-border-hi: rgba(167, 243, 208, 0.68);
+  --t-text: #d1fae5;
+  --t-accent: #6ee7b7;
+  --t-danger-bg: rgba(13, 148, 136, 0.24);
+  --t-danger-border: rgba(110, 231, 183, 0.5);
+  --t-danger-text: #6ee7b7;
+}
+
+/* 2. Стартапы — Ночной мегаполис (кобальтово-синий -> холодный океанский циан) */
+.ptheme-startups,
+.theme-startups,
+.swatch-startups {
+  --c1: #2563eb;
+  --c2: #0284c7;
+  --c-ring: #7dd3fc;
+  --t-bg: linear-gradient(145deg, #103263 0%, #0b4166 100%);
+  --t-solid: #0e3965;
+  --t-deep: rgba(7, 22, 46, 0.72);
+  --t-card: rgba(12, 36, 70, 0.66);
+  --t-grad: linear-gradient(135deg, #2563eb, #0284c7);
+  --t-grad-top: linear-gradient(180deg, #38bdf8 0%, #0284c7 48%, #2563eb 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(2, 132, 199, 0.26));
+  --t-glow: rgba(2, 132, 199, 0.5);
+  --t-glow-hi: rgba(56, 189, 248, 0.85);
+  --t-inset-dark: rgba(8, 26, 54, 0.5);
+  --t-tint: rgba(56, 189, 248, 0.16);
+  --t-tint-hi: rgba(56, 189, 248, 0.32);
+  --t-border: rgba(125, 211, 252, 0.38);
+  --t-border-hi: rgba(186, 230, 253, 0.7);
+  --t-text: #e0f2fe;
+  --t-accent: #7dd3fc;
+  --t-danger-bg: rgba(2, 132, 199, 0.24);
+  --t-danger-border: rgba(125, 211, 252, 0.5);
+  --t-danger-text: #7dd3fc;
+}
+
+/* 3. Путешествия — Огненный закат (оранжево-мандариновый -> глубокий ало-рубиновый) */
+.ptheme-travel,
+.theme-travel,
+.swatch-travel {
+  --c1: #f97316;
+  --c2: #e11d48;
+  --c-ring: #fdba74;
+  --t-bg: linear-gradient(145deg, #75300c 0%, #6b1526 100%);
+  --t-solid: #702219;
+  --t-deep: rgba(44, 12, 12, 0.72);
+  --t-card: rgba(68, 22, 18, 0.66);
+  --t-grad: linear-gradient(135deg, #f97316, #e11d48);
+  --t-grad-top: linear-gradient(180deg, #fb923c 0%, #f97316 48%, #e11d48 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(249, 115, 22, 0.32), rgba(225, 29, 72, 0.28));
+  --t-glow: rgba(249, 115, 22, 0.5);
+  --t-glow-hi: rgba(251, 146, 60, 0.85);
+  --t-inset-dark: rgba(50, 14, 14, 0.5);
+  --t-tint: rgba(251, 146, 60, 0.17);
+  --t-tint-hi: rgba(251, 146, 60, 0.34);
+  --t-border: rgba(253, 186, 116, 0.4);
+  --t-border-hi: rgba(254, 215, 170, 0.7);
+  --t-text: #ffedd5;
+  --t-accent: #fdba74;
+  --t-danger-bg: rgba(225, 29, 72, 0.26);
+  --t-danger-border: rgba(253, 186, 116, 0.52);
+  --t-danger-text: #fdba74;
+}
+
+/* 4. Сюжеты — Каменный зал и старое дерево (тёплый ореховый -> холодный графитово-серый) */
+.ptheme-stories,
+.theme-stories,
+.swatch-stories {
+  --c1: #b08968;
+  --c2: #64748b;
+  --c-ring: #e6ccb2;
+  --t-bg: linear-gradient(145deg, #4a3a2d 0%, #2e343b 100%);
+  --t-solid: #3c3734;
+  --t-deep: rgba(24, 24, 26, 0.75);
+  --t-card: rgba(42, 40, 39, 0.68);
+  --t-grad: linear-gradient(135deg, #b08968, #64748b);
+  --t-grad-top: linear-gradient(180deg, #ddb892 0%, #b08968 48%, #64748b 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(176, 137, 104, 0.28), rgba(100, 116, 139, 0.26));
+  --t-glow: rgba(176, 137, 104, 0.42);
+  --t-glow-hi: rgba(221, 184, 146, 0.8);
+  --t-inset-dark: rgba(28, 28, 30, 0.52);
+  --t-tint: rgba(221, 184, 146, 0.15);
+  --t-tint-hi: rgba(221, 184, 146, 0.3);
+  --t-border: rgba(230, 204, 178, 0.34);
+  --t-border-hi: rgba(237, 224, 212, 0.65);
+  --t-text: #ede0d4;
+  --t-accent: #ddb892;
+  --t-danger-bg: rgba(100, 116, 139, 0.26);
+  --t-danger-border: rgba(230, 204, 178, 0.48);
+  --t-danger-text: #ddb892;
+}
+
+/* 5. Фантазии — Фиолетово-розовый (глубокий аметист -> сочный малиновый) */
+.ptheme-fantasies,
+.theme-fantasies,
+.swatch-fantasies {
+  --c1: #a855f7;
+  --c2: #ec4899;
+  --c-ring: #f5d0fe;
+  --t-bg: linear-gradient(145deg, #3c1b5e 0%, #581945 100%);
+  --t-solid: #4a1a52;
+  --t-deep: rgba(24, 10, 36, 0.72);
+  --t-card: rgba(42, 16, 54, 0.66);
+  --t-grad: linear-gradient(135deg, #a855f7, #ec4899);
+  --t-grad-top: linear-gradient(180deg, #c084fc 0%, #d946ef 48%, #ec4899 100%);
+  --t-grad-soft: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(236, 72, 153, 0.26));
+  --t-glow: rgba(217, 70, 239, 0.48);
+  --t-glow-hi: rgba(236, 72, 153, 0.85);
+  --t-inset-dark: rgba(30, 12, 44, 0.5);
+  --t-tint: rgba(232, 121, 249, 0.16);
+  --t-tint-hi: rgba(232, 121, 249, 0.32);
+  --t-border: rgba(240, 171, 252, 0.38);
+  --t-border-hi: rgba(249, 168, 212, 0.68);
+  --t-text: #fae8ff;
+  --t-accent: #f0abfc;
+  --t-danger-bg: rgba(236, 72, 153, 0.24);
+  --t-danger-border: rgba(249, 168, 212, 0.5);
+  --t-danger-text: #f9a8d4;
+}
+
+/* Карточки Главного меню и кружочки-переключатели */
+.hub-card.theme-profile {
+  background: linear-gradient(145deg, #0b4630 0%, #0a4245 100%);
+  border: 1px solid rgba(110, 231, 183, 0.42);
+  box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.42);
+}
+.hub-card.theme-profile .hub-card-sub {
+  color: #6ee7b7;
+}
+
+.hub-card.theme-startups,
+.hub-card.theme-travel,
+.hub-card.theme-stories,
+.hub-card.theme-fantasies {
+  background: var(--t-bg);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 12px 28px -8px var(--t-glow);
+}
+.hub-card.theme-startups .hub-card-sub,
+.hub-card.theme-travel .hub-card-sub,
+.hub-card.theme-stories .hub-card-sub,
+.hub-card.theme-fantasies .hub-card-sub {
+  color: var(--t-accent);
+}
+
+.profile-theme-dot {
+  background: var(--t-grad);
+}
+.profile-theme-dot.active {
+  box-shadow: 0 0 14px var(--c1);
+}

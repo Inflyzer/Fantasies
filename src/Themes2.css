@@ -1,0 +1,201 @@
+.page,
+.album-overlay,
+.chat-overlay {
+  background: var(--t-bg);
+}
+
+.header,
+.fantasy-item,
+.breadcrumbs,
+.floor-card,
+.chat-messages,
+.album-empty-box,
+.album-carousel-stage,
+.photo-grid-item,
+.photo-sort-arrow-btn,
+.upload-progress-box,
+.pending-gallery,
+.search-input {
+  background: var(--t-card);
+  border-color: var(--t-border);
+}
+
+.btn-pink,
+.profile-add-badge,
+.profile-photo-badge,
+.chat-send-btn,
+.profile-big-avatar,
+.upload-progress-fill,
+.pending-bar-fill {
+  background: var(--t-grad);
+  box-shadow: 0 6px 20px -4px var(--t-glow);
+}
+
+.profile-big-avatar {
+  border-color: var(--t-border-hi);
+}
+
+.profile-big-avatar.is-placeholder,
+.profile-secondary-circle.is-placeholder,
+.chat-msg-avatar.is-placeholder {
+  background: var(--t-deep);
+  border-color: var(--t-border);
+  color: var(--t-accent);
+}
+
+.profile-add-badge,
+.profile-photo-badge,
+.profile-secondary-circle {
+  border-color: var(--t-solid);
+}
+
+.profile-secondary-circle {
+  background: var(--t-solid);
+  box-shadow: 0 0 0 1.5px var(--t-border-hi), 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+
+.btn-ghost,
+.photo-sort-arrow-btn {
+  background: var(--t-tint);
+  border-color: var(--t-border);
+  color: var(--t-text);
+}
+
+.btn-ghost:hover:not(:disabled),
+.photo-sort-arrow-btn:active:not(:disabled),
+.card-like-btn.liked,
+.like-branch-btn.liked,
+.chat-top-like.liked,
+.room-like-btn.liked {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+}
+
+.word-card {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border);
+  box-shadow: 0 8px 20px -8px var(--t-glow);
+}
+
+.word-card:hover {
+  border-color: var(--t-border-hi);
+}
+
+.word-card.last,
+.final-chain-card,
+.fantasy-item.final-bookmark {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border-hi);
+}
+
+.album-side-nav {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border-hi);
+  box-shadow: 0 0 14px var(--t-glow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.photo-tile-btn,
+.photo-tile-btn.del,
+.photo-sort-badge,
+.photo-sort-thumb-wrap {
+  background: var(--t-deep);
+  border-color: var(--t-border-hi);
+  color: var(--t-text);
+}
+
+.photo-tile-btn:active,
+.photo-tile-btn.del:active {
+  background: var(--t-grad);
+  color: #fff;
+}
+
+.photo-sort-row {
+  border-bottom-color: var(--t-border);
+}
+
+.profile-menu-danger,
+.delete-item-btn,
+.album-del-btn,
+.room-hide-btn,
+.msg-del-btn,
+.remove-block-btn,
+.pending-remove-btn {
+  background: var(--t-danger-bg);
+  border-color: var(--t-danger-border);
+  color: var(--t-danger-text);
+}
+
+.input,
+.chat-input,
+.pending-thumb {
+  background: var(--t-deep);
+  border-color: var(--t-border);
+  color: #fff;
+}
+
+.input:focus,
+.chat-input:focus {
+  border-color: var(--t-border-hi);
+}
+
+.chat-msg {
+  background: var(--t-deep);
+  border-color: var(--t-border);
+}
+
+.chat-msg.mine {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border-hi);
+}
+
+.chat-attach-btn,
+.chat-attachment-file,
+.chat-edit-banner,
+.basket-box,
+.basket-chip,
+.locked-block-pill,
+.return-basket-btn,
+.move-arrow-btn,
+.crumb-subpill,
+.card-meta-pill,
+.room-stat-pill,
+.room-share-btn,
+.room-like-btn,
+.share-branch-btn,
+.bookmark-branch-btn,
+.like-branch-btn,
+.chat-top-share,
+.chat-top-like,
+.chat-home-btn {
+  background: var(--t-tint);
+  border-color: var(--t-border);
+  color: var(--t-text);
+}
+
+.chat-room-footer,
+.word-card-footer {
+  border-color: var(--t-border);
+}
+
+.profile-menu-divider {
+  background: var(--t-border);
+}
+
+.empty-text,
+.chat-room-preview,
+.breadcrumbs,
+.chat-msg-author,
+.chat-msg-counter,
+.floor-badge,
+.basket-header,
+.basket-hint,
+.block-meta,
+.grab-branch-btn,
+.chat-sub-inline-btn,
+.open-chat-btn,
+.search-clear-btn,
+.msg-edit-btn,
+.chat-empty {
+  color: var(--t-accent);
+}
