@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { type ProfileThemeId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { useAppSession } from './Session';
-import AppHeader from './Header';
+import TabBar from './Tabbar';
 import Auth from './Auth';
 import Hub from './Hub';
 import Exit from './Exit';
@@ -41,35 +41,27 @@ export default function App() {
     return <Auth themeClass="ptheme-malachite" />;
   }
 
-  if (s.view === 'hub') {
-    return (
-      <div className="page page-app ptheme-malachite">
+  const isCategoryScope = s.view === 'feed' || s.view === 'create';
+  const scopeThemeClass =
+    s.view === 'hub'
+      ? 'ptheme-malachite'
+      : isCategoryScope
+      ? CATEGORIES_META[s.category].themeClass
+      : `ptheme-${profileTheme}`;
+
+  const isOwnProfile =
+    s.view === 'profile' &&
+    (s.activeProfileAuthor || s.displayName).toLowerCase() === s.displayName.toLowerCase();
+
+  return (
+    <div className={`page page-app ${scopeThemeClass}`}>
+      {s.view === 'hub' ? (
         <Hub
           myAvatarUrl={s.myAvatarUrl}
           onGoTo={(next) => s.goTo(next)}
           onOpenCategory={(cat) => s.openCategory(cat)}
         />
-        <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
-      </div>
-    );
-  }
-
-  const isCategoryScope = s.view === 'feed' || s.view === 'create';
-  const scopeThemeClass = isCategoryScope
-    ? CATEGORIES_META[s.category].themeClass
-    : `ptheme-${profileTheme}`;
-
-  return (
-    <div className={`page page-app ${scopeThemeClass}`}>
-      {s.view !== 'profile' && (
-        <AppHeader
-          displayName={s.displayName}
-          avatarUrl={s.myAvatarUrl}
-          onGoTo={(next) => s.goTo(next)}
-        />
-      )}
-
-      {s.view === 'profile' ? (
+      ) : s.view === 'profile' ? (
         <Profile
           profileAuthor={s.activeProfileAuthor || s.displayName}
           currentAuthor={s.displayName}
@@ -147,6 +139,15 @@ export default function App() {
           onContinueBranch={() => s.handleCreateNew([...s.displayPath])}
         />
       )}
+
+      <TabBar
+        view={s.view}
+        isOwnProfile={isOwnProfile}
+        myAvatarUrl={s.myAvatarUrl}
+        directUnread={s.directUnread}
+        totalUnread={s.totalUnread}
+        onSelect={(next) => s.goTo(next)}
+      />
 
       <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
     </div>

@@ -13,6 +13,7 @@ import './Audiostyle.css';
 import './Herostyle.css';
 import './Gridstyle.css';
 import './Slidecss.css';
+import './Tabstyle.css';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

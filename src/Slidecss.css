@@ -98,12 +98,15 @@
 
 .album-carousel-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px));
   z-index: 130;
   background: var(--t-bg, radial-gradient(circle at top right, #3b0722, #18040e 55%, #0d0208));
   display: flex;
   justify-content: center;
-  padding: 12px 0 env(safe-area-inset-bottom, 0px);
+  padding: 12px 0 6px;
   box-sizing: border-box;
 }
 
