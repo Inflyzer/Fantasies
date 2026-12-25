@@ -9,7 +9,7 @@ export function useAppNavigation(displayName: string) {
   const [path, setPath] = useState<string[]>(initialRoute.path);
   const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
   const [profileAuthor, setProfileAuthor] = useState<string | null>(initialRoute.profileAuthor);
-  const [directPeer, setDirectPeer] = useState<string | null>(initialRoute.directPeer ?? null);
+  const [directPeer, setDirectPeer] = useState<string | null>(null);
   const [albumMode, setAlbumMode] = useState<'grid' | 'carousel' | null>(
     initialRoute.albumMode ?? null
   );
@@ -35,7 +35,7 @@ export function useAppNavigation(displayName: string) {
     setPath(next.path);
     setSharedChatKey(next.chatKey);
     setProfileAuthor(next.view === 'profile' ? next.profileAuthor : null);
-    setDirectPeer(next.view === 'direct' ? next.directPeer ?? null : null);
+    if (next.view !== 'direct') setDirectPeer(null);
     setAlbumMode(next.albumMode ?? null);
     setAlbumIndex(next.albumIndex ?? 0);
     setAlbumFromGrid(next.albumFromGrid ?? false);
@@ -71,8 +71,21 @@ export function useAppNavigation(displayName: string) {
       setAlbumFromGrid(false);
     };
 
+    const onOpenDirect = (e: Event) => {
+      const peer = (e as CustomEvent<string>).detail;
+      if (!peer) return;
+      setExitConfirmOpen(false);
+      setView('direct');
+      setDirectPeer(peer);
+      setAlbumMode(null);
+    };
+
     window.addEventListener('app:open-profile', onOpenProfile);
-    return () => window.removeEventListener('app:open-profile', onOpenProfile);
+    window.addEventListener('app:open-direct', onOpenDirect);
+    return () => {
+      window.removeEventListener('app:open-profile', onOpenProfile);
+      window.removeEventListener('app:open-direct', onOpenDirect);
+    };
   }, []);
 
   const handleStayInApp = () => {
@@ -103,8 +116,8 @@ export function useAppNavigation(displayName: string) {
     setPath([]);
     setSharedChatKey(null);
     setBranchPrefix([]);
-    setDirectPeer(null);
     setProfileAuthor(nextView === 'profile' ? displayName : null);
+    if (nextView !== 'direct') setDirectPeer(null);
     setAlbumMode(null);
     setAlbumIndex(0);
     setAlbumFromGrid(false);
@@ -114,18 +127,11 @@ export function useAppNavigation(displayName: string) {
     resetToView('feed', nextCat);
   };
 
-  const openDirectWith = (peerAuthor: string) => {
-    if (!peerAuthor) return;
+  const openDirectChat = (peer: string) => {
     setExitConfirmOpen(false);
     setView('direct');
-    setDirectPeer(peerAuthor);
-    setPath([]);
-    setSharedChatKey(null);
-    setBranchPrefix([]);
-    setProfileAuthor(null);
+    setDirectPeer(peer);
     setAlbumMode(null);
-    setAlbumIndex(0);
-    setAlbumFromGrid(false);
   };
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
@@ -154,7 +160,7 @@ export function useAppNavigation(displayName: string) {
     sharedChatKey,
     setSharedChatKey,
     openCategory,
-    openDirectWith,
+    openDirectChat,
     directPeer,
     setDirectPeer,
     openBookmarkBranch: (targetCat: CategoryId, words: string[]) => {
