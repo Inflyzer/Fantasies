@@ -6,6 +6,10 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  city: string | null;
+  isOwner: boolean;
+  loading: boolean;
+  onOpenCityPicker: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
@@ -13,6 +17,10 @@ export default function Stage({
   profileAuthor,
   photos,
   avatarUrl,
+  city,
+  isOwner,
+  loading,
+  onOpenCityPicker,
   onAlbumChange,
 }: Props) {
   const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
@@ -28,15 +36,36 @@ export default function Stage({
   };
 
   return (
-    <div
-      className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
-      onClick={handleOpenAvatar}
-    >
-      {avatarUrl ? (
-        <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
-      ) : (
-        <SparkArt />
+    <>
+      <div
+        className={`profile-big-avatar clickable ${!avatarUrl ? 'is-placeholder' : ''}`}
+        onClick={handleOpenAvatar}
+      >
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+        ) : (
+          <SparkArt />
+        )}
+      </div>
+
+      {!loading && (
+        <div className="profile-city-row">
+          {isOwner ? (
+            <button
+              type="button"
+              className={`profile-city-plain is-clickable ${!city ? 'is-empty' : ''}`}
+              onClick={onOpenCityPicker}
+              aria-label={city ? `Город: ${city}` : 'Выбрать город'}
+            >
+              {city || '🏙️'}
+            </button>
+          ) : (
+            <span className={`profile-city-plain ${!city ? 'is-empty' : ''}`}>
+              {city || '🏙️'}
+            </span>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 }

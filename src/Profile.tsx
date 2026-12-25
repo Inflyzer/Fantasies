@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { type ProfileThemeId, type RouteView } from './Types';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { useProfilePhotos } from './Albumhook';
+import { useHistoryGuard } from './History';
+import { CITIES_LIST } from './Cities';
 import Album from './Album';
 import Stage from './Stage';
 
@@ -52,11 +54,16 @@ export default function Profile({
   onGoFeed,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState('');
 
   const {
     isOwner,
     photos,
     avatarUrl,
+    city,
+    savingCity,
+    updateCity,
     loading,
     uploadingPct,
     deletingId,
@@ -67,6 +74,38 @@ export default function Profile({
     deletePhoto,
     savePhotosOrder,
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
+
+  useHistoryGuard(cityPickerOpen, '__cityPicker', () => {
+    setCityPickerOpen(false);
+    setCityQuery('');
+    return true;
+  });
+
+  const filteredCities = useMemo(() => {
+    const q = cityQuery.trim().toLowerCase();
+    if (!q) return CITIES_LIST;
+    return CITIES_LIST.filter((c) => c.toLowerCase().includes(q));
+  }, [cityQuery]);
+
+  const openCityPicker = () => {
+    if (!isOwner) return;
+    setCityQuery('');
+    setCityPickerOpen(true);
+  };
+
+  const closeCityPicker = () => {
+    if (window.history.state?.__cityPicker) {
+      window.history.back();
+      return;
+    }
+    setCityPickerOpen(false);
+    setCityQuery('');
+  };
+
+  const handlePickCity = async (selected: string | null) => {
+    const ok = await updateCity(selected);
+    if (ok) closeCityPicker();
+  };
 
   const { isCopied, triggerShare } = useShareCopy();
 
@@ -262,8 +301,86 @@ export default function Profile({
         profileAuthor={profileAuthor}
         photos={photos}
         avatarUrl={avatarUrl}
+        city={city}
+        isOwner={isOwner}
+        loading={loading}
+        onOpenCityPicker={openCityPicker}
         onAlbumChange={onAlbumChange}
       />
+
+      {cityPickerOpen && isOwner && (
+        <div className="city-modal-backdrop" onClick={closeCityPicker}>
+          <div className="glass-box city-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="city-modal-head">
+              <h3 className="city-modal-title">Выбор города</h3>
+              <button
+                type="button"
+                className="city-modal-close"
+                onClick={closeCityPicker}
+                aria-label="Закрыть"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="search-box">
+              <input
+                className="input search-input"
+                type="text"
+                placeholder="Поиск города..."
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                autoFocus
+              />
+              {cityQuery && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setCityQuery('')}
+                  aria-label="Очистить поиск"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="city-list-scroll">
+              {filteredCities.length === 0 ? (
+                <p className="empty-text" style={{ margin: '14px 0', fontSize: 13 }}>
+                  Город не найден
+                </p>
+              ) : (
+                filteredCities.map((item) => {
+                  const isSelected = city === item;
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`city-option-btn ${isSelected ? 'is-selected' : ''}`}
+                      disabled={savingCity}
+                      onClick={() => handlePickCity(item)}
+                    >
+                      <span>{item}</span>
+                      {isSelected && <span className="city-option-check">✓</span>}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {city && (
+              <button
+                type="button"
+                className="btn-ghost city-clear-btn"
+                disabled={savingCity}
+                onClick={() => handlePickCity(null)}
+              >
+                {savingCity ? 'Сохраняем...' : 'Убрать город'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {albumMode !== null && (
         <Album
