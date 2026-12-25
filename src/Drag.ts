@@ -50,6 +50,7 @@ export function useGridDrag({
   const draggingIdRef = useRef<string | null>(null);
   const hoverZoneRef = useRef<DropZoneAction>(null);
   const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
   const lastTargetIdRef = useRef<string | null>(null);
   const lastSwapAtRef = useRef<number>(0);
@@ -79,6 +80,14 @@ export function useGridDrag({
       holdTimerRef.current = null;
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+    };
+  }, []);
 
   const captureRects = () => {
     const map = new Map<string, DOMRect>();
@@ -357,7 +366,10 @@ export function useGridDrag({
         setDraggingId(null);
         setFloating(null);
         suppressClickRef.current = true;
-        window.setTimeout(() => {
+        if (suppressTimerRef.current !== null) {
+          window.clearTimeout(suppressTimerRef.current);
+        }
+        suppressTimerRef.current = window.setTimeout(() => {
           suppressClickRef.current = false;
         }, 160);
 

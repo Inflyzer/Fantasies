@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './ProfileHook';
 import { buildAlbumShareUrl, useShareCopy } from './Link';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
@@ -32,6 +32,15 @@ export default function Pane(props: Props) {
   const [downloadingSingle, setDownloadingSingle] = useState(false);
   const [copyingImage, setCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!props.activePhoto) return null;
 
@@ -51,7 +60,10 @@ export default function Pane(props: Props) {
     setCopyingImage(false);
     if (ok) {
       setImageCopied(true);
-      window.setTimeout(() => setImageCopied(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setImageCopied(false), 2000);
     } else {
       alert('Браузер не разрешил скопировать картинку в буфер обмена');
     }

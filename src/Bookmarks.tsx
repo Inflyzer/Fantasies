@@ -80,13 +80,15 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     }
 
     const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-    for (const catMeta of CATEGORY_LIST) {
-      const catId = catMeta.id;
-      const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
-      if (catKeys.length > 0) {
-        likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, currentAuthor));
-      }
-    }
+    await Promise.all(
+      CATEGORY_LIST.map(async (catMeta) => {
+        const catId = catMeta.id;
+        const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
+        if (catKeys.length > 0) {
+          likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, currentAuthor));
+        }
+      })
+    );
 
     setItems(
       validEntries.map((v) => {

@@ -51,10 +51,10 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
     const categories = ['startups', 'travel', 'stories', 'fantasies'];
 
-    const [{ data: msgs }, { data: subs }, { data: likes }] = await Promise.all([
-      supabase.from('branch_messages').select('category, combo_key, file_url, attachments'),
-      supabase.from('chat_subs').select('category, combo_key'),
-      supabase.from('branch_likes').select('category, combo_key'),
+    const [{ data: msgKeysRows }, { data: subs }, { data: likes }] = await Promise.all([
+      supabase.from('branch_messages').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
+      supabase.from('chat_subs').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
+      supabase.from('branch_likes').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
     ]);
 
     const extractPath = (url?: string | null, bucket?: Set<string>) => {
@@ -79,32 +79,58 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
           .map((s: any) => String(s.combo_key))
       );
 
-      const orphanKeys = new Set<string>();
+      const orphanMsgKeys = new Set<string>();
+      const orphanLikeKeys = new Set<string>();
 
-      for (const m of msgs || []) {
+      for (const m of msgKeysRows || []) {
         if ((m.category || 'fantasies') !== cat) continue;
         if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
-          orphanKeys.add(m.combo_key);
-          extractPath(m.file_url, filesToDelete);
-          if (Array.isArray(m.attachments)) {
-            for (const a of m.attachments) extractPath(a?.url, filesToDelete);
-          }
+          orphanMsgKeys.add(m.combo_key);
         }
       }
 
       for (const l of likes || []) {
         if ((l.category || 'fantasies') !== cat) continue;
         if (!validKeys.has(l.combo_key) && !activeSubKeys.has(l.combo_key)) {
-          orphanKeys.add(l.combo_key);
+          orphanLikeKeys.add(l.combo_key);
         }
       }
 
-      if (orphanKeys.size > 0) {
-        const keysArr = Array.from(orphanKeys);
-        await Promise.all([
-          supabase.from('branch_messages').delete().eq('category', cat).in('combo_key', keysArr),
-          supabase.from('branch_likes').delete().eq('category', cat).in('combo_key', keysArr),
-        ]);
+      const tasks: Promise<any>[] = [];
+
+      if (orphanMsgKeys.size > 0) {
+        const msgArr = Array.from(orphanMsgKeys);
+        const { data: orphanMsgs } = await supabase
+          .from('branch_messages')
+          .select('file_url, attachments')
+          .eq('category', cat)
+          .in('combo_key', msgArr);
+
+        for (const m of orphanMsgs || []) {
+          extractPath(m.file_url, filesToDelete);
+          if (Array.isArray(m.attachments)) {
+            for (const a of m.attachments) extractPath(a?.url, filesToDelete);
+          }
+        }
+
+        tasks.push(
+          Promise.resolve(
+            supabase.from('branch_messages').delete().eq('category', cat).in('combo_key', msgArr)
+          )
+        );
+      }
+
+      if (orphanLikeKeys.size > 0) {
+        const likeArr = Array.from(orphanLikeKeys);
+        tasks.push(
+          Promise.resolve(
+            supabase.from('branch_likes').delete().eq('category', cat).in('combo_key', likeArr)
+          )
+        );
+      }
+
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
       }
     }
 

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { type UserPhoto } from './ProfileHook';
 
 interface Props {
@@ -28,6 +28,12 @@ export default function Deck({
 
   const prevIndexRef = useRef(currentIndex);
   const prevPhotoIdRef = useRef(photos[currentIndex]?.id || '');
+
+  useEffect(() => {
+    return () => {
+      if (busyTimerRef.current) window.clearTimeout(busyTimerRef.current);
+    };
+  }, []);
 
   const total = photos.length;
   const currentPhoto = photos[currentIndex] || null;
@@ -154,7 +160,7 @@ export default function Deck({
       <div ref={trackRef} className="album-carousel-track">
         {prevPhoto && (
           <div key={prevPhoto.id} className="album-slide-pane slot-prev">
-            <img src={prevPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+            <img src={prevPhoto.url} alt="" decoding="async" className="album-carousel-img" draggable={false} />
           </div>
         )}
 
@@ -162,6 +168,7 @@ export default function Deck({
           <img
             src={currentPhoto.url}
             alt=""
+            decoding="async"
             className="album-carousel-img"
             draggable={false}
           />
@@ -169,7 +176,7 @@ export default function Deck({
 
         {nextPhoto && (
           <div key={nextPhoto.id} className="album-slide-pane slot-next">
-            <img src={nextPhoto.url} alt="" className="album-carousel-img" draggable={false} />
+            <img src={nextPhoto.url} alt="" decoding="async" className="album-carousel-img" draggable={false} />
           </div>
         )}
       </div>

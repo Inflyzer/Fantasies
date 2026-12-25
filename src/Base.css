@@ -65,7 +65,6 @@ textarea {
   width: 100%;
   max-width: 360px;
   background: var(--t-card);
-  backdrop-filter: blur(16px);
   border: 1px solid var(--t-border);
   border-radius: 24px;
   padding: 24px;
@@ -314,7 +313,6 @@ textarea {
   box-sizing: border-box;
   user-select: none;
   cursor: pointer;
-  backdrop-filter: blur(12px);
   color: #ffffff;
   transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.15s ease;
 }
@@ -359,7 +357,6 @@ textarea {
   inset: 0;
   z-index: 300;
   background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;

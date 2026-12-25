@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Db';
 import { type Fantasy } from './Edit';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
@@ -49,46 +49,73 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
   if (!subs || subs.length === 0) return [];
 
   const keys = Array.from(new Set(subs.map((s) => String(s.combo_key))));
+  const minSeq = subs.reduce(
+    (min, s: any) => Math.min(min, Number(s.last_read_seq || 0)),
+    Infinity
+  );
 
-  const { data: msgs } = await supabase
-    .from('branch_messages')
-    .select('seq_id, category, combo_key, author, text, file_type, created_at')
-    .in('combo_key', keys)
-    .order('seq_id', { ascending: false });
+  const [unreadRes, latestPerRoom] = await Promise.all([
+    supabase
+      .from('branch_messages')
+      .select('seq_id, category, combo_key, author')
+      .in('combo_key', keys)
+      .neq('author', author)
+      .gt('seq_id', Number.isFinite(minSeq) ? minSeq : 0),
+    Promise.all(
+      (subs as any[]).map(async (s) => {
+        const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
+        const { data } = await supabase
+          .from('branch_messages')
+          .select('text, file_type, created_at')
+          .eq('category', cat)
+          .eq('combo_key', String(s.combo_key))
+          .order('seq_id', { ascending: false })
+          .limit(1);
+        return { uid: `${cat}::${s.combo_key}`, msg: data?.[0] || null };
+      })
+    ),
+  ]);
 
   const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-  for (const catMeta of CATEGORY_LIST) {
-    const catId = catMeta.id;
-    const catKeys = subs
-      .filter((s: any) => (isValidCategory(s.category) ? s.category : 'fantasies') === catId)
-      .map((s: any) => String(s.combo_key));
-    if (catKeys.length > 0) {
-      likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, author));
-    }
+  await Promise.all(
+    CATEGORY_LIST.map(async (catMeta) => {
+      const catId = catMeta.id;
+      const catKeys = subs
+        .filter((s: any) => (isValidCategory(s.category) ? s.category : 'fantasies') === catId)
+        .map((s: any) => String(s.combo_key));
+      if (catKeys.length > 0) {
+        likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, author));
+      }
+    })
+  );
+
+  const lastMsgMap = new Map<string, any>();
+  for (const item of latestPerRoom) {
+    lastMsgMap.set(item.uid, item.msg);
   }
 
-  const msgsByUid = new Map<string, any[]>();
-  for (const m of msgs || []) {
+  const readSeqMap = new Map<string, number>();
+  for (const s of subs as any[]) {
+    const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
+    readSeqMap.set(`${cat}::${s.combo_key}`, Number(s.last_read_seq || 0));
+  }
+
+  const unreadMap = new Map<string, number>();
+  for (const m of unreadRes.data || []) {
     const mCat: CategoryId = isValidCategory(m.category) ? m.category : 'fantasies';
     const uid = `${mCat}::${m.combo_key}`;
-    const arr = msgsByUid.get(uid) || [];
-    arr.push(m);
-    msgsByUid.set(uid, arr);
+    const lastRead = readSeqMap.get(uid);
+    if (lastRead !== undefined && Number(m.seq_id || 0) > lastRead) {
+      unreadMap.set(uid, (unreadMap.get(uid) || 0) + 1);
+    }
   }
 
   const items: ChatRoomItem[] = subs.map((s: any) => {
     const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
     const isGlobal = s.combo_key === '__GLOBAL__';
     const uid = `${cat}::${s.combo_key}`;
-    const roomMsgs = msgsByUid.get(uid) || [];
-    const lastMsg = roomMsgs[0];
-    const lastReadSeq = Number(s.last_read_seq || 0);
-
-    let unreadCount = 0;
-    for (const m of roomMsgs) {
-      if (Number(m.seq_id || 0) <= lastReadSeq) break;
-      if (m.author !== author) unreadCount += 1;
-    }
+    const lastMsg = lastMsgMap.get(uid);
+    const unreadCount = unreadMap.get(uid) || 0;
 
     let lastText = 'Нет сообщений';
     if (lastMsg) {
@@ -141,6 +168,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   const [loading, setLoading] = useState(true);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
   const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
+  const reloadTimerRef = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
@@ -148,15 +176,29 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
     setLoading(false);
   }, [currentAuthor, fantasies]);
 
+  const scheduleLoad = useCallback(() => {
+    if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
+    reloadTimerRef.current = window.setTimeout(() => {
+      load();
+    }, 300);
+  }, [load]);
+
   useEffect(() => {
     load();
     const channel = supabase
       .channel(`my-chats-${currentAuthor}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${currentAuthor}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_messages' }, scheduleLoad)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_subs', filter: `author=eq.${currentAuthor}` },
+        scheduleLoad
+      )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [currentAuthor, load]);
+    return () => {
+      if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [currentAuthor, load, scheduleLoad]);
 
   const toggleLike = async (room: ChatRoomItem) => {
     const nextLiked = !room.likedByMe;

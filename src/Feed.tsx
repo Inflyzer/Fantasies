@@ -44,6 +44,7 @@ export default function Feed({
   }, [sharedChatKey, fantasies]);
 
   const currentCards = useMemo(() => {
+    if (sharedChatKey !== null) return [];
     return getCardsForPath(fantasies, path).map((card) => {
       const nextPath = [...path, card.text];
       return {
@@ -53,11 +54,12 @@ export default function Feed({
         targetPath: nextPath,
       };
     });
-  }, [fantasies, path]);
+  }, [fantasies, path, sharedChatKey]);
 
   const cardKeys = useMemo(() => currentCards.map((c) => c.cardComboKey), [currentCards]);
 
   const loadBookmarks = useCallback(async () => {
+    if (sharedChatKey !== null) return;
     const keysToCheck = path.length > 0 ? [comboKey, ...cardKeys] : cardKeys;
     if (keysToCheck.length === 0) {
       setBookmarkedSet(new Set());
@@ -71,7 +73,7 @@ export default function Feed({
       .in('combo_key', keysToCheck);
 
     setBookmarkedSet(new Set((data || []).map((r: any) => String(r.combo_key))));
-  }, [category, comboKey, cardKeys, currentAuthor, path.length]);
+  }, [category, comboKey, cardKeys, currentAuthor, path.length, sharedChatKey]);
 
   useEffect(() => {
     loadBookmarks();

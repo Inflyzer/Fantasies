@@ -40,20 +40,42 @@ export async function countUnreadForAuthor(
   const { data: subs } = await query;
   if (!subs || subs.length === 0) return 0;
 
-  const counts = await Promise.all(
-    (subs as any[]).map(async (s) => {
-      const { count } = await supabase
-        .from('branch_messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('category', String(s.category || 'fantasies'))
-        .eq('combo_key', String(s.combo_key))
-        .neq('author', author)
-        .gt('seq_id', Number(s.last_read_seq || 0));
-      return count || 0;
-    })
+  const keys = Array.from(new Set((subs as any[]).map((s) => String(s.combo_key))));
+  const minSeq = (subs as any[]).reduce(
+    (min, s) => Math.min(min, Number(s.last_read_seq || 0)),
+    Infinity
   );
 
-  return counts.reduce((sum, n) => sum + n, 0);
+  let msgQuery = supabase
+    .from('branch_messages')
+    .select('category, combo_key, seq_id')
+    .in('combo_key', keys)
+    .neq('author', author)
+    .gt('seq_id', Number.isFinite(minSeq) ? minSeq : 0);
+
+  if (category) {
+    msgQuery = msgQuery.eq('category', category);
+  }
+
+  const { data: msgs } = await msgQuery;
+  if (!msgs || msgs.length === 0) return 0;
+
+  const readMap = new Map<string, number>();
+  for (const s of subs as any[]) {
+    const uid = `${String(s.category || 'fantasies')}::${String(s.combo_key)}`;
+    readMap.set(uid, Number(s.last_read_seq || 0));
+  }
+
+  let unread = 0;
+  for (const m of msgs as any[]) {
+    const uid = `${String(m.category || 'fantasies')}::${String(m.combo_key)}`;
+    const lastRead = readMap.get(uid);
+    if (lastRead !== undefined && Number(m.seq_id || 0) > lastRead) {
+      unread += 1;
+    }
+  }
+
+  return unread;
 }
 
 export async function fetchFeedBranchStats(

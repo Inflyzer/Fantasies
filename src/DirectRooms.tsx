@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Db';
 import { hideDirectDialog } from './DmSend';
 import { SparkArt } from './Arts';
@@ -29,21 +29,10 @@ function formatRoomTime(iso?: string) {
 }
 
 async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]> {
-  const { data: msgs } = await supabase
-    .from('direct_messages')
-    .select('room_key, seq_id, sender, recipient, text, file_type, created_at')
-    .or(`sender.ilike.${currentAuthor},recipient.ilike.${currentAuthor}`)
-    .order('seq_id', { ascending: false });
-
-  if (!msgs || msgs.length === 0) return [];
-
-  const roomKeys = Array.from(new Set(msgs.map((m: any) => String(m.room_key))));
-
   const { data: reads } = await supabase
     .from('direct_reads')
     .select('room_key, last_read_seq, hidden')
-    .ilike('author', currentAuthor)
-    .in('room_key', roomKeys);
+    .ilike('author', currentAuthor);
 
   const readMap = new Map<string, { seq: number; hidden: boolean }>();
   for (const r of reads || []) {
@@ -53,12 +42,48 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
     });
   }
 
-  const byRoom = new Map<string, any[]>();
-  for (const m of msgs as any[]) {
+  const { data: recentRows } = await supabase
+    .from('direct_messages')
+    .select('room_key, seq_id, sender, recipient, text, file_type, created_at')
+    .or(`sender.ilike.${currentAuthor},recipient.ilike.${currentAuthor}`)
+    .order('seq_id', { ascending: false })
+    .limit(400);
+
+  if (!recentRows || recentRows.length === 0) return [];
+
+  const latestByRoom = new Map<string, any>();
+  for (const m of recentRows as any[]) {
     const rk = String(m.room_key);
-    const arr = byRoom.get(rk) || [];
-    arr.push(m);
-    byRoom.set(rk, arr);
+    if (!latestByRoom.has(rk)) {
+      latestByRoom.set(rk, m);
+    }
+  }
+
+  const visibleRoomKeys = Array.from(latestByRoom.keys()).filter(
+    (rk) => !readMap.get(rk)?.hidden
+  );
+
+  if (visibleRoomKeys.length === 0) return [];
+
+  const minReadSeq = visibleRoomKeys.reduce(
+    (min, rk) => Math.min(min, readMap.get(rk)?.seq || 0),
+    Infinity
+  );
+
+  const { data: unreadRows } = await supabase
+    .from('direct_messages')
+    .select('room_key, seq_id')
+    .in('room_key', visibleRoomKeys)
+    .ilike('recipient', currentAuthor)
+    .gt('seq_id', Number.isFinite(minReadSeq) ? minReadSeq : 0);
+
+  const unreadCountMap = new Map<string, number>();
+  for (const m of unreadRows || []) {
+    const rk = String(m.room_key);
+    const lastRead = readMap.get(rk)?.seq || 0;
+    if (Number(m.seq_id || 0) > lastRead) {
+      unreadCountMap.set(rk, (unreadCountMap.get(rk) || 0) + 1);
+    }
   }
 
   const peerNames = new Set<string>();
@@ -69,30 +94,18 @@ async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]
     unreadCount: number;
   }[] = [];
 
-  for (const [rk, roomMsgs] of byRoom.entries()) {
-    const st = readMap.get(rk);
-    if (st?.hidden) continue;
-
-    const lastMsg = roomMsgs[0];
+  for (const rk of visibleRoomKeys) {
+    const lastMsg = latestByRoom.get(rk);
     const isMeSender =
       String(lastMsg.sender || '').toLowerCase() === currentAuthor.toLowerCase();
     const peerAuthor = isMeSender ? String(lastMsg.recipient) : String(lastMsg.sender);
     peerNames.add(peerAuthor);
 
-    const lastReadSeq = st?.seq || 0;
-    let unreadCount = 0;
-    for (const m of roomMsgs) {
-      if (Number(m.seq_id || 0) <= lastReadSeq) break;
-      if (String(m.sender || '').toLowerCase() !== currentAuthor.toLowerCase()) {
-        unreadCount += 1;
-      }
-    }
-
     rawRooms.push({
       roomKey: rk,
       peerAuthor,
       lastMsg,
-      unreadCount,
+      unreadCount: unreadCountMap.get(rk) || 0,
     });
   }
 
@@ -159,6 +172,7 @@ export default function DirectRooms({
   const [rooms, setRooms] = useState<DirectRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [openPeer, setOpenPeer] = useState<string | null>(initialPeer);
+  const reloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (initialPeer) setOpenPeer(initialPeer);
@@ -170,18 +184,26 @@ export default function DirectRooms({
     setLoading(false);
   }, [currentAuthor]);
 
+  const scheduleLoad = useCallback(() => {
+    if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
+    reloadTimerRef.current = window.setTimeout(() => {
+      load();
+    }, 300);
+  }, [load]);
+
   useEffect(() => {
     load();
     const channel = supabase
       .channel(`dm-rooms-${currentAuthor}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_reads' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, scheduleLoad)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_reads' }, scheduleLoad)
       .subscribe();
 
     return () => {
+      if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
       supabase.removeChannel(channel);
     };
-  }, [currentAuthor, load]);
+  }, [currentAuthor, load, scheduleLoad]);
 
   const handleHide = async (e: React.MouseEvent, room: DirectRoomItem) => {
     e.stopPropagation();

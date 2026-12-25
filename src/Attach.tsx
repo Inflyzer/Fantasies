@@ -22,6 +22,8 @@ export function MsgFile({
       <img
         src={file.url}
         alt={name}
+        loading="lazy"
+        decoding="async"
         className="chat-attachment-img"
         onClick={() => onPreview(file.url)}
       />
@@ -34,7 +36,7 @@ export function MsgFile({
         src={file.url}
         controls
         playsInline
-        preload="metadata"
+        preload="none"
         className="chat-attachment-video"
       />
     );
