@@ -96,7 +96,7 @@
 .tabbar-avatar {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 8px;
   overflow: hidden;
   border: 1.5px solid var(--t-border);
   background: var(--t-deep);

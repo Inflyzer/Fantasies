@@ -16,7 +16,7 @@
 .chat-msg-avatar {
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: 10px;
   padding: 0;
   overflow: hidden;
   flex-shrink: 0;

@@ -246,17 +246,12 @@ export default function Profile({
         </div>
       )}
 
-      <div className="profile-banner">
-        <div className="profile-banner-top">
-          <Stage
-            profileAuthor={profileAuthor}
-            photos={photos}
-            avatarUrl={avatarUrl}
-            loading={loading}
-            onAlbumChange={onAlbumChange}
-          />
-        </div>
-      </div>
+      <Stage
+        profileAuthor={profileAuthor}
+        photos={photos}
+        avatarUrl={avatarUrl}
+        onAlbumChange={onAlbumChange}
+      />
 
       {albumMode !== null && (
         <Album

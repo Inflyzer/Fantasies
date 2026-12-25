@@ -213,7 +213,7 @@ textarea {
 
 .avatar,
 .hub-profile-avatar {
-  border-radius: 50%;
+  border-radius: 11px;
   background: var(--t-grad);
   display: flex;
   align-items: center;

@@ -19,21 +19,3 @@ export function SparkArt() {
     </svg>
   );
 }
-
-export function MoonArt() {
-  return (
-    <svg className="avatar-placeholder-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-      <circle cx="60" cy="60" r="44" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" strokeDasharray="3 4" />
-      <path
-        d="M68 38A22 22 0 1 0 82 72A18 18 0 1 1 68 38Z"
-        stroke="currentColor"
-        strokeOpacity="0.45"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-        fill="currentColor"
-        fillOpacity="0.06"
-      />
-      <circle cx="77" cy="46" r="2.2" fill="currentColor" fillOpacity="0.45" />
-    </svg>
-  );
-}
