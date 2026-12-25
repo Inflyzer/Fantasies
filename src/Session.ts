@@ -5,6 +5,7 @@ import { cleanupOrphanChats } from './Clean';
 import { deleteChatFiles } from './Send';
 import { isValidCategory, type RouteView, type CategoryId } from './Link';
 import { resolveDisplayWords, countUnreadForAuthor } from './Stats';
+import { countDirectUnread } from './DmSend';
 import { type Fantasy } from './Edit';
 import { useAppNavigation } from './Nav';
 
@@ -16,6 +17,7 @@ export function useAppSession() {
   const [loadError, setLoadError] = useState('');
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
   const [totalUnread, setTotalUnread] = useState(0);
+  const [directUnread, setDirectUnread] = useState(0);
 
   const displayName =
     user?.user_metadata?.display_name || user?.email?.split('@')[0] || '';
@@ -106,6 +108,15 @@ export function useAppSession() {
     setTotalUnread(count);
   }, [displayName]);
 
+  const refreshDirectUnread = useCallback(async () => {
+    if (!displayName) {
+      setDirectUnread(0);
+      return;
+    }
+    const count = await countDirectUnread(displayName);
+    setDirectUnread(count);
+  }, [displayName]);
+
   useEffect(() => {
     if (!displayName) return;
     refreshTotalUnread();
@@ -125,6 +136,21 @@ export function useAppSession() {
     };
   }, [displayName, refreshTotalUnread]);
 
+  useEffect(() => {
+    if (!displayName) return;
+    refreshDirectUnread();
+
+    const channel = supabase
+      .channel(`unread_direct_${displayName}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, refreshDirectUnread)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_reads' }, refreshDirectUnread)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [displayName, refreshDirectUnread]);
+
   const myFantasies = useMemo(
     () => fantasies.filter((item) => item.author.toLowerCase() === displayName.toLowerCase()),
     [fantasies, displayName]
@@ -133,6 +159,7 @@ export function useAppSession() {
   const goTo = (nextView: RouteView, reload = false, nextCat?: CategoryId) => {
     nav.resetToView(nextView, nextCat);
     refreshTotalUnread();
+    refreshDirectUnread();
     if (reload) loadFantasies(true);
   };
 
@@ -191,10 +218,12 @@ export function useAppSession() {
     myAvatarUrl,
     setMyAvatarUrl,
     totalUnread,
+    directUnread,
     displayName,
     myFantasies,
     loadFantasies,
     refreshTotalUnread,
+    refreshDirectUnread,
     goTo,
     handleOpenBookmarkPath,
     handleFantasyDeleted,

@@ -5,10 +5,11 @@ import { useRouteSync } from './Route';
 export function useAppNavigation(displayName: string) {
   const [initialRoute] = useState(() => parseRouteFromLocation());
 
-  const [category, setCategory] = useState<CategoryId>(initialRoute.category);
+  const [category, setCategory] = useState<CategoryId>(initialRoute.category || 'fantasies');
   const [path, setPath] = useState<string[]>(initialRoute.path);
   const [sharedChatKey, setSharedChatKey] = useState<string | null>(initialRoute.chatKey);
   const [profileAuthor, setProfileAuthor] = useState<string | null>(initialRoute.profileAuthor);
+  const [directPeer, setDirectPeer] = useState<string | null>(initialRoute.directPeer ?? null);
   const [albumMode, setAlbumMode] = useState<'grid' | 'carousel' | null>(
     initialRoute.albumMode ?? null
   );
@@ -30,10 +31,11 @@ export function useAppNavigation(displayName: string) {
   const applyPopRoute = useCallback((next: ReturnType<typeof parseRouteFromLocation>) => {
     setExitConfirmOpen(false);
     setView(next.view);
-    setCategory(next.category);
+    setCategory(next.category || 'fantasies');
     setPath(next.path);
     setSharedChatKey(next.chatKey);
     setProfileAuthor(next.view === 'profile' ? next.profileAuthor : null);
+    setDirectPeer(next.view === 'direct' ? next.directPeer ?? null : null);
     setAlbumMode(next.albumMode ?? null);
     setAlbumIndex(next.albumIndex ?? 0);
     setAlbumFromGrid(next.albumFromGrid ?? false);
@@ -63,6 +65,7 @@ export function useAppNavigation(displayName: string) {
       setExitConfirmOpen(false);
       setView('profile');
       setProfileAuthor(author);
+      setDirectPeer(null);
       setAlbumMode(null);
       setAlbumIndex(0);
       setAlbumFromGrid(false);
@@ -100,6 +103,7 @@ export function useAppNavigation(displayName: string) {
     setPath([]);
     setSharedChatKey(null);
     setBranchPrefix([]);
+    setDirectPeer(null);
     setProfileAuthor(nextView === 'profile' ? displayName : null);
     setAlbumMode(null);
     setAlbumIndex(0);
@@ -108,6 +112,20 @@ export function useAppNavigation(displayName: string) {
 
   const openCategory = (nextCat: CategoryId) => {
     resetToView('feed', nextCat);
+  };
+
+  const openDirectWith = (peerAuthor: string) => {
+    if (!peerAuthor) return;
+    setExitConfirmOpen(false);
+    setView('direct');
+    setDirectPeer(peerAuthor);
+    setPath([]);
+    setSharedChatKey(null);
+    setBranchPrefix([]);
+    setProfileAuthor(null);
+    setAlbumMode(null);
+    setAlbumIndex(0);
+    setAlbumFromGrid(false);
   };
 
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
@@ -136,6 +154,9 @@ export function useAppNavigation(displayName: string) {
     sharedChatKey,
     setSharedChatKey,
     openCategory,
+    openDirectWith,
+    directPeer,
+    setDirectPeer,
     openBookmarkBranch: (targetCat: CategoryId, words: string[]) => {
       setExitConfirmOpen(false);
       setCategory(targetCat);

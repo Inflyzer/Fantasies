@@ -69,7 +69,15 @@ export function isValidCategory(val: string | null | undefined): val is Category
 
 export const isCategoryId = isValidCategory;
 
-export type RouteView = 'hub' | 'feed' | 'create' | 'manage' | 'chats' | 'bookmarks' | 'profile';
+export type RouteView =
+  | 'hub'
+  | 'feed'
+  | 'create'
+  | 'manage'
+  | 'chats'
+  | 'direct'
+  | 'bookmarks'
+  | 'profile';
 
 export interface AppRouteState {
   view: RouteView;
@@ -77,6 +85,7 @@ export interface AppRouteState {
   path: string[];
   chatKey: string | null;
   profileAuthor: string | null;
+  directPeer?: string | null;
   albumMode?: 'grid' | 'carousel' | null;
   albumIndex?: number;
   albumFromGrid?: boolean;
@@ -142,7 +151,22 @@ export function parseRouteFromLocation(): AppRouteState {
   const viewParam = params.get('v') as RouteView | null;
   const chatParam = params.get('c');
 
-  if (viewParam && ['feed', 'create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
+  if (viewParam === 'direct') {
+    const dmParam = params.get('dm');
+    return {
+      view: 'direct',
+      category,
+      path: [],
+      chatKey: null,
+      profileAuthor: null,
+      directPeer: dmParam && dmParam.trim() ? dmParam.trim() : null,
+    };
+  }
+
+  if (
+    viewParam &&
+    ['feed', 'create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)
+  ) {
     return {
       view: viewParam,
       category,
@@ -173,6 +197,12 @@ export function buildRouteHash(state: AppRouteState): string {
   const cat = state.category || 'fantasies';
   if (state.view === 'hub') {
     return '';
+  }
+  if (state.view === 'direct') {
+    if (state.directPeer) {
+      return `#v=direct&dm=${encodeURIComponent(state.directPeer)}`;
+    }
+    return `#v=direct`;
   }
   if (state.view === 'profile' && state.profileAuthor) {
     const params = new URLSearchParams();
