@@ -1,5 +1,5 @@
 import React from 'react';
-import { type UserPhoto } from './Types';
+import { type UserGender, type UserPhoto } from './Types';
 import { SparkArt } from './Arts';
 
 interface Props {
@@ -7,10 +7,18 @@ interface Props {
   photos: UserPhoto[];
   avatarUrl: string | null;
   city: string | null;
+  gender: UserGender | null;
   isOwner: boolean;
   loading: boolean;
   onOpenCityPicker: () => void;
+  onOpenGenderPicker: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
+}
+
+function getGenderEmoji(gender: UserGender | null): string {
+  if (gender === 'male') return '♂️';
+  if (gender === 'female') return '♀️';
+  return '⚧️';
 }
 
 export default function Stage({
@@ -18,9 +26,11 @@ export default function Stage({
   photos,
   avatarUrl,
   city,
+  gender,
   isOwner,
   loading,
   onOpenCityPicker,
+  onOpenGenderPicker,
   onAlbumChange,
 }: Props) {
   const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
@@ -34,6 +44,8 @@ export default function Stage({
     }
     onAlbumChange('carousel', resolvedAvatarIdx, false);
   };
+
+  const genderEmoji = getGenderEmoji(gender);
 
   return (
     <>
@@ -62,6 +74,23 @@ export default function Stage({
           ) : (
             <span className={`profile-city-plain ${!city ? 'is-empty' : ''}`}>
               {city || '🏙️'}
+            </span>
+          )}
+
+          <span className="profile-meta-sep" aria-hidden="true">|</span>
+
+          {isOwner ? (
+            <button
+              type="button"
+              className="profile-city-plain is-empty is-clickable"
+              onClick={onOpenGenderPicker}
+              aria-label="Выбрать пол"
+            >
+              {genderEmoji}
+            </button>
+          ) : (
+            <span className="profile-city-plain is-empty">
+              {genderEmoji}
             </span>
           )}
         </div>

@@ -235,13 +235,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   box-sizing: border-box;
+}
+
+.profile-meta-sep {
+  color: var(--t-border-hi);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  user-select: none;
 }
 
 .profile-city-plain {
   background: none;
   border: none;
-  padding: 4px 8px;
+  padding: 4px 6px;
   margin: 0;
   color: var(--t-text);
   font-size: 16px;
@@ -255,7 +264,7 @@
 }
 
 .profile-city-plain.is-empty {
-  font-size: 22px;
+  font-size: 21px;
   line-height: 1.1;
 }
 
@@ -331,6 +340,23 @@
   flex-direction: column;
   gap: 4px;
   padding-right: 2px;
+}
+
+.gender-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gender-option-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gender-option-emoji {
+  font-size: 20px;
+  line-height: 1;
 }
 
 .city-option-btn {

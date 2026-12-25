@@ -2,6 +2,8 @@ export type CategoryId = 'startups' | 'travel' | 'stories' | 'fantasies';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
 
+export type UserGender = 'male' | 'female';
+
 export type RouteView =
   | 'hub'
   | 'feed'

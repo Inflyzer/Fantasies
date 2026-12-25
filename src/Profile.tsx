@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { type ProfileThemeId, type RouteView } from './Types';
+import { type ProfileThemeId, type RouteView, type UserGender } from './Types';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { useProfilePhotos } from './Albumhook';
@@ -14,6 +14,11 @@ const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
   { id: 'travel', label: 'Закат' },
   { id: 'stories', label: 'Тёмное дерево' },
   { id: 'fantasies', label: 'Фантазии' },
+];
+
+const GENDER_OPTIONS: { id: UserGender; emoji: string; label: string }[] = [
+  { id: 'male', emoji: '♂️', label: 'Мужчина' },
+  { id: 'female', emoji: '♀️', label: 'Женщина' },
 ];
 
 interface Props {
@@ -56,14 +61,18 @@ export default function Profile({
   const [menuOpen, setMenuOpen] = useState(false);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
+  const [genderPickerOpen, setGenderPickerOpen] = useState(false);
 
   const {
     isOwner,
     photos,
     avatarUrl,
     city,
+    gender,
     savingCity,
+    savingGender,
     updateCity,
+    updateGender,
     loading,
     uploadingPct,
     deletingId,
@@ -78,6 +87,11 @@ export default function Profile({
   useHistoryGuard(cityPickerOpen, '__cityPicker', () => {
     setCityPickerOpen(false);
     setCityQuery('');
+    return true;
+  });
+
+  useHistoryGuard(genderPickerOpen, '__genderPicker', () => {
+    setGenderPickerOpen(false);
     return true;
   });
 
@@ -105,6 +119,24 @@ export default function Profile({
   const handlePickCity = async (selected: string | null) => {
     const ok = await updateCity(selected);
     if (ok) closeCityPicker();
+  };
+
+  const openGenderPicker = () => {
+    if (!isOwner) return;
+    setGenderPickerOpen(true);
+  };
+
+  const closeGenderPicker = () => {
+    if (window.history.state?.__genderPicker) {
+      window.history.back();
+      return;
+    }
+    setGenderPickerOpen(false);
+  };
+
+  const handlePickGender = async (selected: UserGender | null) => {
+    const ok = await updateGender(selected);
+    if (ok) closeGenderPicker();
   };
 
   const { isCopied, triggerShare } = useShareCopy();
@@ -302,9 +334,11 @@ export default function Profile({
         photos={photos}
         avatarUrl={avatarUrl}
         city={city}
+        gender={gender}
         isOwner={isOwner}
         loading={loading}
         onOpenCityPicker={openCityPicker}
+        onOpenGenderPicker={openGenderPicker}
         onAlbumChange={onAlbumChange}
       />
 
@@ -376,6 +410,56 @@ export default function Profile({
                 onClick={() => handlePickCity(null)}
               >
                 {savingCity ? 'Сохраняем...' : 'Убрать город'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {genderPickerOpen && isOwner && (
+        <div className="city-modal-backdrop" onClick={closeGenderPicker}>
+          <div className="glass-box city-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="city-modal-head">
+              <h3 className="city-modal-title">Выбор пола</h3>
+              <button
+                type="button"
+                className="city-modal-close"
+                onClick={closeGenderPicker}
+                aria-label="Закрыть"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="gender-options-list">
+              {GENDER_OPTIONS.map((opt) => {
+                const isSelected = gender === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`city-option-btn ${isSelected ? 'is-selected' : ''}`}
+                    disabled={savingGender}
+                    onClick={() => handlePickGender(opt.id)}
+                  >
+                    <span className="gender-option-left">
+                      <span className="gender-option-emoji">{opt.emoji}</span>
+                      <span>{opt.label}</span>
+                    </span>
+                    {isSelected && <span className="city-option-check">✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {gender && (
+              <button
+                type="button"
+                className="btn-ghost city-clear-btn"
+                disabled={savingGender}
+                onClick={() => handlePickGender(null)}
+              >
+                {savingGender ? 'Сохраняем...' : 'Не указывать'}
               </button>
             )}
           </div>
