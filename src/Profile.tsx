@@ -12,11 +12,11 @@ interface Props {
   albumFromGrid: boolean;
   myCount: number;
   totalUnread: number;
-  directUnread: number;
+  unreadDirect?: number;
   profileTheme: ProfileThemeId;
   onSelectTheme: (theme: ProfileThemeId) => void;
   onGoTo: (nextView: RouteView) => void;
-  onOpenDirectWith: (peerAuthor: string) => void;
+  onOpenDirect?: (peer: string) => void;
   onSignOut: () => void;
   onDeleteAccount: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
@@ -32,11 +32,11 @@ export default function Profile({
   albumFromGrid,
   myCount,
   totalUnread,
-  directUnread,
+  unreadDirect = 0,
   profileTheme,
   onSelectTheme,
   onGoTo,
-  onOpenDirectWith,
+  onOpenDirect,
   onSignOut,
   onDeleteAccount,
   onAlbumChange,
@@ -95,9 +95,9 @@ export default function Profile({
             uploadingPct={uploadingPct}
             profileTheme={profileTheme}
             onSelectTheme={onSelectTheme}
+            onOpenDirect={onOpenDirect}
             onUpload={uploadPhotos}
             onAlbumChange={onAlbumChange}
-            onOpenDirect={() => onOpenDirectWith(profileAuthor)}
           />
 
           <div className="profile-banner-info">
@@ -115,7 +115,7 @@ export default function Profile({
             </button>
             <button type="button" className="btn-ghost profile-menu-btn profile-menu-chats" onClick={() => onGoTo('direct')}>
               <span>Личные сообщения</span>
-              {directUnread > 0 && <span className="unread-pill">+{directUnread}</span>}
+              {unreadDirect > 0 && <span className="unread-pill">+{unreadDirect}</span>}
             </button>
             <button type="button" className="btn-ghost profile-menu-btn profile-menu-chats" onClick={() => onGoTo('chats')}>
               <span>Мои чаты</span>

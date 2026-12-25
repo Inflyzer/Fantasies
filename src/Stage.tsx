@@ -21,9 +21,9 @@ interface Props {
   uploadingPct: number | null;
   profileTheme: ProfileThemeId;
   onSelectTheme: (theme: ProfileThemeId) => void;
+  onOpenDirect?: (peer: string) => void;
   onUpload: (files: File[]) => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
-  onOpenDirect?: () => void;
 }
 
 export default function Stage({
@@ -35,9 +35,9 @@ export default function Stage({
   uploadingPct,
   profileTheme,
   onSelectTheme,
+  onOpenDirect,
   onUpload,
   onAlbumChange,
-  onOpenDirect,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -101,6 +101,15 @@ export default function Stage({
     if (raw.length > 0) onUpload(raw);
   };
 
+  const handleOpenDm = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onOpenDirect) {
+      onOpenDirect(profileAuthor);
+    } else {
+      window.dispatchEvent(new CustomEvent('app:open-direct', { detail: profileAuthor }));
+    }
+  };
+
   return (
     <>
       {isOwner && (
@@ -119,15 +128,9 @@ export default function Stage({
           <button
             type="button"
             className="profile-dm-bubble"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-            }}
-            onClick={onOpenDirect}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+            onClick={handleOpenDm}
             aria-label="Написать личное сообщение"
-            title="Написать сообщение"
           >
             <svg width="76" height="72" viewBox="0 0 46 44" fill="none">
               <defs>
