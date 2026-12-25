@@ -30,6 +30,26 @@ const MicSvg = () => (
   </svg>
 );
 
+const PauseSvg = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  </svg>
+);
+
+const StopSvg = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+    <rect x="5" y="5" width="14" height="14" rx="2" />
+  </svg>
+);
+
+const CloseSvg = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
 export default function ChatInputBar({
   text,
   pendingFiles,
@@ -64,15 +84,24 @@ export default function ChatInputBar({
   if (voice.isRecording) {
     return (
       <div className="voice-rec-bar">
-        <button type="button" className="voice-cancel-btn" onClick={voice.cancel}>✕</button>
+        <button type="button" className="voice-cancel-btn" onClick={voice.cancel} aria-label="Отменить">
+          <CloseSvg />
+        </button>
         <div className="voice-rec-info">
           <span className={`voice-rec-dot ${voice.isPaused ? 'is-paused' : ''}`} />
           <span className="voice-rec-timer">{fmtSec(voice.seconds)}</span>
         </div>
-        <button type="button" className="voice-ctrl-btn" onClick={voice.isPaused ? voice.resume : voice.pause}>
-          {voice.isPaused ? <MicSvg /> : '⏸'}
+        <button
+          type="button"
+          className="voice-ctrl-btn"
+          onClick={voice.isPaused ? voice.resume : voice.pause}
+          aria-label={voice.isPaused ? 'Продолжить' : 'Пауза'}
+        >
+          {voice.isPaused ? <MicSvg /> : <PauseSvg />}
         </button>
-        <button type="button" className="voice-ctrl-btn" onClick={voice.stop}>⏹</button>
+        <button type="button" className="voice-ctrl-btn" onClick={voice.stop} aria-label="Остановить">
+          <StopSvg />
+        </button>
       </div>
     );
   }
@@ -80,7 +109,9 @@ export default function ChatInputBar({
   if (voiceItem) {
     return (
       <div className="voice-rec-bar">
-        <button type="button" className="voice-cancel-btn" onClick={() => onRemoveFile(voiceItem.id)}>✕</button>
+        <button type="button" className="voice-cancel-btn" onClick={() => onRemoveFile(voiceItem.id)} aria-label="Удалить">
+          <CloseSvg />
+        </button>
         {voiceItem.uploading ? (
           <div className="voice-upload-box">
             <div className="voice-upload-label">Загрузка... {voiceItem.progress}%</div>
