@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { type PendingFileItem } from './Logic';
 import { useVoiceRecorder, formatVoiceDuration } from './Voice';
+import AudioPlayer from './AudioPlayer';
 
 interface Props {
   text: string;
@@ -133,12 +134,9 @@ export default function ChatInputBar({
           ) : inspectItem.type.startsWith('image/') ? (
             <img src={inspectItem.previewUrl} alt={inspectItem.name} />
           ) : inspectItem.type.startsWith('audio/') ? (
-            <audio
-              src={inspectItem.previewUrl}
-              controls
-              autoPlay
-              onClick={(e) => e.stopPropagation()}
-            />
+            <div className="glass-box" onClick={(e) => e.stopPropagation()}>
+              <AudioPlayer src={inspectItem.previewUrl} />
+            </div>
           ) : (
             <div className="glass-box" style={{ textAlign: 'center' }}>
               {inspectItem.name}
@@ -222,12 +220,7 @@ export default function ChatInputBar({
           </button>
 
           <div className="chat-voice-preview">
-            <audio
-              src={voiceDraft.previewUrl}
-              controls
-              preload="metadata"
-              className="chat-voice-preview-audio"
-            />
+            <AudioPlayer src={voiceDraft.previewUrl} compact />
             {voiceDraft.uploading && (
               <span className="chat-voice-upload-pct">{voiceDraft.progress}%</span>
             )}

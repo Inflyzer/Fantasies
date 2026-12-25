@@ -4,6 +4,7 @@ import App from './App';
 import './Base.css';
 import './Themes.css';
 import './Themes2.css';
+import './Audio.css';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

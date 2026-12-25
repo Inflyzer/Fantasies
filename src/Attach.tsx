@@ -1,4 +1,5 @@
 import React from 'react';
+import AudioPlayer from './AudioPlayer';
 
 export interface AttachmentItem {
   url: string;
@@ -40,14 +41,7 @@ export function MsgFile({
   }
 
   if (type.startsWith('audio/')) {
-    return (
-      <audio
-        src={file.url}
-        controls
-        preload="metadata"
-        className="chat-attachment-audio"
-      />
-    );
+    return <AudioPlayer src={file.url} />;
   }
 
   return (
