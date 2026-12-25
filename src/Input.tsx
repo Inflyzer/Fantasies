@@ -208,33 +208,51 @@ export default function ChatInputBar({
           </button>
         </div>
       ) : voiceDraft ? (
-        <form className="chat-form" onSubmit={onSubmit}>
-          <button
-            type="button"
-            className="chat-voice-cancel-btn"
-            onClick={() => onRemoveFile(voiceDraft.id)}
-            disabled={sending}
-            title="Удалить голосовое"
-          >
-            ✕
-          </button>
+        voiceDraft.uploading ? (
+          <div className="chat-form">
+            <button
+              type="button"
+              className="chat-voice-cancel-btn"
+              onClick={() => onRemoveFile(voiceDraft.id)}
+              title="Отменить загрузку"
+            >
+              ✕
+            </button>
 
-          <div className="chat-voice-preview">
-            <AudioPlayer src={voiceDraft.previewUrl} compact />
-            {voiceDraft.uploading && (
+            <div className="chat-voice-preview">
+              <span className="chat-voice-label">Загрузка...</span>
+              <div className="pending-bar" style={{ flex: 1 }}>
+                <div className="pending-bar-fill" style={{ width: `${voiceDraft.progress}%` }} />
+              </div>
               <span className="chat-voice-upload-pct">{voiceDraft.progress}%</span>
-            )}
+            </div>
           </div>
+        ) : (
+          <form className="chat-form" onSubmit={onSubmit}>
+            <button
+              type="button"
+              className="chat-voice-cancel-btn"
+              onClick={() => onRemoveFile(voiceDraft.id)}
+              disabled={sending}
+              title="Удалить голосовое"
+            >
+              ✕
+            </button>
 
-          <button
-            type="submit"
-            className="chat-send-btn"
-            disabled={sending || voiceDraft.uploading}
-            title="Отправить голосовое"
-          >
-            {sending ? '⏳' : '↑'}
-          </button>
-        </form>
+            <div className="chat-voice-preview">
+              <AudioPlayer src={voiceDraft.previewUrl} compact />
+            </div>
+
+            <button
+              type="submit"
+              className="chat-send-btn"
+              disabled={sending}
+              title="Отправить голосовое"
+            >
+              {sending ? '⏳' : '↑'}
+            </button>
+          </form>
+        )
       ) : (
         <form className="chat-form" onSubmit={onSubmit}>
           <input
