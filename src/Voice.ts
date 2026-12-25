@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+export function formatVoiceDuration(sec: number): string {
+  const safe = Number.isFinite(sec) && sec > 0 ? Math.floor(sec) : 0;
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 function pickMimeType(): string {
   if (typeof MediaRecorder === 'undefined') return '';
   const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
