@@ -79,6 +79,8 @@ export async function countUnreadDirectForAuthor(author: string): Promise<number
   return total;
 }
 
+export const countDirectUnread = countUnreadDirectForAuthor;
+
 export interface DirectRoomItem {
   roomKey: string;
   peerAuthor: string;
