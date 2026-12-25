@@ -17,7 +17,7 @@ export default function MyList({ items, deletingId, onEdit, onDelete }: Props) {
 
   return (
     <div className="feed-container">
-      <div className="breadcrumbs">Мои публикации</div>
+      <div className="breadcrumbs">Мои желания</div>
 
       <div className="cat-filter-bar">
         <button
