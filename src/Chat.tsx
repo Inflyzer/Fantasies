@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
@@ -34,12 +34,6 @@ export default function Chat({
   const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCursor, setMatchCursor] = useState(0);
-
-  useEffect(() => {
-    return () => {
-      c.flushDraftToCloud();
-    };
-  }, [c.flushDraftToCloud]);
 
   useHistoryGuard(searchOpen, '__branchSearch', () => {
     setSearchOpen(false);
@@ -114,7 +108,6 @@ export default function Chat({
   const handleDeleteChat = async () => {
     if (path.length === 0) return;
     if (!confirm('Удалить этот чат из списка моих чатов?')) return;
-    await c.flushDraftToCloud();
     await c.clearAllPending();
     await supabase
       .from('chat_subs')
@@ -151,7 +144,6 @@ export default function Chat({
             isLiked={c.localLiked}
             likeDisabled={c.localLiking}
             onBack={async () => {
-              await c.flushDraftToCloud();
               await c.clearAllPending();
               await c.syncRead();
               onClose();

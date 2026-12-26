@@ -2,13 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Client';
 import { type CategoryId, type ChatMessage, type PendingFileItem, type UploadedAttachment } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
-import {
-  getLocalDraft,
-  setLocalDraft,
-  fetchCloudDraft,
-  syncCloudDraftOnExit,
-  deleteCloudDraft,
-} from './Drafts';
+import { getLocalDraft, setLocalDraft } from './Drafts';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -55,8 +49,6 @@ export function useChatController(
   const pendingRef = useRef<PendingFileItem[]>([]);
   pendingRef.current = pendingFiles;
 
-  const textRef = useRef('');
-  textRef.current = text;
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
 
@@ -72,34 +64,9 @@ export function useChatController(
     [currentAuthor, draftKey]
   );
 
-  const flushDraftToCloud = useCallback(async () => {
-    if (editingIdRef.current) return;
-    const cur = textRef.current;
-    setLocalDraft(currentAuthor, 'branch', draftKey, cur);
-    await syncCloudDraftOnExit(currentAuthor, 'branch', draftKey, cur);
-  }, [currentAuthor, draftKey]);
-
   useEffect(() => {
-    let active = true;
     const local = getLocalDraft(currentAuthor, 'branch', draftKey);
-    if (local?.text) {
-      setTextState(local.text);
-    } else {
-      setTextState('');
-    }
-
-    fetchCloudDraft(currentAuthor, 'branch', draftKey).then((cloud) => {
-      if (!active) return;
-      const latestLocal = getLocalDraft(currentAuthor, 'branch', draftKey);
-      if (cloud && (!latestLocal || cloud.updatedAt > latestLocal.updatedAt)) {
-        setTextState(cloud.text);
-        setLocalDraft(currentAuthor, 'branch', draftKey, cloud.text);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
+    setTextState(local?.text || '');
   }, [currentAuthor, draftKey]);
 
   const syncRead = useCallback(async () => {
@@ -342,7 +309,6 @@ export function useChatController(
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
-      await deleteCloudDraft(currentAuthor, 'branch', draftKey);
       setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
       if (!isGlobal) {
         await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
@@ -385,7 +351,6 @@ export function useChatController(
     localLiked,
     localLiking,
     syncRead,
-    flushDraftToCloud,
     removePendingFile,
     clearAllPending,
     handleFilesSelect,

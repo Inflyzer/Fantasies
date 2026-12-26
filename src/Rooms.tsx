@@ -4,7 +4,12 @@ import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST } from './Catalog';
 import { buildChatShareUrl } from './Routes';
 import { shareLink } from './Share';
-import { fetchMyRooms, type ChatRoomItem } from './Roomlist';
+import {
+  fetchMyRooms,
+  applyLocalDraftsToBranchRooms,
+  type ChatRoomItem,
+} from './Roomlist';
+import { DRAFT_CHANGED_EVENT } from './Drafts';
 import BranchChat from './Chat';
 
 interface Props {
@@ -33,6 +38,17 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
       load();
     }, 300);
   }, [load]);
+
+  useEffect(() => {
+    const onDraftChanged = (e: Event) => {
+      const scope = (e as CustomEvent)?.detail?.scope;
+      if (scope && scope !== 'branch') return;
+      setRooms((prev) => applyLocalDraftsToBranchRooms(prev, currentAuthor));
+    };
+
+    window.addEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
+    return () => window.removeEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
+  }, [currentAuthor]);
 
   useEffect(() => {
     load();
@@ -165,7 +181,16 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
                   className="chat-room-preview"
                   onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
                 >
-                  <span className="chat-room-preview-text">{r.lastText}</span>
+                  {r.draftText ? (
+                    <span className="chat-room-preview-text">
+                      <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
+                        Черновик:{' '}
+                      </span>
+                      {r.draftText}
+                    </span>
+                  ) : (
+                    <span className="chat-room-preview-text">{r.lastText}</span>
+                  )}
                   {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
                 </div>
 
@@ -213,6 +238,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
           onRead={onUnreadChanged}
           onClose={() => {
             setOpenChat(null);
+            setRooms((prev) => applyLocalDraftsToBranchRooms(prev, currentAuthor));
             load();
             onUnreadChanged();
           }}

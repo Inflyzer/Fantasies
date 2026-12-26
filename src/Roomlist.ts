@@ -2,6 +2,7 @@ import { supabase } from './Client';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORY_LIST, isValidCategory } from './Catalog';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
+import { getAllLocalDrafts } from './Drafts';
 
 export interface ChatRoomItem {
   category: CategoryId;
@@ -10,6 +11,7 @@ export interface ChatRoomItem {
   displayPath: string[];
   isGlobal: boolean;
   lastText: string;
+  draftText: string | null;
   lastTime: string;
   lastTs: string;
   unreadCount: number;
@@ -31,6 +33,33 @@ function formatRoomTime(iso?: string) {
   return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
 }
 
+export function applyLocalDraftsToBranchRooms(
+  items: ChatRoomItem[],
+  author: string
+): ChatRoomItem[] {
+  const drafts = getAllLocalDrafts(author, 'branch');
+  const next = items.map((item) => {
+    const d = drafts.get(`${item.category}::${item.comboKey}`);
+    const ts = d?.updatedAt || item.lastTs;
+    return {
+      ...item,
+      draftText: d ? d.text.trim() : null,
+      lastTs: ts,
+      lastTime: formatRoomTime(ts),
+    };
+  });
+
+  next.sort((a, b) => {
+    if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
+    const aHas = Boolean(a.draftText);
+    const bHas = Boolean(b.draftText);
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    return b.lastTs.localeCompare(a.lastTs);
+  });
+
+  return next;
+}
+
 export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promise<ChatRoomItem[]> {
   const { data: subs } = await supabase
     .from('chat_subs')
@@ -39,6 +68,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
 
   if (!subs || subs.length === 0) return [];
 
+  const localDrafts = getAllLocalDrafts(author, 'branch');
   const keys = Array.from(new Set(subs.map((s) => String(s.combo_key))));
   const minSeq = subs.reduce(
     (min, s: any) => Math.min(min, Number(s.last_read_seq || 0)),
@@ -105,6 +135,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     const uid = `${cat}::${s.combo_key}`;
     const lastMsg = lastMsgMap.get(uid);
     const unreadCount = unreadMap.get(uid) || 0;
+    const draft = localDrafts.get(uid) || null;
 
     let lastText = 'Нет сообщений';
     if (lastMsg) {
@@ -121,6 +152,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     const likeInfo = likesByCat.get(cat)?.get(s.combo_key) || { count: 0, liked: false };
     const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
     const catFantasies = fantasies.filter((f) => f.category === cat);
+    const effectiveTs = draft?.updatedAt || lastMsg?.created_at || '';
 
     return {
       category: cat,
@@ -129,8 +161,9 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, catFantasies),
       isGlobal,
       lastText,
-      lastTime: formatRoomTime(lastMsg?.created_at),
-      lastTs: lastMsg?.created_at || '',
+      draftText: draft ? draft.text.trim() : null,
+      lastTime: formatRoomTime(effectiveTs),
+      lastTs: effectiveTs,
       unreadCount,
       likesCount: likeInfo.count,
       likedByMe: likeInfo.liked,
@@ -139,6 +172,9 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
 
   items.sort((a, b) => {
     if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
+    const aHas = Boolean(a.draftText);
+    const bHas = Boolean(b.draftText);
+    if (aHas !== bHas) return aHas ? -1 : 1;
     return b.lastTs.localeCompare(a.lastTs);
   });
 

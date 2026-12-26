@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from './Client';
-import { fetchDirectRooms, hideDirectDialog, type DirectRoomItem } from './Dmlist';
+import {
+  fetchDirectRooms,
+  applyLocalDraftsToDirectRooms,
+  hideDirectDialog,
+  type DirectRoomItem,
+} from './Dmlist';
+import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { useHistoryGuard } from './History';
 import { SparkArt } from './Arts';
 import DirectChat from './Dmchat';
@@ -102,6 +108,7 @@ export default function DirectRooms({
 
   const handleCloseRoom = () => {
     setOpenFocusMsgId(null);
+    setRooms((prev) => applyLocalDraftsToDirectRooms(prev, currentAuthor));
     if (window.location.hash.includes('dm=')) {
       window.history.back();
       return;
@@ -124,6 +131,17 @@ export default function DirectRooms({
       load();
     }, 300);
   }, [load]);
+
+  useEffect(() => {
+    const onDraftChanged = (e: Event) => {
+      const scope = (e as CustomEvent)?.detail?.scope;
+      if (scope && scope !== 'direct') return;
+      setRooms((prev) => applyLocalDraftsToDirectRooms(prev, currentAuthor));
+    };
+
+    window.addEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
+    return () => window.removeEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
+  }, [currentAuthor]);
 
   useEffect(() => {
     load();

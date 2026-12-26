@@ -1,7 +1,7 @@
 import { supabase } from './Client';
 import { type ChatMessage, type UploadedAttachment } from './Types';
 import { deleteChatFiles } from './Upload';
-import { getAllLocalDrafts, fetchAllCloudDrafts } from './Drafts';
+import { getAllLocalDrafts } from './Drafts';
 
 export interface DirectRoomItem {
   roomKey: string;
@@ -199,8 +199,34 @@ function formatRoomTime(iso?: string) {
   return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
 }
 
+export function applyLocalDraftsToDirectRooms(
+  items: DirectRoomItem[],
+  currentAuthor: string
+): DirectRoomItem[] {
+  const drafts = getAllLocalDrafts(currentAuthor, 'direct');
+  const next = items.map((item) => {
+    const d = drafts.get(item.roomKey);
+    const ts = d?.updatedAt || item.lastTs;
+    return {
+      ...item,
+      draftText: d ? d.text.trim() : null,
+      lastTs: ts,
+      lastTime: formatRoomTime(ts),
+    };
+  });
+
+  next.sort((a, b) => {
+    const aHas = Boolean(a.draftText);
+    const bHas = Boolean(b.draftText);
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    return b.lastTs.localeCompare(a.lastTs);
+  });
+
+  return next;
+}
+
 export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]> {
-  const [{ data: reads }, { data: recentRows }, cloudDrafts] = await Promise.all([
+  const [{ data: reads }, { data: recentRows }] = await Promise.all([
     supabase
       .from('direct_reads')
       .select('room_key, last_read_seq, hidden')
@@ -211,17 +237,9 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
       .or(`sender.eq.${currentAuthor},recipient.eq.${currentAuthor}`)
       .order('seq_id', { ascending: false })
       .limit(400),
-    fetchAllCloudDrafts(currentAuthor, 'direct'),
   ]);
 
   const localDrafts = getAllLocalDrafts(currentAuthor, 'direct');
-  const mergedDrafts = new Map(cloudDrafts);
-  localDrafts.forEach((val, key) => {
-    const prev = mergedDrafts.get(key);
-    if (!prev || val.updatedAt >= prev.updatedAt) {
-      mergedDrafts.set(key, val);
-    }
-  });
 
   const readMap = new Map<string, { seq: number; hidden: boolean }>();
   for (const r of reads || []) {
@@ -239,7 +257,7 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
 
   const allKeys = new Set<string>([
     ...Array.from(latestByRoom.keys()).filter((rk) => !readMap.get(rk)?.hidden),
-    ...Array.from(mergedDrafts.keys()),
+    ...Array.from(localDrafts.keys()),
   ]);
 
   const visibleRoomKeys = Array.from(allKeys);
@@ -278,7 +296,7 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
       roomKey: rk,
       peerAuthor,
       lastMsg,
-      draft: mergedDrafts.get(rk) || null,
+      draft: localDrafts.get(rk) || null,
       unreadCount: unreadCountMap.get(rk) || 0,
     };
   });

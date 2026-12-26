@@ -39,12 +39,6 @@ export default function DirectChat({
     setFocusedMsgId(initialFocusId || null);
   }, [initialFocusId]);
 
-  useEffect(() => {
-    return () => {
-      c.flushDraftToCloud();
-    };
-  }, [c.flushDraftToCloud]);
-
   useHistoryGuard(searchOpen, '__dmSearch', () => {
     setSearchOpen(false);
     setSearchMode('chat');
@@ -88,15 +82,13 @@ export default function DirectChat({
     setMatchCursor(found.length > 0 ? found.length - 1 : 0);
   }, [searchOpen, searchQuery, c.messages]);
 
-  const openPeerProfile = async () => {
-    await c.flushDraftToCloud();
+  const openPeerProfile = () => {
     window.dispatchEvent(new CustomEvent('app:open-profile', { detail: peerAuthor }));
   };
 
   const handleHideDialog = async () => {
     setMenuOpen(false);
     if (!confirm(`Убрать диалог с ${peerAuthor}?`)) return;
-    await c.flushDraftToCloud();
     await c.clearAllPending();
     await c.syncRead();
     const { makeDirectRoomKey, hideDirectDialog } = await import('./Dmlist');
@@ -178,7 +170,6 @@ export default function DirectChat({
               className="chat-sq-btn"
               onClick={async () => {
                 setMenuOpen(false);
-                await c.flushDraftToCloud();
                 await c.clearAllPending();
                 await c.syncRead();
                 onClose();
@@ -199,7 +190,7 @@ export default function DirectChat({
                 setMenuOpen(false);
                 await c.clearAllPending();
                 await c.syncRead();
-                await openPeerProfile();
+                openPeerProfile();
               }}
             >
               <div

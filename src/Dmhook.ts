@@ -8,13 +8,7 @@ import {
   sendDirectMessage,
   purgeDirectRoomIfEmpty,
 } from './Dmlist';
-import {
-  getLocalDraft,
-  setLocalDraft,
-  fetchCloudDraft,
-  syncCloudDraftOnExit,
-  deleteCloudDraft,
-} from './Drafts';
+import { getLocalDraft, setLocalDraft } from './Drafts';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -66,8 +60,6 @@ export function useDirectChatController(
   const pendingRef = useRef<PendingFileItem[]>([]);
   pendingRef.current = pendingFiles;
 
-  const textRef = useRef('');
-  textRef.current = text;
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
 
@@ -81,34 +73,9 @@ export function useDirectChatController(
     [currentAuthor, roomKey]
   );
 
-  const flushDraftToCloud = useCallback(async () => {
-    if (editingIdRef.current) return;
-    const cur = textRef.current;
-    setLocalDraft(currentAuthor, 'direct', roomKey, cur);
-    await syncCloudDraftOnExit(currentAuthor, 'direct', roomKey, cur);
-  }, [currentAuthor, roomKey]);
-
   useEffect(() => {
-    let active = true;
     const local = getLocalDraft(currentAuthor, 'direct', roomKey);
-    if (local?.text) {
-      setTextState(local.text);
-    } else {
-      setTextState('');
-    }
-
-    fetchCloudDraft(currentAuthor, 'direct', roomKey).then((cloud) => {
-      if (!active) return;
-      const latestLocal = getLocalDraft(currentAuthor, 'direct', roomKey);
-      if (cloud && (!latestLocal || cloud.updatedAt > latestLocal.updatedAt)) {
-        setTextState(cloud.text);
-        setLocalDraft(currentAuthor, 'direct', roomKey, cloud.text);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
+    setTextState(local?.text || '');
   }, [currentAuthor, roomKey]);
 
   const syncRead = useCallback(async () => {
@@ -276,7 +243,6 @@ export function useDirectChatController(
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
-      await deleteCloudDraft(currentAuthor, 'direct', roomKey);
       setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
       onRead?.();
     }
@@ -312,7 +278,6 @@ export function useDirectChatController(
     loading,
     sending,
     syncRead,
-    flushDraftToCloud,
     removePendingFile,
     clearAllPending,
     handleFilesSelect,
