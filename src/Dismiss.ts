@@ -1,52 +1,73 @@
 import { useEffect, useRef } from 'react';
 
-export function useOutsideDismiss(open: boolean, onClose: () => void) {
-  const menuRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+export function useMenuDismiss(active: boolean, onDismiss: () => void) {
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
 
-    let swallowClicksUntil = 0;
+    let swallowClicks = false;
+    let swallowTimer: number | null = null;
 
-    const handlePointerDown = (e: Event) => {
-      const target = e.target as Node | null;
-      if (target && menuRef.current && menuRef.current.contains(target)) {
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      swallowClicksUntil = Date.now() + 450;
-      onCloseRef.current();
+    const armClickSwallow = () => {
+      swallowClicks = true;
+      if (swallowTimer !== null) window.clearTimeout(swallowTimer);
+      swallowTimer = window.setTimeout(() => {
+        swallowClicks = false;
+        swallowTimer = null;
+      }, 450);
     };
 
-    const handleFollowUp = (e: Event) => {
-      if (Date.now() > swallowClicksUntil) return;
-      const target = e.target as Node | null;
-      if (target && menuRef.current && menuRef.current.contains(target)) {
-        return;
-      }
+    const isInsideMenu = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest('[data-dismiss-menu="true"]'));
+    };
+
+    const handlePointerDown = (e: Event) => {
+      if (isInsideMenu(e.target)) return;
+
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      armClickSwallow();
+      onDismissRef.current();
+    };
+
+    const handleClickCapture = (e: Event) => {
+      if (!swallowClicks && isInsideMenu(e.target)) return;
+
+      if (swallowClicks) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onDismissRef.current();
+      }
     };
 
     document.addEventListener('touchstart', handlePointerDown, { capture: true, passive: false });
     document.addEventListener('mousedown', handlePointerDown, true);
-    document.addEventListener('touchend', handleFollowUp, { capture: true, passive: false });
-    document.addEventListener('mouseup', handleFollowUp, true);
-    document.addEventListener('click', handleFollowUp, true);
+    document.addEventListener('click', handleClickCapture, true);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
-      document.removeEventListener('touchstart', handlePointerDown, { capture: true });
+      if (swallowTimer !== null) window.clearTimeout(swallowTimer);
+      document.removeEventListener('touchstart', handlePointerDown, true);
       document.removeEventListener('mousedown', handlePointerDown, true);
-      document.removeEventListener('touchend', handleFollowUp, { capture: true });
-      document.removeEventListener('mouseup', handleFollowUp, true);
-      document.removeEventListener('click', handleFollowUp, true);
+      document.removeEventListener('click', handleClickCapture, true);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open]);
-
-  return menuRef;
+  }, [active]);
 }
+
+export const useDismissibleMenu = useMenuDismiss;
+export const useOutsideMenuClose = useMenuDismiss;
+export const useDismiss = useMenuDismiss;
+export default useMenuDismiss;
