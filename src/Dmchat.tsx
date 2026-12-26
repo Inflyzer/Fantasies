@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './Client';
 import { useDirectChatController } from './Dmhook';
 import { useHistoryGuard } from './History';
+import { useOutsideDismiss } from './Dismiss';
 import { SparkArt } from './Arts';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
@@ -28,6 +29,7 @@ export default function DirectChat({
   const c = useDirectChatController(currentAuthor, peerAuthor, onRead);
   const [peerAvatar, setPeerAvatar] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
   const [searchQuery, setSearchQuery] = useState('');
@@ -142,15 +144,6 @@ export default function DirectChat({
   return (
     <div className={`chat-overlay ${searchOpen ? 'is-searching' : ''} ${themeClass}`}>
       <div className="chat-inner">
-        {menuOpen && (
-          <div
-            className="chat-menu-backdrop"
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => setMenuOpen(false)}
-          />
-        )}
-
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
@@ -169,7 +162,6 @@ export default function DirectChat({
               type="button"
               className="chat-sq-btn"
               onClick={async () => {
-                setMenuOpen(false);
                 await c.clearAllPending();
                 await c.syncRead();
                 onClose();
@@ -187,7 +179,6 @@ export default function DirectChat({
               tabIndex={0}
               className="chat-top-title chat-top-title-btn chat-top-peer"
               onClick={async () => {
-                setMenuOpen(false);
                 await c.clearAllPending();
                 await c.syncRead();
                 openPeerProfile();
@@ -220,7 +211,7 @@ export default function DirectChat({
               <span className="chat-top-peer-name">{peerAuthor}</span>
             </div>
 
-            <div className="chat-menu-anchor">
+            <div ref={menuRef} className="chat-menu-anchor">
               <button
                 type="button"
                 className="chat-sq-btn"

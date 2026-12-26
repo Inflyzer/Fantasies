@@ -3,6 +3,7 @@ import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildChatShareUrl } from './Routes';
 import { useShareCopy } from './Share';
+import { useOutsideDismiss } from './Dismiss';
 
 interface Props {
   category: CategoryId;
@@ -61,6 +62,7 @@ export default function ChatHeader({
 }: Props) {
   const { isCopied, triggerShare } = useShareCopy();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const catMeta = CATEGORIES_META[category];
 
   const runMenuAction = (fn: () => void) => {
@@ -70,76 +72,53 @@ export default function ChatHeader({
 
   if (path.length === 0) {
     return (
-      <>
-        {menuOpen && (
-          <div
-            className="chat-menu-backdrop"
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => setMenuOpen(false)}
-          />
-        )}
+      <div className="chat-top-bar">
+        <button
+          type="button"
+          className="btn-ghost chat-back-btn"
+          onClick={onBack}
+          aria-label="Назад"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
 
-        <div className="chat-top-bar">
+        <div className="chat-top-title">
+          <span>{catMeta.icon}</span>
+          <span>Общий чат</span>
+        </div>
+
+        <div ref={menuRef} className="chat-menu-anchor">
           <button
             type="button"
-            className="btn-ghost chat-back-btn"
-            onClick={() => {
-              setMenuOpen(false);
-              onBack();
-            }}
-            aria-label="Назад"
+            className="btn-ghost chat-home-btn"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Меню чата"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
+            <ListIcon />
           </button>
 
-          <div className="chat-top-title">
-            <span>{catMeta.icon}</span>
-            <span>Общий чат</span>
-          </div>
-
-          <div className="chat-menu-anchor">
-            <button
-              type="button"
-              className="btn-ghost chat-home-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Меню чата"
-            >
-              <ListIcon />
-            </button>
-
-            {menuOpen && (
-              <div className="chat-dropdown-menu">
-                <button
-                  type="button"
-                  className="chat-dropdown-item"
-                  onClick={() => runMenuAction(onOpenSearch)}
-                >
-                  <SearchIcon />
-                  <span>Поиск</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {menuOpen && (
+            <div className="chat-dropdown-menu">
+              <button
+                type="button"
+                className="chat-dropdown-item"
+                onClick={() => runMenuAction(onOpenSearch)}
+              >
+                <SearchIcon />
+                <span>Поиск</span>
+              </button>
+            </div>
+          )}
         </div>
-      </>
+      </div>
     );
   }
 
   return (
     <>
-      {menuOpen && (
-        <div
-          className="chat-menu-backdrop"
-          onTouchStart={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
       <div className="breadcrumbs breadcrumbs-pills chat-crumbs-strip">
         <div className="crumb-pills-list">
           {path.map((step, idx) => (
@@ -154,10 +133,7 @@ export default function ChatHeader({
         <button
           type="button"
           className="btn-ghost chat-back-btn"
-          onClick={() => {
-            setMenuOpen(false);
-            onBack();
-          }}
+          onClick={onBack}
           aria-label="Назад"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -193,7 +169,7 @@ export default function ChatHeader({
           {isLiked ? '❤️' : '🤍'} {likesCount}
         </button>
 
-        <div className="chat-menu-anchor">
+        <div ref={menuRef} className="chat-menu-anchor">
           <button
             type="button"
             className="btn-ghost chat-home-btn"

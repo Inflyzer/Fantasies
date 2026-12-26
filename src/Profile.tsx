@@ -4,6 +4,7 @@ import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { useProfilePhotos } from './Albumhook';
 import { useHistoryGuard } from './History';
+import { useOutsideDismiss } from './Dismiss';
 import { CITIES_LIST } from './Cities';
 import Album from './Album';
 import Stage from './Stage';
@@ -80,6 +81,7 @@ export default function Profile({
   onGoFeed,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
@@ -321,7 +323,6 @@ export default function Profile({
   };
 
   const handleBack = () => {
-    setMenuOpen(false);
     if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -330,7 +331,6 @@ export default function Profile({
   };
 
   const handleOpenGallery = () => {
-    setMenuOpen(false);
     onAlbumChange('grid', 0, false);
   };
 
@@ -341,15 +341,6 @@ export default function Profile({
 
   return (
     <div className="feed-container profile-page-wrap">
-      {menuOpen && (
-        <div
-          className="profile-menu-backdrop"
-          onTouchStart={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
       <div className="profile-top-bar">
         <button
           type="button"
@@ -372,7 +363,7 @@ export default function Profile({
           {profileAuthor}
         </button>
 
-        <div className="profile-menu-anchor">
+        <div ref={menuRef} className="profile-menu-anchor">
           <button
             type="button"
             className="btn-ghost profile-sq-btn"

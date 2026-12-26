@@ -8,6 +8,7 @@ import {
 } from './Dmlist';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { useHistoryGuard } from './History';
+import { useOutsideDismiss } from './Dismiss';
 import { readCache, writeCache } from './Cache';
 import { SparkArt } from './Arts';
 import DirectChat from './Dmchat';
@@ -80,6 +81,7 @@ export default function DirectRooms({
   const [openPeer, setOpenPeer] = useState<string | null>(initialPeer);
   const [openFocusMsgId, setOpenFocusMsgId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'peers' | 'messages'>('peers');
   const [searchQuery, setSearchQuery] = useState('');
@@ -242,7 +244,6 @@ export default function DirectRooms({
   }, [hasQuery, searchMode, filteredRooms.length, rooms.length, searchingMsgs, msgHits.length]);
 
   const handleBack = () => {
-    setMenuOpen(false);
     if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -283,15 +284,6 @@ export default function DirectRooms({
 
   return (
     <div className="direct-page-wrap">
-      {menuOpen && (
-        <div
-          className="chat-menu-backdrop"
-          onTouchStart={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
       {searchOpen ? (
         <div className="chat-top-bar">
           <button
@@ -373,7 +365,7 @@ export default function DirectRooms({
 
           <div className="chat-top-title">Личка</div>
 
-          <div className="chat-menu-anchor">
+          <div ref={menuRef} className="chat-menu-anchor">
             <button
               type="button"
               className="chat-sq-btn"

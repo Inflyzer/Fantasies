@@ -4,6 +4,7 @@ import { supabase } from './Client';
 import { SparkArt } from './Arts';
 import { MsgFile } from './Attach';
 import { IconCopy, IconEdit, IconTrash } from './Acticons';
+import { useOutsideDismiss } from './Dismiss';
 
 interface Props {
   messages: ChatMessage[];
@@ -11,10 +12,13 @@ interface Props {
   currentAuthor: string;
   editingMsgId: string | null;
   isDirect?: boolean;
+  peerAuthor?: string;
+  peerAvatar?: string | null;
   searchOpen?: boolean;
   searchMode?: 'chat' | 'list';
   searchQuery?: string;
   activeMatchId?: string | null;
+  onSelectSearchResult?: (msgId: string) => void;
   onSelectSearchMatch?: (msgId: string) => void;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
@@ -102,6 +106,7 @@ export default function ChatList({
   searchMode = 'chat',
   searchQuery = '',
   activeMatchId = null,
+  onSelectSearchResult,
   onSelectSearchMatch,
   onEdit,
   onDelete,
@@ -111,6 +116,7 @@ export default function ChatList({
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
   const [activeMenu, setActiveMenu] = useState<MsgMenuState | null>(null);
+  const msgMenuRef = useOutsideDismiss(Boolean(activeMenu), () => setActiveMenu(null));
 
   const isListSearch = searchOpen && searchMode === 'list';
 
@@ -259,7 +265,7 @@ export default function ChatList({
               <div
                 key={m.id}
                 className="chat-search-item"
-                onClick={() => onSelectSearchMatch?.(m.id)}
+                onClick={() => (onSelectSearchResult || onSelectSearchMatch)?.(m.id)}
               >
                 <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
                   {avatarUrl ? <img src={avatarUrl} alt={senderLabel} /> : <SparkArt />}
@@ -393,72 +399,65 @@ export default function ChatList({
       )}
 
       {activeMenu && (
-        <>
-          <div
-            className="msg-context-backdrop"
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => setActiveMenu(null)}
-          />
-          <div
-            className="msg-context-menu"
-            style={{
-              top: activeMenu.top,
-              left: activeMenu.left,
-              right: activeMenu.right,
-            }}
-          >
-            {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
-              <button
-                type="button"
-                className="chat-dropdown-item"
-                onClick={async () => {
-                  const txt = activeMenu.msg.text;
-                  setActiveMenu(null);
-                  await copyTextToClipboard(txt);
-                }}
-              >
-                <IconCopy />
-                <span>Скопировать</span>
-              </button>
-            )}
+        <div
+          ref={msgMenuRef}
+          className="msg-context-menu"
+          style={{
+            top: activeMenu.top,
+            left: activeMenu.left,
+            right: activeMenu.right,
+          }}
+        >
+          {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+            <button
+              type="button"
+              className="chat-dropdown-item"
+              onClick={async () => {
+                const txt = activeMenu.msg.text;
+                setActiveMenu(null);
+                await copyTextToClipboard(txt);
+              }}
+            >
+              <IconCopy />
+              <span>Скопировать</span>
+            </button>
+          )}
 
-            {activeMenu.isMine && Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+          {activeMenu.isMine && Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+            <button
+              type="button"
+              className="chat-dropdown-item"
+              onClick={() => {
+                const target = activeMenu.msg;
+                setActiveMenu(null);
+                onEdit(target);
+              }}
+            >
+              <IconEdit />
+              <span>Изменить</span>
+            </button>
+          )}
+
+          {activeMenu.isMine && (
+            <>
+              {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+                <div className="chat-dropdown-divider" />
+              )}
               <button
                 type="button"
-                className="chat-dropdown-item"
+                className="chat-dropdown-item is-danger"
                 onClick={() => {
-                  const target = activeMenu.msg;
+                  const id = activeMenu.msg.id;
                   setActiveMenu(null);
-                  onEdit(target);
+                  onDelete(id);
                 }}
               >
-                <IconEdit />
-                <span>Изменить</span>
+                <IconTrash />
+                <span>Удалить</span>
               </button>
-            )}
-
-            {activeMenu.isMine && (
-              <>
-                {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
-                  <div className="chat-dropdown-divider" />
-                )}
-                <button
-                  type="button"
-                  className="chat-dropdown-item is-danger"
-                  onClick={() => {
-                    const id = activeMenu.msg.id;
-                    setActiveMenu(null);
-                    onDelete(id);
-                  }}
-                >
-                  <IconTrash />
-                  <span>Удалить</span>
-                </button>
-              </>
-            )}
-          </div>
-        </>
+            </>
+          )}
+        </div>
       )}
 
       {previewImg && (
