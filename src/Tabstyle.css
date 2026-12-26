@@ -34,11 +34,6 @@
   justify-content: center;
   cursor: pointer;
   overflow: hidden;
-  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-}
-
-.tabbar-btn:active:not(:disabled) {
-  opacity: 0.9;
 }
 
 .tabbar-btn.is-active {

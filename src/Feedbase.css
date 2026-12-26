@@ -43,11 +43,6 @@
   justify-content: center;
   gap: 4px;
   box-sizing: border-box;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
-}
-
-.cat-filter-btn:active {
-  transform: scale(0.95);
 }
 
 .cat-filter-btn.active {
@@ -199,15 +194,15 @@
 }
 
 .bookmark-branch-btn.bookmarked {
-  background: rgba(251, 191, 36, 0.22);
-  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.75) !important;
   color: #fde68a;
 }
 
 .like-branch-btn.liked,
 .chat-top-like.liked {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
   color: #fff;
 }
 
@@ -227,7 +222,7 @@
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  background: none;
+  background: none !important;
   border: none;
   color: var(--t-accent);
   font-size: 18px;
@@ -263,19 +258,11 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  transition: transform 0.15s ease, border-color 0.2s, background 0.2s;
 }
 
 .word-card.long-text {
   font-size: 14px;
   font-weight: 600;
-}
-
-@media (hover: hover) {
-  .word-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--t-border-hi);
-  }
 }
 
 .word-card.last {
@@ -320,24 +307,17 @@
 .card-share-btn,
 .card-bookmark-btn {
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
-}
-
-.card-like-btn:active,
-.card-share-btn:active,
-.card-bookmark-btn:active {
-  transform: scale(0.94);
 }
 
 .card-bookmark-btn.bookmarked {
-  background: rgba(251, 191, 36, 0.24);
-  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(251, 191, 36, 0.24) !important;
+  border-color: rgba(251, 191, 36, 0.8) !important;
   color: #fde68a;
 }
 
 .card-like-btn.liked {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
   color: #fff;
 }
 

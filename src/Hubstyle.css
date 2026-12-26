@@ -33,7 +33,6 @@
   user-select: none;
   cursor: pointer;
   color: #ffffff;
-  transition: filter 0.14s ease;
 }
 
 .hub-card::before {
@@ -47,10 +46,6 @@
   box-shadow: 0 12px 28px -8px var(--t-glow);
   pointer-events: none;
   box-sizing: border-box;
-}
-
-.hub-card:active {
-  filter: brightness(1.12);
 }
 
 .hub-card-icon {

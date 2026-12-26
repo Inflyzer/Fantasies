@@ -65,7 +65,7 @@
   padding: 12px 14px;
   border-radius: 0;
   border: none;
-  background: transparent;
+  background: transparent !important;
   color: #ffffff;
   font-size: 14px;
   font-weight: 600;
@@ -76,16 +76,11 @@
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
-  transition: background 0.14s ease;
 }
 
 .album-dropdown-item svg {
   flex-shrink: 0;
   color: var(--t-accent);
-}
-
-.album-dropdown-item:active:not(:disabled) {
-  background: var(--t-tint-hi);
 }
 
 .album-dropdown-item:disabled {
@@ -99,10 +94,6 @@
 
 .album-dropdown-item.is-danger svg {
   color: var(--t-danger-text);
-}
-
-.album-dropdown-item.is-danger:active:not(:disabled) {
-  background: var(--t-danger-bg);
 }
 
 .album-carousel-layer {

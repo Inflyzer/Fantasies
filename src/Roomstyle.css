@@ -49,14 +49,20 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.chat-top-bar .btn-ghost:active:not(:disabled)::before,
-.chat-sq-btn:active:not(:disabled)::before,
-.chat-pill-btn:active:not(:disabled)::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
+.chat-top-bar .btn-ghost:hover::before,
+.chat-top-bar .btn-ghost:focus::before,
+.chat-top-bar .btn-ghost:active::before,
+.chat-sq-btn:hover::before,
+.chat-sq-btn:focus::before,
+.chat-sq-btn:active::before,
+.chat-pill-btn:hover::before,
+.chat-pill-btn:focus::before,
+.chat-pill-btn:active::before {
+  background: var(--t-tint) !important;
+  border-color: var(--t-border) !important;
+  box-shadow: none !important;
 }
 
 .chat-top-bar .btn-ghost:disabled,
@@ -125,7 +131,7 @@
   padding: 12px 14px;
   border-radius: 0;
   border: none;
-  background: transparent;
+  background: transparent !important;
   color: #ffffff;
   font-size: 14px;
   font-weight: 600;
@@ -136,16 +142,11 @@
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
-  transition: background 0.14s ease;
 }
 
 .chat-dropdown-item svg {
   flex-shrink: 0;
   color: var(--t-accent);
-}
-
-.chat-dropdown-item:active:not(:disabled) {
-  background: var(--t-tint-hi);
 }
 
 .chat-dropdown-item.is-danger {
@@ -154,10 +155,6 @@
 
 .chat-dropdown-item.is-danger svg {
   color: var(--t-danger-text);
-}
-
-.chat-dropdown-item.is-danger:active:not(:disabled) {
-  background: var(--t-danger-bg);
 }
 
 .chat-search-field {
@@ -259,7 +256,6 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .chat-top-title.is-dm-header {
@@ -314,11 +310,6 @@
   font-family: inherit;
 }
 
-.chat-top-title-btn:active::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
-}
-
 .chat-sub-inline-btn {
   flex: 1;
   min-width: 0;
@@ -331,8 +322,8 @@
 }
 
 .chat-sub-inline-btn.subscribed::before {
-  border-color: rgba(251, 191, 36, 0.55);
-  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  background: rgba(251, 191, 36, 0.16) !important;
 }
 
 .chat-top-like {
@@ -347,8 +338,8 @@
 }
 
 .chat-top-like.liked::before {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .chat-crumbs-strip {

@@ -68,13 +68,6 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.album-top-back:active::before,
-.album-top-trash:active:not(:disabled)::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
 }
 
 .album-top-counter {
@@ -107,16 +100,10 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .album-top-counter.is-clickable {
   cursor: pointer;
-}
-
-.album-top-counter.is-clickable:active::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
 }
 
 .album-empty-box {

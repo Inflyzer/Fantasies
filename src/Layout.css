@@ -13,24 +13,21 @@ a,
   appearance: none;
 }
 
+button:hover,
 button:focus,
 button:focus-visible,
 button:focus-within,
+button:active,
+a:hover,
 a:focus,
 a:focus-visible,
+a:active,
+[role="button"]:hover,
 [role="button"]:focus,
-[role="button"]:focus-visible {
+[role="button"]:focus-visible,
+[role="button"]:active {
   outline: none !important;
-  box-shadow: none !important;
   filter: none !important;
-}
-
-@media (hover: none) {
-  button:hover,
-  a:hover,
-  [role="button"]:hover {
-    filter: none !important;
-  }
 }
 
 html,
@@ -100,7 +97,6 @@ textarea {
   font-size: 15px;
   outline: none;
   box-sizing: border-box;
-  transition: border-color 0.2s;
 }
 
 .input:focus {
@@ -136,11 +132,6 @@ textarea {
   font-size: 16px;
   cursor: pointer;
   box-shadow: 0 10px 25px -5px var(--t-glow);
-  transition: opacity 0.2s, transform 0.1s;
-}
-
-.btn-pink:active {
-  transform: scale(0.98);
 }
 
 .btn-pink:disabled,
@@ -157,15 +148,15 @@ textarea {
   color: var(--t-text);
   font-size: 13px;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
-.btn-ghost:hover:not(:disabled),
-.btn-ghost:focus:not(:disabled),
-.btn-ghost:active:not(:disabled) {
+.btn-ghost:hover,
+.btn-ghost:focus,
+.btn-ghost:active {
   background: var(--t-tint) !important;
   border-color: var(--t-border) !important;
   box-shadow: none !important;
+  filter: none !important;
 }
 
 .full-btn {
