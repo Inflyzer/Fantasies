@@ -33,6 +33,7 @@ export default function Gallery(props: Props) {
   const [zipPct, setZipPct] = useState<number | null>(null);
   const [isDraggingTile, setIsDraggingTile] = useState(false);
   const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
+  const [showQuickActions, setShowQuickActions] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -78,7 +79,7 @@ export default function Gallery(props: Props) {
         deletingAll={props.deletingAll}
         albumCopied={copiedKey === 'album'}
         onBack={() => window.history.back()}
-        onCounterClick={() => props.onSelectPhoto(0)}
+        onCounterClick={() => setShowQuickActions((prev) => !prev)}
         onAddPhotos={() => fileInputRef.current?.click()}
         onDownloadZip={handleDownloadZip}
         onShareAlbum={handleShareAlbum}
@@ -98,10 +99,12 @@ export default function Gallery(props: Props) {
       ) : (
         <Grid
           isOwner={props.isOwner}
+          profileAuthor={props.profileAuthor}
           photos={props.photos}
           avatarUrl={props.avatarUrl}
           deletingId={props.deletingId}
           savingOrder={props.savingOrder}
+          showQuickActions={showQuickActions}
           onSelectPhoto={props.onSelectPhoto}
           onSetAvatar={props.onSetAvatar}
           onDelete={props.onDelete}
