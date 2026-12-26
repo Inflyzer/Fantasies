@@ -145,6 +145,7 @@ export default function App() {
       <TabBar
         view={s.view}
         isOwnProfile={isOwnProfile}
+        isDirectChatOpen={Boolean(s.directPeer)}
         myAvatarUrl={s.myAvatarUrl}
         directUnread={s.directUnread}
         totalUnread={s.totalUnread}
