@@ -43,6 +43,7 @@ export default function Pane(props: Props) {
 
   if (!props.activePhoto) return null;
   const activePhoto = props.activePhoto;
+  const totalCount = props.photos.length;
 
   const handleDownloadSingle = async () => {
     if (downloadingSingle) return;
@@ -71,8 +72,8 @@ export default function Pane(props: Props) {
         <TopBar
           isOwner={props.isOwner}
           loading={false}
-          photosCount={props.photos.length}
-          displayedCount={props.displayedCount}
+          photosCount={totalCount}
+          displayedCount={totalCount}
           viewMode="carousel"
           currentIndex={props.currentIndex}
           savingOrder={
@@ -108,6 +109,7 @@ export default function Pane(props: Props) {
           slideAnim={props.slideAnim}
           onPrev={props.onPrev}
           onNext={props.onNext}
+          onTapPhoto={() => window.history.back()}
         />
       </div>
     </div>

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
-import { moveArrayItem } from './Order';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { downloadPhotosZip } from './Zip';
@@ -19,10 +18,11 @@ interface Props {
   deletingId: string | null;
   deletingAll: boolean;
   savingOrder: boolean;
-  quickActionsEnabled: boolean;
+  showQuickActions: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
   onSetAvatar: (photo: UserPhoto) => void;
+  onMakeFirst: (idx: number) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onUploadFiles: (files: File[]) => void;
@@ -62,22 +62,15 @@ export default function Gallery(props: Props) {
     setZipPct(null);
   };
 
-  const handleMakeFirstFromGrid = async (idx: number) => {
-    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || idx <= 0) return;
-    if (!confirm('Сделать это фото первым?')) return;
-    const next = moveArrayItem(props.photos, idx, 0);
-    await props.onQuickSaveOrder(next);
-  };
-
-  const showQuickActions = props.quickActionsEnabled && !isDraggingTile;
+  const totalCount = props.photos.length;
 
   return (
     <div className="album-inner">
       <TopBar
         isOwner={props.isOwner}
         loading={props.loading}
-        photosCount={props.photos.length}
-        displayedCount={props.displayedCount}
+        photosCount={totalCount}
+        displayedCount={totalCount}
         viewMode="grid"
         currentIndex={props.currentIndex}
         savingOrder={props.savingOrder || props.deletingAll}
@@ -98,7 +91,7 @@ export default function Gallery(props: Props) {
         <div className="album-empty-box">
           <p className="empty-text">Загружаем...</p>
         </div>
-      ) : props.photos.length === 0 ? (
+      ) : totalCount === 0 ? (
         <div className="album-empty-box">
           <p className="empty-text">
             {props.isOwner ? 'Нажми на меню сверху, чтобы добавить фото' : 'Фотографий пока нет'}
@@ -112,15 +105,13 @@ export default function Gallery(props: Props) {
           avatarUrl={props.avatarUrl}
           deletingId={props.deletingId}
           savingOrder={props.savingOrder}
-          showQuickActions={showQuickActions}
+          showQuickActions={props.showQuickActions && !isDraggingTile}
           onSelectPhoto={props.onSelectPhoto}
           onSetAvatar={props.onSetAvatar}
-          onMakeFirst={handleMakeFirstFromGrid}
+          onMakeFirst={props.onMakeFirst}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
-          onDragStateChange={(dragging) => {
-            setIsDraggingTile(dragging);
-          }}
+          onDragStateChange={(dragging) => setIsDraggingTile(dragging)}
         />
       )}
 
