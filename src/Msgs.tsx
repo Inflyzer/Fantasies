@@ -75,22 +75,30 @@ export default function ChatList({
   onEdit,
   onDelete,
 }: Props) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const msgNodesRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!editingMsgId && !searchOpen) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const container = containerRef.current;
+      if (container) {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
     }
   }, [messages.length, editingMsgId, searchOpen]);
 
   useEffect(() => {
     if (!activeMatchId) return;
+    const container = containerRef.current;
     const node = msgNodesRef.current.get(activeMatchId);
-    if (node) {
-      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (container && node) {
+      const cRect = container.getBoundingClientRect();
+      const nRect = node.getBoundingClientRect();
+      const offsetTop = nRect.top - cRect.top + container.scrollTop;
+      const targetScroll = offsetTop - container.clientHeight / 2 + nRect.height / 2;
+      container.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
     }
   }, [activeMatchId]);
 
@@ -139,7 +147,7 @@ export default function ChatList({
   };
 
   return (
-    <div className="chat-messages">
+    <div ref={containerRef} className="chat-messages">
       {loading ? (
         <p className="chat-empty">Загрузка чата...</p>
       ) : messages.length === 0 ? (
@@ -238,8 +246,6 @@ export default function ChatList({
           );
         })
       )}
-
-      <div ref={bottomRef} />
 
       {previewImg && (
         <div className="img-lightbox" onClick={() => setPreviewImg(null)}>

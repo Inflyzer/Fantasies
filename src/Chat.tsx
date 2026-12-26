@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
 import { getComboKey } from './Tree';
 import { useChatController } from './Chathook';
+import { useHistoryGuard } from './History';
 import ChatHeader from './Chathead';
 import ChatSearchBar from './Chatsearch';
 import ChatList from './Msgs';
@@ -32,6 +33,46 @@ export default function Chat({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCursor, setMatchCursor] = useState(0);
+  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setVvStyle(undefined);
+        return;
+      }
+      const kbOpen = window.innerHeight - vv.height > 110;
+      if (kbOpen) {
+        setVvStyle({
+          top: `${vv.offsetTop}px`,
+          height: `${vv.height}px`,
+          bottom: 'auto',
+        });
+      } else {
+        setVvStyle(undefined);
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, []);
+
+  useHistoryGuard(searchOpen, '__branchChatSearch', () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setMatchCursor(0);
+    return true;
+  });
 
   const matchedIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -52,6 +93,10 @@ export default function Chat({
   };
 
   const handleCloseSearch = () => {
+    if (window.history.state?.__branchChatSearch) {
+      window.history.back();
+      return;
+    }
     setSearchOpen(false);
     setSearchQuery('');
     setMatchCursor(0);
@@ -93,7 +138,7 @@ export default function Chat({
   };
 
   return (
-    <div className={`chat-overlay ${themeClass}`}>
+    <div className={`chat-overlay ${themeClass}`} style={vvStyle}>
       <div className="chat-inner">
         {searchOpen ? (
           <ChatSearchBar

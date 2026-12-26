@@ -30,6 +30,39 @@ export default function DirectChat({
   const [searchQuery, setSearchQuery] = useState('');
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
+  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setVvStyle(undefined);
+        return;
+      }
+      const kbOpen = window.innerHeight - vv.height > 110;
+      if (kbOpen) {
+        setVvStyle({
+          top: `${vv.offsetTop}px`,
+          height: `${vv.height}px`,
+          bottom: 'auto',
+        });
+      } else {
+        setVvStyle(undefined);
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, []);
 
   useHistoryGuard(searchOpen, '__dmChatSearch', () => {
     setSearchOpen(false);
@@ -113,7 +146,7 @@ export default function DirectChat({
   const currentMatchId = matchIds.length > 0 ? matchIds[matchCursor] || null : null;
 
   return (
-    <div className={`chat-overlay ${themeClass}`}>
+    <div className={`chat-overlay ${themeClass}`} style={vvStyle}>
       <div className="chat-inner">
         {menuOpen && (
           <div

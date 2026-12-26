@@ -29,9 +29,42 @@ export default function DirectRooms({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [hidingAll, setHidingAll] = useState(false);
+  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const reloadTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setVvStyle(undefined);
+        return;
+      }
+      const kbOpen = window.innerHeight - vv.height > 110;
+      if (kbOpen) {
+        setVvStyle({
+          top: `${vv.offsetTop}px`,
+          height: `${vv.height}px`,
+          bottom: 'auto',
+        });
+      } else {
+        setVvStyle(undefined);
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, []);
 
   useEffect(() => {
     setOpenPeer(initialPeer ?? null);
@@ -151,7 +184,7 @@ export default function DirectRooms({
   const hasRooms = !loading && rooms.length > 0;
 
   return (
-    <div className="direct-page-wrap">
+    <div className="direct-page-wrap" style={vvStyle}>
       {menuOpen && (
         <div
           className="chat-menu-backdrop"
