@@ -1,47 +1,12 @@
-.album-drop-zone {
-  position: relative;
-  z-index: 10;
-}
-
-.album-drop-zone.is-hover-avatar {
-  color: #fef3c7 !important;
-}
-
-.album-drop-zone.is-hover-avatar::before {
-  border-color: #fbbf24 !important;
-  background: rgba(251, 191, 36, 0.24) !important;
-  box-shadow: 0 0 18px rgba(251, 191, 36, 0.7) !important;
-}
-
-.album-drop-zone.is-hover-delete {
-  color: #fecdd3 !important;
-}
-
-.album-drop-zone.is-hover-delete::before {
-  border-color: #f43f5e !important;
-  background: rgba(244, 63, 94, 0.24) !important;
-  box-shadow: 0 0 18px rgba(244, 63, 94, 0.7) !important;
-}
-
-.album-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 82;
-  background: transparent;
-  touch-action: none;
-}
-
 .album-overlay.is-menu-open .album-grid-scroll,
-.album-overlay.is-menu-open .album-carousel-stage,
-.album-overlay.is-menu-open .album-top-back,
-.album-overlay.is-menu-open .album-top-counter {
+.album-overlay.is-menu-open .album-carousel-stage {
   pointer-events: none !important;
 }
 
 .album-menu-anchor {
   position: relative;
   flex-shrink: 0;
-  z-index: 85;
+  z-index: 280;
   display: flex;
   margin: 0;
 }
@@ -60,7 +25,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  z-index: 90;
+  z-index: 280;
 }
 
 .album-dropdown-item {
@@ -68,7 +33,7 @@
   padding: 12px 14px;
   border-radius: 0;
   border: none;
-  background: transparent !important;
+  background: transparent;
   color: #ffffff;
   font-size: 14px;
   font-weight: 600;
@@ -79,11 +44,16 @@
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
+  transition: background 0.14s ease;
 }
 
 .album-dropdown-item svg {
   flex-shrink: 0;
   color: var(--t-accent);
+}
+
+.album-dropdown-item:active:not(:disabled) {
+  background: var(--t-tint-hi);
 }
 
 .album-dropdown-item:disabled {
@@ -97,6 +67,10 @@
 
 .album-dropdown-item.is-danger svg {
   color: var(--t-danger-text);
+}
+
+.album-dropdown-item.is-danger:active:not(:disabled) {
+  background: var(--t-danger-bg);
 }
 
 .album-carousel-layer {

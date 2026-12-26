@@ -153,13 +153,6 @@ body.kb-open .chat-overlay {
   box-shadow: 0 0 16px var(--t-glow);
 }
 
-.msg-context-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 180;
-  background: transparent;
-}
-
 .msg-context-menu {
   position: fixed;
   min-width: 175px;
@@ -172,7 +165,7 @@ body.kb-open .chat-overlay {
   display: flex;
   flex-direction: column;
   gap: 0;
-  z-index: 190;
+  z-index: 290;
 }
 
 .chat-msg-author {
@@ -559,7 +552,7 @@ body.kb-open .chat-overlay {
 .img-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 300;
   background: rgba(0, 0, 0, 0.9);
   display: flex;
   align-items: center;

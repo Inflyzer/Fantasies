@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
-import { type DropZoneAction } from './Gridrag';
 import { moveArrayItem } from './Order';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -35,7 +34,6 @@ export default function Gallery(props: Props) {
   const { copiedKey, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
   const [isDraggingTile, setIsDraggingTile] = useState(false);
-  const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -84,7 +82,6 @@ export default function Gallery(props: Props) {
         currentIndex={props.currentIndex}
         savingOrder={props.savingOrder || props.deletingAll}
         isDraggingTile={isDraggingTile}
-        hoverZone={hoverZone}
         uploadingPct={props.uploadingPct}
         zipPct={zipPct}
         deletingAll={props.deletingAll}
@@ -121,9 +118,8 @@ export default function Gallery(props: Props) {
           onMakeFirst={handleMakeFirstFromGrid}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
-          onDragStateChange={(dragging, zone) => {
+          onDragStateChange={(dragging) => {
             setIsDraggingTile(dragging);
-            setHoverZone(zone);
           }}
         />
       )}

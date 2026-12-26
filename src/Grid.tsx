@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
-import { useGridDrag, triggerPhotoDragHaptic, type DropZoneAction } from './Gridrag';
+import { useGridDrag, triggerPhotoDragHaptic } from './Gridrag';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { useMenuDismiss } from './Dismiss';
+import { useOutsideDismiss } from './Dismiss';
 import DropMenu from './Dropmenu';
 import Tile from './Tile';
 
@@ -22,7 +22,7 @@ interface Props {
   onMakeFirst: (idx: number) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
-  onDragStateChange?: (isDragging: boolean, hoverZone: DropZoneAction) => void;
+  onDragStateChange?: (isDragging: boolean) => void;
 }
 
 interface PhotoContextMenuState {
@@ -98,7 +98,7 @@ export default function Grid({
     };
   }, []);
 
-  useMenuDismiss(Boolean(ctxMenu && ctxMenu.active), () => setCtxMenu(null));
+  useOutsideDismiss(Boolean(ctxMenu && ctxMenu.active), () => setCtxMenu(null));
 
   const canLongPress = isOwner && !savingOrder;
   const displayedPhotos = localOrderedPhotos || photos;
@@ -119,7 +119,6 @@ export default function Grid({
   const {
     draggingId,
     floating,
-    hoverZone,
     suppressClickRef,
     handleTileTouchStart,
     handleTileMouseDown,
@@ -138,7 +137,7 @@ export default function Grid({
     onDraftChange: (next) => {
       setLocalOrderedPhotos(next);
     },
-    onDragCommit: async (finalList, changed, dropAction, draggedPhoto, didMove) => {
+    onDragCommit: async (finalList, changed, _dropAction, _draggedPhoto, didMove) => {
       if (!didMove) {
         setLocalOrderedPhotos(null);
         setCtxMenu((prev) => (prev ? { ...prev, active: true } : null));
@@ -146,18 +145,6 @@ export default function Grid({
       }
 
       setCtxMenu(null);
-
-      if (dropAction === 'avatar' && draggedPhoto) {
-        setLocalOrderedPhotos(null);
-        window.setTimeout(() => onSetAvatar(draggedPhoto), 20);
-        return;
-      }
-
-      if (dropAction === 'delete' && draggedPhoto) {
-        setLocalOrderedPhotos(null);
-        window.setTimeout(() => onDelete(draggedPhoto), 20);
-        return;
-      }
 
       if (!changed) {
         setLocalOrderedPhotos(null);
@@ -169,8 +156,8 @@ export default function Grid({
   });
 
   useEffect(() => {
-    onDragStateChange?.(Boolean(draggingId), hoverZone);
-  }, [draggingId, hoverZone, onDragStateChange]);
+    onDragStateChange?.(Boolean(draggingId));
+  }, [draggingId, onDragStateChange]);
 
   const clearGuestHold = () => {
     if (guestHoldTimerRef.current !== null) {
@@ -236,7 +223,7 @@ export default function Grid({
   }, [canLongPress]);
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
-  const portalTarget = document.querySelector('.album-overlay') || document.body;
+  const portalTarget = document.body;
 
   const handleQuickCopy = async (photo: UserPhoto) => {
     const ok = await copyPhotoToClipboard(photo.url);
@@ -307,9 +294,7 @@ export default function Grid({
       {floating &&
         createPortal(
           <div
-            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
-              hoverZone ? `over-${hoverZone}` : ''
-            }`}
+            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
             style={{
               width: floating.width,
               height: floating.height,
