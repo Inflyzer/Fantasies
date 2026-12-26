@@ -292,6 +292,8 @@ export default function DirectChat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
+          dialogTitle={peerAuthor}
+          dialogAvatar={peerAvatar}
           searchOpen={searchOpen}
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}

@@ -28,7 +28,9 @@ export default function Chat({
 }: Props) {
   const comboKey = getComboKey(path);
   const c = useChatController(category, path, comboKey, currentAuthor, onRead);
-  const themeClass = CATEGORIES_META[category].themeClass;
+  const catMeta = CATEGORIES_META[category];
+  const themeClass = catMeta.themeClass;
+  const dialogTitle = path.length === 0 ? `${catMeta.icon} Общий чат` : path.join(' + ');
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
@@ -188,6 +190,7 @@ export default function Chat({
           loading={c.loading}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
+          dialogTitle={dialogTitle}
           searchOpen={searchOpen}
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}

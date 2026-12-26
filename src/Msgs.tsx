@@ -10,6 +10,8 @@ interface Props {
   currentAuthor: string;
   editingMsgId: string | null;
   isDirect?: boolean;
+  dialogTitle?: string;
+  dialogAvatar?: string | null;
   searchOpen?: boolean;
   searchMode?: 'chat' | 'list';
   searchQuery?: string;
@@ -71,6 +73,8 @@ export default function ChatList({
   currentAuthor,
   editingMsgId,
   isDirect = false,
+  dialogTitle,
+  dialogAvatar,
   searchOpen = false,
   searchMode = 'chat',
   searchQuery = '',
@@ -114,8 +118,8 @@ export default function ChatList({
   };
 
   const authorsKey = useMemo(() => {
+    if (isDirect) return '';
     const needSelf = isListSearch;
-    if (isDirect && !needSelf) return '';
     const set = new Set<string>();
     for (const m of messages) {
       if (!m.author) continue;
@@ -126,7 +130,7 @@ export default function ChatList({
   }, [messages, currentAuthor, isDirect, isListSearch]);
 
   useEffect(() => {
-    if (!authorsKey) return;
+    if (!authorsKey || isDirect) return;
     let cancelled = false;
 
     supabase
@@ -145,7 +149,7 @@ export default function ChatList({
     return () => {
       cancelled = true;
     };
-  }, [authorsKey]);
+  }, [authorsKey, isDirect]);
 
   const listMatches = useMemo(() => {
     if (!isListSearch) return [];
@@ -176,8 +180,12 @@ export default function ChatList({
         ) : (
           listMatches.map((m) => {
             const isMine = m.author === currentAuthor;
-            const avatarUrl = avatarsMap[m.author.toLowerCase()];
-            const senderLabel = isMine ? 'Ты' : m.author;
+            const senderPrefix = isMine ? 'Ты: ' : `${m.author}: `;
+            const roomTitle = dialogTitle || (isDirect ? m.author : 'Чат');
+            const avatarUrl = isDirect
+              ? dialogAvatar ?? null
+              : avatarsMap[m.author.toLowerCase()];
+
             return (
               <div
                 key={m.id}
@@ -185,16 +193,17 @@ export default function ChatList({
                 onClick={() => onSelectSearchMatch?.(m.id)}
               >
                 <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
-                  {avatarUrl ? <img src={avatarUrl} alt={senderLabel} /> : <SparkArt />}
+                  {avatarUrl ? <img src={avatarUrl} alt={roomTitle} /> : <SparkArt />}
                 </div>
                 <div className="chat-search-item-body">
                   <div className="chat-search-item-head">
-                    <span className={`chat-search-item-author ${isMine ? 'is-mine' : ''}`}>
-                      {senderLabel}
-                    </span>
+                    <span className="chat-search-item-author">{roomTitle}</span>
                     <span className="chat-search-item-time">{formatMsgTime(m.created_at)}</span>
                   </div>
                   <div className="chat-search-item-text">
+                    <span className={`chat-search-sender ${isMine ? 'is-mine' : ''}`}>
+                      {senderPrefix}
+                    </span>
                     {renderHighlightedText(m.text, searchQuery)}
                   </div>
                 </div>

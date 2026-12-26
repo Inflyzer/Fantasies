@@ -454,10 +454,6 @@
   white-space: nowrap;
 }
 
-.chat-search-item-author.is-mine {
-  color: var(--t-accent);
-}
-
 .chat-search-item-time {
   flex-shrink: 0;
   font-size: 11px;
@@ -474,6 +470,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chat-search-sender {
+  font-weight: 600;
+  color: var(--t-accent);
+}
+
+.chat-search-sender.is-mine {
+  color: var(--t-accent);
 }
 
 .chat-back-btn {
