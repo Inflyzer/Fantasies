@@ -287,9 +287,7 @@ export default function ChatList({
                 ref={(el) => setMsgNode(m.id, el)}
                 className={`chat-msg ${isActiveMatch ? 'is-search-focus' : ''}`}
               >
-                <div className="chat-msg-author clickable" onClick={() => openAuthorProfile(m.author)}>
-                  {m.author}
-                </div>
+                <div className="chat-msg-author">{m.author}</div>
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
                 ))}
