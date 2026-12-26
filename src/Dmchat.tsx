@@ -65,7 +65,7 @@ export default function DirectChat({
 
   const handleHideDialog = async () => {
     setMenuOpen(false);
-    if (!confirm(`Скрыть диалог с ${peerAuthor}?`)) return;
+    if (!confirm(`Убрать диалог с ${peerAuthor}?`)) return;
     await c.clearAllPending();
     await c.syncRead();
     const { makeDirectRoomKey, hideDirectDialog } = await import('./Dmlist');
@@ -115,8 +115,8 @@ export default function DirectChat({
           <ChatSearchBar
             query={searchQuery}
             totalMatches={matchIds.length}
-            currentMatchIndex={matchCursor}
-            onChange={setSearchQuery}
+            activeMatchIndex={matchCursor}
+            onQueryChange={setSearchQuery}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}
@@ -220,7 +220,7 @@ export default function DirectChat({
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
-                    <span>Скрыть диалог</span>
+                    <span>Убрать диалог</span>
                   </button>
                 </div>
               )}
@@ -236,7 +236,7 @@ export default function DirectChat({
           isDirect
           searchOpen={searchOpen}
           searchQuery={searchOpen ? searchQuery : ''}
-          currentMatchId={currentMatchId}
+          activeMatchId={currentMatchId}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
