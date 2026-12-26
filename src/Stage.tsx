@@ -10,11 +10,13 @@ interface Props {
   gender: UserGender | null;
   birthDate: string | null;
   lastSeenAt: string | null;
+  bioText: string;
   isOwner: boolean;
   loading: boolean;
   onOpenCityPicker: () => void;
   onOpenGenderPicker: () => void;
   onOpenAgePicker: () => void;
+  onOpenBioEditor: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
@@ -110,11 +112,13 @@ export default function Stage({
   gender,
   birthDate,
   lastSeenAt,
+  bioText,
   isOwner,
   loading,
   onOpenCityPicker,
   onOpenGenderPicker,
   onOpenAgePicker,
+  onOpenBioEditor,
   onAlbumChange,
 }: Props) {
   const [activeTip, setActiveTip] = useState<'age' | 'seen' | null>(null);
@@ -164,6 +168,8 @@ export default function Stage({
 
   const seenInfo = formatLastSeenLabel(lastSeenAt, nowMs);
   const hasLastSeen = Boolean(lastSeenAt && seenInfo.text !== '—');
+  const trimmedBio = bioText.trim();
+  const showBioCard = isOwner || Boolean(trimmedBio);
 
   return (
     <>
@@ -179,97 +185,119 @@ export default function Stage({
       </div>
 
       {!loading && (
-        <div className="profile-city-row">
-          {isOwner ? (
-            <button
-              type="button"
-              className={`profile-city-plain profile-city-name is-clickable ${!city ? 'is-empty' : ''}`}
-              onClick={onOpenCityPicker}
-              aria-label={city ? `Город: ${city}` : 'Выбрать город'}
-            >
-              {city || '🏙️'}
-            </button>
-          ) : (
-            <span className={`profile-city-plain profile-city-name ${!city ? 'is-empty' : ''}`}>
-              {city || '🏙️'}
-            </span>
-          )}
-
-          <span className="profile-meta-sep" aria-hidden="true">|</span>
-
-          {isOwner ? (
-            <button
-              type="button"
-              className="profile-city-plain is-empty is-clickable"
-              onClick={onOpenGenderPicker}
-              aria-label="Выбрать пол"
-            >
-              {genderEmoji}
-            </button>
-          ) : (
-            <span className="profile-city-plain is-empty">
-              {genderEmoji}
-            </span>
-          )}
-
-          <span className="profile-meta-sep" aria-hidden="true">|</span>
-
-          <div
-            className="profile-age-anchor"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {!isOwner && activeTip === 'age' && hasAge && (
-              <div className="profile-age-popover" role="status">
-                {formatBirthDateDigits(birthDate)}
-              </div>
-            )}
-
-            {canClickAge ? (
+        <>
+          <div className="profile-city-row">
+            {isOwner ? (
               <button
                 type="button"
-                className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
-                onClick={handleAgeClick}
-                aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
+                className={`profile-city-plain profile-city-name is-clickable ${!city ? 'is-empty' : ''}`}
+                onClick={onOpenCityPicker}
+                aria-label={city ? `Город: ${city}` : 'Выбрать город'}
               >
-                {hasAge ? age : '🎂'}
+                {city || '🏙️'}
               </button>
             ) : (
-              <span className="profile-city-plain is-empty">🎂</span>
+              <span className={`profile-city-plain profile-city-name ${!city ? 'is-empty' : ''}`}>
+                {city || '🏙️'}
+              </span>
+            )}
+
+            <span className="profile-meta-sep" aria-hidden="true">|</span>
+
+            {isOwner ? (
+              <button
+                type="button"
+                className="profile-city-plain is-empty is-clickable"
+                onClick={onOpenGenderPicker}
+                aria-label="Выбрать пол"
+              >
+                {genderEmoji}
+              </button>
+            ) : (
+              <span className="profile-city-plain is-empty">
+                {genderEmoji}
+              </span>
+            )}
+
+            <span className="profile-meta-sep" aria-hidden="true">|</span>
+
+            <div
+              className="profile-age-anchor"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {!isOwner && activeTip === 'age' && hasAge && (
+                <div className="profile-age-popover" role="status">
+                  {formatBirthDateDigits(birthDate)}
+                </div>
+              )}
+
+              {canClickAge ? (
+                <button
+                  type="button"
+                  className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
+                  onClick={handleAgeClick}
+                  aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
+                >
+                  {hasAge ? age : '🎂'}
+                </button>
+              ) : (
+                <span className="profile-city-plain is-empty">🎂</span>
+              )}
+            </div>
+
+            {!isOwner && (
+              <>
+                <span className="profile-meta-sep" aria-hidden="true">|</span>
+
+                <div
+                  className="profile-age-anchor"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  {activeTip === 'seen' && hasLastSeen && (
+                    <div className="profile-age-popover" role="status">
+                      {formatLastSeenExact(lastSeenAt)}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
+                      hasLastSeen ? 'is-clickable' : ''
+                    }`}
+                    disabled={!hasLastSeen}
+                    onClick={() => {
+                      if (hasLastSeen) {
+                        setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
+                      }
+                    }}
+                  >
+                    {seenInfo.text}
+                  </button>
+                </div>
+              </>
             )}
           </div>
 
-          {!isOwner && (
-            <>
-              <span className="profile-meta-sep" aria-hidden="true">|</span>
-
-              <div
-                className="profile-age-anchor"
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                {activeTip === 'seen' && hasLastSeen && (
-                  <div className="profile-age-popover" role="status">
-                    {formatLastSeenExact(lastSeenAt)}
-                  </div>
-                )}
-
+          {showBioCard && (
+            <div className="profile-bio-wrap">
+              {isOwner ? (
                 <button
                   type="button"
-                  className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
-                    hasLastSeen ? 'is-clickable' : ''
-                  }`}
-                  disabled={!hasLastSeen}
-                  onClick={() => {
-                    if (hasLastSeen) {
-                      setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
-                    }
-                  }}
+                  className={`profile-bio-card is-owner ${!trimmedBio ? 'is-empty' : ''}`}
+                  onClick={onOpenBioEditor}
                 >
-                  {seenInfo.text}
+                  <div className="profile-bio-text">
+                    {trimmedBio || 'Напиши о себе'}
+                  </div>
                 </button>
-              </div>
-            </>
+              ) : (
+                <div className="profile-bio-card">
+                  <div className="profile-bio-text">{trimmedBio}</div>
+                </div>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
     </>
   );

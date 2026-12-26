@@ -1,9 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Client';
-import { type UserGender, type UserPhoto } from './Types';
+import {
+  type ProfileBios,
+  type ProfileThemeId,
+  type UserGender,
+  type UserPhoto,
+} from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
 
 function parseGender(raw: unknown): UserGender | null {
   return raw === 'male' || raw === 'female' ? raw : null;
@@ -15,10 +21,29 @@ function parseBirthDate(raw: unknown): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
 }
 
+function parseThemeId(raw: unknown): ProfileThemeId | null {
+  return typeof raw === 'string' && VALID_THEMES.includes(raw as ProfileThemeId)
+    ? (raw as ProfileThemeId)
+    : null;
+}
+
+function parseBios(raw: unknown): ProfileBios {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: ProfileBios = {};
+  for (const key of VALID_THEMES) {
+    const val = (raw as Record<string, unknown>)[key];
+    if (typeof val === 'string' && val.trim()) {
+      out[key] = val.trim().slice(0, 1000);
+    }
+  }
+  return out;
+}
+
 export function useProfilePhotos(
   profileAuthor: string,
   currentAuthor: string,
-  onAvatarUpdated?: (url: string | null) => void
+  onAvatarUpdated?: (url: string | null) => void,
+  onOwnerThemeLoaded?: (theme: ProfileThemeId) => void
 ) {
   const isOwner = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
   const [photos, setPhotos] = useState<UserPhoto[]>([]);
@@ -27,6 +52,8 @@ export function useProfilePhotos(
   const [gender, setGender] = useState<UserGender | null>(null);
   const [birthDate, setBirthDate] = useState<string | null>(null);
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
+  const [bios, setBios] = useState<ProfileBios>({});
+  const [ownerTheme, setOwnerTheme] = useState<ProfileThemeId>('malachite');
   const [loading, setLoading] = useState(true);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -35,6 +62,7 @@ export function useProfilePhotos(
   const [savingCity, setSavingCity] = useState(false);
   const [savingGender, setSavingGender] = useState(false);
   const [savingBirthDate, setSavingBirthDate] = useState(false);
+  const [savingBio, setSavingBio] = useState(false);
 
   const loadPhotos = useCallback(async () => {
     if (!profileAuthor) return;
@@ -48,7 +76,7 @@ export function useProfilePhotos(
         .order('created_at', { ascending: false }),
       supabase
         .from('user_avatars')
-        .select('url, city, gender, birth_date, last_seen_at')
+        .select('url, city, gender, birth_date, last_seen_at, bios, profile_theme')
         .ilike('author', profileAuthor)
         .maybeSingle(),
     ]);
@@ -61,8 +89,14 @@ export function useProfilePhotos(
     setGender(parseGender(avatarRes.data?.gender));
     setBirthDate(parseBirthDate(avatarRes.data?.birth_date));
     setLastSeenAt(avatarRes.data?.last_seen_at || null);
+    setBios(parseBios(avatarRes.data?.bios));
+
+    const loadedTheme = parseThemeId(avatarRes.data?.profile_theme) || 'malachite';
+    setOwnerTheme(loadedTheme);
+    onOwnerThemeLoaded?.(loadedTheme);
+
     setLoading(false);
-  }, [profileAuthor]);
+  }, [profileAuthor, onOwnerThemeLoaded]);
 
   useEffect(() => {
     loadPhotos();
@@ -72,7 +106,9 @@ export function useProfilePhotos(
     nextAvatar: string | null,
     nextCity: string | null,
     nextGender: UserGender | null,
-    nextBirthDate: string | null
+    nextBirthDate: string | null,
+    nextBios: ProfileBios,
+    nextTheme: ProfileThemeId
   ) => {
     const nowIso = new Date().toISOString();
     const { error } = await supabase.from('user_avatars').upsert([
@@ -82,6 +118,8 @@ export function useProfilePhotos(
         city: nextCity || null,
         gender: nextGender || null,
         birth_date: nextBirthDate || null,
+        bios: nextBios,
+        profile_theme: nextTheme,
         last_seen_at: nowIso,
         updated_at: nowIso,
       },
@@ -90,12 +128,59 @@ export function useProfilePhotos(
     return { error };
   };
 
+  const updateOwnerTheme = async (nextTheme: ProfileThemeId) => {
+    setOwnerTheme(nextTheme);
+    if (!isOwner) return true;
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      city,
+      gender,
+      birthDate,
+      bios,
+      nextTheme
+    );
+    return !error;
+  };
+
+  const updateBio = async (theme: ProfileThemeId, rawText: string) => {
+    if (!isOwner || savingBio) return false;
+    const clean = rawText.trim().slice(0, 1000);
+    const nextBios: ProfileBios = { ...bios };
+    if (clean) nextBios[theme] = clean;
+    else delete nextBios[theme];
+
+    setSavingBio(true);
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      city,
+      gender,
+      birthDate,
+      nextBios,
+      ownerTheme
+    );
+    setSavingBio(false);
+
+    if (error) {
+      alert('Не удалось сохранить описание: ' + error.message);
+      return false;
+    }
+    setBios(nextBios);
+    return true;
+  };
+
   const updateCity = async (nextCity: string | null) => {
     if (!isOwner || savingCity) return false;
     const clean = nextCity && nextCity.trim() ? nextCity.trim() : null;
     setSavingCity(true);
 
-    const { error } = await syncProfileRow(avatarUrl, clean, gender, birthDate);
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      clean,
+      gender,
+      birthDate,
+      bios,
+      ownerTheme
+    );
 
     setSavingCity(false);
     if (error) {
@@ -110,7 +195,14 @@ export function useProfilePhotos(
     if (!isOwner || savingGender) return false;
     setSavingGender(true);
 
-    const { error } = await syncProfileRow(avatarUrl, city, nextGender, birthDate);
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      city,
+      nextGender,
+      birthDate,
+      bios,
+      ownerTheme
+    );
 
     setSavingGender(false);
     if (error) {
@@ -126,7 +218,14 @@ export function useProfilePhotos(
     const clean = parseBirthDate(nextBirthDate);
     setSavingBirthDate(true);
 
-    const { error } = await syncProfileRow(avatarUrl, city, gender, clean);
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      city,
+      gender,
+      clean,
+      bios,
+      ownerTheme
+    );
 
     setSavingBirthDate(false);
     if (error) {
@@ -146,7 +245,14 @@ export function useProfilePhotos(
     setSettingAvatar(true);
 
     if (isAlready) {
-      const { error } = await syncProfileRow(null, city, gender, birthDate);
+      const { error } = await syncProfileRow(
+        null,
+        city,
+        gender,
+        birthDate,
+        bios,
+        ownerTheme
+      );
       setSettingAvatar(false);
       if (error) alert('Ошибка: ' + error.message);
       else {
@@ -156,7 +262,14 @@ export function useProfilePhotos(
       return;
     }
 
-    const { error } = await syncProfileRow(photo.url, city, gender, birthDate);
+    const { error } = await syncProfileRow(
+      photo.url,
+      city,
+      gender,
+      birthDate,
+      bios,
+      ownerTheme
+    );
 
     setSettingAvatar(false);
     if (error) {
@@ -237,7 +350,7 @@ export function useProfilePhotos(
     } else {
       setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
       if (avatarUrl === photo.url) {
-        await syncProfileRow(null, city, gender, birthDate);
+        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
         setAvatarUrl(null);
         onAvatarUpdated?.(null);
       }
@@ -276,12 +389,16 @@ export function useProfilePhotos(
     gender,
     birthDate,
     lastSeenAt,
+    bios,
     savingCity,
     savingGender,
     savingBirthDate,
+    savingBio,
     updateCity,
     updateGender,
     updateBirthDate,
+    updateBio,
+    updateOwnerTheme,
     loading,
     uploadingPct,
     deletingId,

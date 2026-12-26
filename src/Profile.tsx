@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { type ProfileThemeId, type RouteView, type UserGender } from './Types';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -51,6 +51,7 @@ interface Props {
   directUnread: number;
   profileTheme: ProfileThemeId;
   onSelectTheme: (theme: ProfileThemeId) => void;
+  onSelectGuestTheme: (theme: ProfileThemeId) => void;
   onGoTo: (nextView: RouteView) => void;
   onOpenDirectWith: (peerAuthor: string) => void;
   onSignOut: () => void;
@@ -69,6 +70,7 @@ export default function Profile({
   myCount,
   profileTheme,
   onSelectTheme,
+  onSelectGuestTheme,
   onGoTo,
   onOpenDirectWith,
   onSignOut,
@@ -82,11 +84,24 @@ export default function Profile({
   const [cityQuery, setCityQuery] = useState('');
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
   const [ageModalOpen, setAgeModalOpen] = useState(false);
+  const [bioModalOpen, setBioModalOpen] = useState(false);
+  const [draftBio, setDraftBio] = useState('');
 
   const currentYear = new Date().getFullYear();
   const [draftDay, setDraftDay] = useState(15);
   const [draftMonth, setDraftMonth] = useState(6);
   const [draftYear, setDraftYear] = useState(currentYear - 25);
+
+  const isOwnPage = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
+
+  const handleOwnerThemeLoaded = useCallback(
+    (loadedTheme: ProfileThemeId) => {
+      if (!isOwnPage) {
+        onSelectGuestTheme(loadedTheme);
+      }
+    },
+    [isOwnPage, onSelectGuestTheme]
+  );
 
   const {
     isOwner,
@@ -96,12 +111,16 @@ export default function Profile({
     gender,
     birthDate,
     lastSeenAt,
+    bios,
     savingCity,
     savingGender,
     savingBirthDate,
+    savingBio,
     updateCity,
     updateGender,
     updateBirthDate,
+    updateBio,
+    updateOwnerTheme,
     loading,
     uploadingPct,
     deletingId,
@@ -111,7 +130,7 @@ export default function Profile({
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
-  } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated);
+  } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated, handleOwnerThemeLoaded);
 
   useHistoryGuard(cityPickerOpen, '__cityPicker', () => {
     setCityPickerOpen(false);
@@ -126,6 +145,11 @@ export default function Profile({
 
   useHistoryGuard(ageModalOpen, '__ageModal', () => {
     setAgeModalOpen(false);
+    return true;
+  });
+
+  useHistoryGuard(bioModalOpen, '__bioModal', () => {
+    setBioModalOpen(false);
     return true;
   });
 
@@ -151,6 +175,41 @@ export default function Profile({
     for (let d = 1; d <= maxDays; d++) arr.push(d);
     return arr;
   }, [maxDays]);
+
+  const handleThemeSelect = (nextId: ProfileThemeId) => {
+    if (isOwner) {
+      onSelectTheme(nextId);
+      updateOwnerTheme(nextId);
+    } else {
+      onSelectGuestTheme(nextId);
+    }
+  };
+
+  const currentBioText = bios[profileTheme] || '';
+
+  const openBioModal = () => {
+    if (!isOwner) return;
+    setDraftBio(currentBioText);
+    setBioModalOpen(true);
+  };
+
+  const closeBioModal = () => {
+    if (window.history.state?.__bioModal) {
+      window.history.back();
+      return;
+    }
+    setBioModalOpen(false);
+  };
+
+  const handleSaveBio = async () => {
+    const ok = await updateBio(profileTheme, draftBio);
+    if (ok) closeBioModal();
+  };
+
+  const handleClearBio = async () => {
+    const ok = await updateBio(profileTheme, '');
+    if (ok) closeBioModal();
+  };
 
   const openCityPicker = () => {
     if (!isOwner) return;
@@ -399,22 +458,20 @@ export default function Profile({
         </div>
       </div>
 
-      {isOwner && (
-        <div className="profile-theme-bar">
-          {THEME_IDS.map((sw) => {
-            const active = sw.id === profileTheme;
-            return (
-              <button
-                key={sw.id}
-                type="button"
-                className={`profile-theme-sq swatch-${sw.id} ${active ? 'active' : ''}`}
-                onClick={() => onSelectTheme(sw.id)}
-                aria-label={sw.label}
-              />
-            );
-          })}
-        </div>
-      )}
+      <div className="profile-theme-bar">
+        {THEME_IDS.map((sw) => {
+          const active = sw.id === profileTheme;
+          return (
+            <button
+              key={sw.id}
+              type="button"
+              className={`profile-theme-sq swatch-${sw.id} ${active ? 'active' : ''}`}
+              onClick={() => handleThemeSelect(sw.id)}
+              aria-label={sw.label}
+            />
+          );
+        })}
+      </div>
 
       <Stage
         profileAuthor={profileAuthor}
@@ -424,13 +481,67 @@ export default function Profile({
         gender={gender}
         birthDate={birthDate}
         lastSeenAt={lastSeenAt}
+        bioText={currentBioText}
         isOwner={isOwner}
         loading={loading}
         onOpenCityPicker={openCityPicker}
         onOpenGenderPicker={openGenderPicker}
         onOpenAgePicker={openAgePicker}
+        onOpenBioEditor={openBioModal}
         onAlbumChange={onAlbumChange}
       />
+
+      {bioModalOpen && isOwner && (
+        <div className="city-modal-backdrop" onClick={closeBioModal}>
+          <div className="glass-box city-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="city-modal-head">
+              <h3 className="city-modal-title">О себе</h3>
+              <button
+                type="button"
+                className="city-modal-close"
+                onClick={closeBioModal}
+                aria-label="Закрыть"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bio-textarea-wrap">
+              <textarea
+                className="input bio-textarea"
+                placeholder="Напиши о себе..."
+                value={draftBio}
+                maxLength={1000}
+                rows={7}
+                autoFocus
+                onChange={(e) => setDraftBio(e.target.value)}
+              />
+              <div className="bio-char-counter">{draftBio.length} / 1000</div>
+            </div>
+
+            <button
+              type="button"
+              className="btn-pink"
+              style={{ padding: '12px', fontSize: 15 }}
+              disabled={savingBio}
+              onClick={handleSaveBio}
+            >
+              {savingBio ? 'Сохраняем...' : 'Сохранить'}
+            </button>
+
+            {currentBioText && (
+              <button
+                type="button"
+                className="btn-ghost city-clear-btn"
+                disabled={savingBio}
+                onClick={handleClearBio}
+              >
+                {savingBio ? 'Сохраняем...' : 'Очистить'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {cityPickerOpen && isOwner && (
         <div className="city-modal-backdrop" onClick={closeCityPicker}>

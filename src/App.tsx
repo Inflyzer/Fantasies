@@ -14,15 +14,15 @@ import Bookmarks from './Marks';
 import Profile from './Profile';
 
 const THEME_STORAGE_KEY = 'app_profile_theme';
+const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
 
 export default function App() {
   const s = useAppSession();
   const [profileTheme, setProfileTheme] = useState<ProfileThemeId>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as ProfileThemeId | null;
-    return saved && ['malachite', 'startups', 'travel', 'stories', 'fantasies'].includes(saved)
-      ? saved
-      : 'malachite';
+    return saved && VALID_THEMES.includes(saved) ? saved : 'malachite';
   });
+  const [guestTheme, setGuestTheme] = useState<ProfileThemeId>('malachite');
 
   const handleSelectTheme = (nextTheme: ProfileThemeId) => {
     setProfileTheme(nextTheme);
@@ -41,17 +41,21 @@ export default function App() {
     return <Auth themeClass="ptheme-malachite" />;
   }
 
+  const isOwnProfile =
+    s.view === 'profile' &&
+    (s.activeProfileAuthor || s.displayName).toLowerCase() === s.displayName.toLowerCase();
+
+  const activeProfileTheme = isOwnProfile ? profileTheme : guestTheme;
+
   const isCategoryScope = s.view === 'feed' || s.view === 'create';
   const scopeThemeClass =
     s.view === 'hub'
       ? 'ptheme-malachite'
       : isCategoryScope
       ? CATEGORIES_META[s.category].themeClass
+      : s.view === 'profile'
+      ? `ptheme-${activeProfileTheme}`
       : `ptheme-${profileTheme}`;
-
-  const isOwnProfile =
-    s.view === 'profile' &&
-    (s.activeProfileAuthor || s.displayName).toLowerCase() === s.displayName.toLowerCase();
 
   return (
     <div className={`page page-app ${scopeThemeClass}`}>
@@ -67,8 +71,9 @@ export default function App() {
           myCount={s.myFantasies.length}
           totalUnread={s.totalUnread}
           directUnread={s.directUnread}
-          profileTheme={profileTheme}
+          profileTheme={activeProfileTheme}
           onSelectTheme={handleSelectTheme}
+          onSelectGuestTheme={setGuestTheme}
           onGoTo={(next) => s.goTo(next)}
           onOpenDirectWith={(peer) => s.openDirectWith(peer)}
           onSignOut={s.handleSignOut}
