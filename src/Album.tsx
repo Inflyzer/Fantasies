@@ -27,7 +27,7 @@ interface Props {
 export default function Album(props: Props) {
   const [deletingAll, setDeletingAll] = useState(false);
   const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
-  const [quickActionsEnabled, setQuickActionsEnabled] = useState(false);
+  const [showQuickActions, setShowQuickActions] = useState(false);
 
   useEffect(() => {
     if (props.viewMode !== 'carousel') setSlideAnim('none');
@@ -52,17 +52,19 @@ export default function Album(props: Props) {
       props.onStateChange(props.viewMode, 0, props.cameFromGrid);
     });
 
-  const handleMakeFirst = async () => {
-    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || props.currentIndex === 0) return;
+  const handleMakeFirstAt = async (targetIdx: number) => {
+    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || targetIdx <= 0 || targetIdx >= props.photos.length) return;
     if (!confirm('Сделать это фото первым?')) return;
 
-    const next = moveArrayItem(props.photos, props.currentIndex, 0);
+    const next = moveArrayItem(props.photos, targetIdx, 0);
     const ok = await props.onSaveOrder(next);
-    if (ok) {
+    if (ok && props.viewMode === 'carousel') {
       setSlideAnim('prev');
       props.onStateChange('carousel', 0, props.cameFromGrid);
     }
   };
+
+  const handleMakeFirst = () => handleMakeFirstAt(props.currentIndex);
 
   const handleDeleteAll = async () => {
     if (deletingAll || props.photos.length === 0) return;
@@ -115,13 +117,14 @@ export default function Album(props: Props) {
           deletingId={props.deletingId}
           deletingAll={deletingAll}
           savingOrder={props.savingOrder}
-          quickActionsEnabled={quickActionsEnabled}
-          onToggleQuickActions={() => setQuickActionsEnabled((prev) => !prev)}
+          showQuickActions={showQuickActions}
+          onToggleQuickActions={() => setShowQuickActions((prev) => !prev)}
           onSelectPhoto={(idx) => {
             setSlideAnim('none');
             props.onStateChange('carousel', idx, true);
           }}
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
+          onMakeFirst={handleMakeFirstAt}
           onDelete={(photo) => props.onDelete(photo, false)}
           onQuickSaveOrder={props.onSaveOrder}
           onUploadFiles={handleUpload}
