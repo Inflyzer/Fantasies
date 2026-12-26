@@ -156,7 +156,7 @@ export default function DirectChat({
   const currentMatchId = matchIds.length > 0 ? matchIds[matchCursor] || null : null;
 
   return (
-    <div className={`chat-overlay ${themeClass}`} style={vvStyle}>
+    <div className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''}`} style={vvStyle}>
       <div className="chat-inner">
         {menuOpen && (
           <div
@@ -305,7 +305,7 @@ export default function DirectChat({
           onDelete={c.handleDeleteMsg}
         />
 
-        {!(searchOpen && searchMode === 'list') && (
+        {!searchOpen && (
           <ChatInputBar
             text={c.text}
             pendingFiles={c.pendingFiles}

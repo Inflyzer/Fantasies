@@ -175,7 +175,9 @@ export default function ChatList({
           <p className="chat-empty">Ничего не найдено</p>
         ) : (
           listMatches.map((m) => {
+            const isMine = m.author === currentAuthor;
             const avatarUrl = avatarsMap[m.author.toLowerCase()];
+            const senderLabel = isMine ? 'Ты' : m.author;
             return (
               <div
                 key={m.id}
@@ -183,11 +185,13 @@ export default function ChatList({
                 onClick={() => onSelectSearchMatch?.(m.id)}
               >
                 <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
-                  {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
+                  {avatarUrl ? <img src={avatarUrl} alt={senderLabel} /> : <SparkArt />}
                 </div>
                 <div className="chat-search-item-body">
                   <div className="chat-search-item-head">
-                    <span className="chat-search-item-author">{m.author}</span>
+                    <span className={`chat-search-item-author ${isMine ? 'is-mine' : ''}`}>
+                      {senderLabel}
+                    </span>
                     <span className="chat-search-item-time">{formatMsgTime(m.created_at)}</span>
                   </div>
                   <div className="chat-search-item-text">

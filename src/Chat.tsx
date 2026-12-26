@@ -148,7 +148,7 @@ export default function Chat({
   };
 
   return (
-    <div className={`chat-overlay ${themeClass}`} style={vvStyle}>
+    <div className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''}`} style={vvStyle}>
       <div className="chat-inner">
         {searchOpen ? (
           <ChatSearchBar
@@ -201,7 +201,7 @@ export default function Chat({
           onDelete={c.handleDeleteMsg}
         />
 
-        {!(searchOpen && searchMode === 'list') && (
+        {!searchOpen && (
           <ChatInputBar
             text={c.text}
             pendingFiles={c.pendingFiles}
