@@ -11,8 +11,10 @@ interface Props {
   editingMsgId: string | null;
   isDirect?: boolean;
   searchOpen?: boolean;
+  searchMode?: 'chat' | 'list';
   searchQuery?: string;
   activeMatchId?: string | null;
+  onSelectSearchMatch?: (msgId: string) => void;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
 }
@@ -70,8 +72,10 @@ export default function ChatList({
   editingMsgId,
   isDirect = false,
   searchOpen = false,
+  searchMode = 'chat',
   searchQuery = '',
   activeMatchId = null,
+  onSelectSearchMatch,
   onEdit,
   onDelete,
 }: Props) {
@@ -80,17 +84,19 @@ export default function ChatList({
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
 
+  const isListSearch = searchOpen && searchMode === 'list';
+
   useEffect(() => {
-    if (!editingMsgId && !searchOpen) {
+    if (!editingMsgId && !searchOpen && !isListSearch) {
       const container = containerRef.current;
       if (container) {
         container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
       }
     }
-  }, [messages.length, editingMsgId, searchOpen]);
+  }, [messages.length, editingMsgId, searchOpen, isListSearch]);
 
   useEffect(() => {
-    if (!activeMatchId) return;
+    if (!activeMatchId || isListSearch) return;
     const container = containerRef.current;
     const node = msgNodesRef.current.get(activeMatchId);
     if (container && node) {
@@ -100,7 +106,7 @@ export default function ChatList({
       const targetScroll = offsetTop - container.clientHeight / 2 + nRect.height / 2;
       container.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
     }
-  }, [activeMatchId]);
+  }, [activeMatchId, isListSearch]);
 
   const setMsgNode = (id: string, el: HTMLDivElement | null) => {
     if (el) msgNodesRef.current.set(id, el);
@@ -108,16 +114,19 @@ export default function ChatList({
   };
 
   const authorsKey = useMemo(() => {
-    if (isDirect) return '';
+    const needSelf = isListSearch;
+    if (isDirect && !needSelf) return '';
     const set = new Set<string>();
     for (const m of messages) {
-      if (m.author && m.author !== currentAuthor) set.add(m.author);
+      if (!m.author) continue;
+      if (!needSelf && m.author === currentAuthor) continue;
+      set.add(m.author);
     }
     return Array.from(set).sort().join('|');
-  }, [messages, currentAuthor, isDirect]);
+  }, [messages, currentAuthor, isDirect, isListSearch]);
 
   useEffect(() => {
-    if (!authorsKey || isDirect) return;
+    if (!authorsKey) return;
     let cancelled = false;
 
     supabase
@@ -130,13 +139,23 @@ export default function ChatList({
         for (const row of data) {
           if (row.author && row.url) next[row.author.toLowerCase()] = row.url;
         }
-        setAvatarsMap(next);
+        setAvatarsMap((prev) => ({ ...prev, ...next }));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [authorsKey, isDirect]);
+  }, [authorsKey]);
+
+  const listMatches = useMemo(() => {
+    if (!isListSearch) return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return messages
+      .filter((m) => (m.text || '').toLowerCase().includes(q))
+      .slice()
+      .reverse();
+  }, [isListSearch, searchQuery, messages]);
 
   const getFiles = (m: ChatMessage): AttachmentItem[] => {
     if (Array.isArray(m.attachments) && m.attachments.length > 0) return m.attachments;
@@ -145,6 +164,43 @@ export default function ChatList({
     }
     return [];
   };
+
+  if (isListSearch) {
+    const q = searchQuery.trim();
+    return (
+      <div className="chat-search-results">
+        {!q ? (
+          <p className="chat-empty">Введите текст для поиска</p>
+        ) : listMatches.length === 0 ? (
+          <p className="chat-empty">Ничего не найдено</p>
+        ) : (
+          listMatches.map((m) => {
+            const avatarUrl = avatarsMap[m.author.toLowerCase()];
+            return (
+              <div
+                key={m.id}
+                className="chat-search-item"
+                onClick={() => onSelectSearchMatch?.(m.id)}
+              >
+                <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
+                  {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
+                </div>
+                <div className="chat-search-item-body">
+                  <div className="chat-search-item-head">
+                    <span className="chat-search-item-author">{m.author}</span>
+                    <span className="chat-search-item-time">{formatMsgTime(m.created_at)}</span>
+                  </div>
+                  <div className="chat-search-item-text">
+                    {renderHighlightedText(m.text, searchQuery)}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="chat-messages">

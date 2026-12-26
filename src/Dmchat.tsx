@@ -27,6 +27,7 @@ export default function DirectChat({
   const [peerAvatar, setPeerAvatar] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
   const [searchQuery, setSearchQuery] = useState('');
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
@@ -66,6 +67,7 @@ export default function DirectChat({
 
   useHistoryGuard(searchOpen, '__dmChatSearch', () => {
     setSearchOpen(false);
+    setSearchMode('chat');
     setSearchQuery('');
     setMatchIds([]);
     setMatchCursor(0);
@@ -119,6 +121,7 @@ export default function DirectChat({
   const handleOpenSearch = () => {
     setMenuOpen(false);
     setSearchOpen(true);
+    setSearchMode('chat');
     setSearchQuery('');
   };
 
@@ -128,9 +131,16 @@ export default function DirectChat({
       return;
     }
     setSearchOpen(false);
+    setSearchMode('chat');
     setSearchQuery('');
     setMatchIds([]);
     setMatchCursor(0);
+  };
+
+  const handleSelectSearchMatch = (msgId: string) => {
+    const idx = matchIds.indexOf(msgId);
+    if (idx !== -1) setMatchCursor(idx);
+    setSearchMode('chat');
   };
 
   const handlePrevMatch = () => {
@@ -162,6 +172,8 @@ export default function DirectChat({
             query={searchQuery}
             totalMatches={matchIds.length}
             activeMatchIndex={matchCursor}
+            viewMode={searchMode}
+            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onQueryChange={setSearchQuery}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
@@ -281,8 +293,10 @@ export default function DirectChat({
           editingMsgId={c.editingMsgId}
           isDirect
           searchOpen={searchOpen}
+          searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={currentMatchId}
+          onSelectSearchMatch={handleSelectSearchMatch}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
@@ -291,20 +305,22 @@ export default function DirectChat({
           onDelete={c.handleDeleteMsg}
         />
 
-        <ChatInputBar
-          text={c.text}
-          pendingFiles={c.pendingFiles}
-          editingMsgId={c.editingMsgId}
-          sending={c.sending}
-          onTextChange={c.setText}
-          onFilesSelect={c.handleFilesSelect}
-          onRemoveFile={c.removePendingFile}
-          onCancelEdit={() => {
-            c.setEditingMsgId(null);
-            c.setText('');
-          }}
-          onSubmit={c.handleSend}
-        />
+        {!(searchOpen && searchMode === 'list') && (
+          <ChatInputBar
+            text={c.text}
+            pendingFiles={c.pendingFiles}
+            editingMsgId={c.editingMsgId}
+            sending={c.sending}
+            onTextChange={c.setText}
+            onFilesSelect={c.handleFilesSelect}
+            onRemoveFile={c.removePendingFile}
+            onCancelEdit={() => {
+              c.setEditingMsgId(null);
+              c.setText('');
+            }}
+            onSubmit={c.handleSend}
+          />
+        )}
       </div>
     </div>
   );

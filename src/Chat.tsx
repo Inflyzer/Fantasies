@@ -31,6 +31,7 @@ export default function Chat({
   const themeClass = CATEGORIES_META[category].themeClass;
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCursor, setMatchCursor] = useState(0);
   const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
@@ -69,6 +70,7 @@ export default function Chat({
 
   useHistoryGuard(searchOpen, '__branchChatSearch', () => {
     setSearchOpen(false);
+    setSearchMode('chat');
     setSearchQuery('');
     setMatchCursor(0);
     return true;
@@ -88,6 +90,7 @@ export default function Chat({
 
   const handleOpenSearch = () => {
     setSearchOpen(true);
+    setSearchMode('chat');
     setSearchQuery('');
     setMatchCursor(0);
   };
@@ -98,8 +101,15 @@ export default function Chat({
       return;
     }
     setSearchOpen(false);
+    setSearchMode('chat');
     setSearchQuery('');
     setMatchCursor(0);
+  };
+
+  const handleSelectSearchMatch = (msgId: string) => {
+    const idx = matchedIds.indexOf(msgId);
+    if (idx !== -1) setMatchCursor(idx);
+    setSearchMode('chat');
   };
 
   const handleQueryChange = (val: string) => {
@@ -145,6 +155,8 @@ export default function Chat({
             query={searchQuery}
             totalMatches={matchedIds.length}
             activeMatchIndex={activeMatchIndex}
+            viewMode={searchMode}
+            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onQueryChange={handleQueryChange}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
@@ -177,8 +189,10 @@ export default function Chat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           searchOpen={searchOpen}
+          searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={searchOpen ? activeMatchId : null}
+          onSelectSearchMatch={handleSelectSearchMatch}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
@@ -187,20 +201,22 @@ export default function Chat({
           onDelete={c.handleDeleteMsg}
         />
 
-        <ChatInputBar
-          text={c.text}
-          pendingFiles={c.pendingFiles}
-          editingMsgId={c.editingMsgId}
-          sending={c.sending}
-          onTextChange={c.setText}
-          onFilesSelect={c.handleFilesSelect}
-          onRemoveFile={c.removePendingFile}
-          onCancelEdit={() => {
-            c.setEditingMsgId(null);
-            c.setText('');
-          }}
-          onSubmit={c.handleSend}
-        />
+        {!(searchOpen && searchMode === 'list') && (
+          <ChatInputBar
+            text={c.text}
+            pendingFiles={c.pendingFiles}
+            editingMsgId={c.editingMsgId}
+            sending={c.sending}
+            onTextChange={c.setText}
+            onFilesSelect={c.handleFilesSelect}
+            onRemoveFile={c.removePendingFile}
+            onCancelEdit={() => {
+              c.setEditingMsgId(null);
+              c.setText('');
+            }}
+            onSubmit={c.handleSend}
+          />
+        )}
       </div>
     </div>
   );
