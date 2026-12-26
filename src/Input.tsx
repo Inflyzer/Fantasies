@@ -146,7 +146,7 @@ export default function ChatInputBar({
             </div>
           </div>
         ) : (
-          <form className="chat-form" onSubmit={onSubmit}>
+          <form className="chat-form" autoComplete="off" onSubmit={onSubmit}>
             <button
               type="button"
               className="chat-voice-cancel-btn"
@@ -172,7 +172,7 @@ export default function ChatInputBar({
           </form>
         )
       ) : (
-        <form className="chat-form" onSubmit={onSubmit}>
+        <form className="chat-form" autoComplete="off" onSubmit={onSubmit}>
           <input
             ref={fileInputRef}
             type="file"
@@ -193,6 +193,15 @@ export default function ChatInputBar({
           )}
           <div className="chat-input-wrap">
             <input
+              type="search"
+              name="chat_message_body"
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              autoCapitalize="sentences"
+              spellCheck={false}
+              enterKeyHint="send"
+              data-form-type="other"
+              data-lpignore="true"
               className="chat-input"
               placeholder={
                 editingMsgId

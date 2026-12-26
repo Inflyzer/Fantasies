@@ -27,7 +27,7 @@ export default function ChatSearchBar({
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, []);
+  }, [viewMode]);
 
   const hasQuery = query.trim().length > 0;
   const counterLabel = !hasQuery
@@ -42,7 +42,7 @@ export default function ChatSearchBar({
     <div className="chat-top-bar">
       <button
         type="button"
-        className="btn-ghost chat-back-btn"
+        className="btn-ghost chat-sq-btn"
         onClick={onClose}
         aria-label="Закрыть поиск"
       >
@@ -51,7 +51,7 @@ export default function ChatSearchBar({
 
       <button
         type="button"
-        className="chat-sq-btn"
+        className="btn-ghost chat-sq-btn"
         onClick={onToggleViewMode}
         aria-label={viewMode === 'chat' ? 'Показать списком' : 'Показать в чате'}
         title={viewMode === 'chat' ? 'Списком' : 'В чате'}
@@ -75,7 +75,14 @@ export default function ChatSearchBar({
       <div className="chat-search-field">
         <input
           ref={inputRef}
-          type="text"
+          type="search"
+          name="chat_search_query"
+          autoComplete="one-time-code"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          data-form-type="other"
+          data-lpignore="true"
           className="chat-search-input"
           placeholder="Поиск по сообщениям..."
           value={query}

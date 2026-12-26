@@ -37,13 +37,15 @@ export default function Chat({
   const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
 
   useEffect(() => {
+    let baseH = window.innerHeight;
     const syncViewport = () => {
       const vv = window.visualViewport;
       if (!vv) {
         setVvStyle(undefined);
         return;
       }
-      const kbOpen = window.innerHeight - vv.height > 110;
+      if (vv.height > baseH) baseH = vv.height;
+      const kbOpen = baseH - vv.height > 110;
       if (kbOpen) {
         setVvStyle({
           top: `${vv.offsetTop}px`,
