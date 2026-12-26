@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export function useMenuDismiss(active: boolean, onDismiss: () => void) {
+export function useOutsideDismiss(active: boolean, onDismiss: () => void) {
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
 
@@ -67,7 +67,8 @@ export function useMenuDismiss(active: boolean, onDismiss: () => void) {
   }, [active]);
 }
 
-export const useDismissibleMenu = useMenuDismiss;
-export const useOutsideMenuClose = useMenuDismiss;
-export const useDismiss = useMenuDismiss;
-export default useMenuDismiss;
+export const useMenuDismiss = useOutsideDismiss;
+export const useDismissibleMenu = useOutsideDismiss;
+export const useOutsideMenuClose = useOutsideDismiss;
+export const useDismiss = useOutsideDismiss;
+export default useOutsideDismiss;
