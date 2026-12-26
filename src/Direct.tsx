@@ -150,7 +150,7 @@ export default function DirectRooms({
         <div className="chat-top-bar">
           <button
             type="button"
-            className="chat-sq-btn"
+            className="btn-ghost chat-back-btn"
             onClick={handleCloseSearch}
             aria-label="Закрыть поиск"
           >
@@ -167,17 +167,7 @@ export default function DirectRooms({
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             {searchQuery.trim() && (
-              <span className="chat-search-count">{filteredRooms.length}</span>
-            )}
-            {searchQuery && (
-              <button
-                type="button"
-                className="chat-search-clear"
-                onClick={() => setSearchQuery('')}
-                aria-label="Очистить"
-              >
-                ×
-              </button>
+              <span className="chat-search-counter">{filteredRooms.length}</span>
             )}
           </div>
         </div>
