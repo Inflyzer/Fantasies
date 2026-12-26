@@ -12,18 +12,6 @@ interface Props {
   onSelect: (next: RouteView) => void;
 }
 
-function isTextFieldFocused(): boolean {
-  const el = document.activeElement as HTMLElement | null;
-  if (!el) return false;
-  if (el.isContentEditable) return true;
-  if (el.tagName === 'TEXTAREA') return true;
-  if (el.tagName === 'INPUT') {
-    const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
-    return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'file', 'color', 'image', 'hidden'].includes(type);
-  }
-  return false;
-}
-
 export default function TabBar({
   view,
   isOwnProfile,
@@ -36,43 +24,35 @@ export default function TabBar({
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
-    let baseHeight = window.innerHeight;
+    let baseHeight = Math.max(
+      window.innerHeight,
+      window.visualViewport?.height || 0
+    );
 
     const syncKeyboard = () => {
       const vv = window.visualViewport;
       const curH = vv ? vv.height : window.innerHeight;
       if (curH > baseHeight) baseHeight = curH;
 
-      const shrunk = baseHeight - curH > 110;
-      const focused = isTextFieldFocused();
-      setKeyboardOpen(shrunk || focused);
-    };
+      const isOpen = baseHeight - curH > 110;
+      setKeyboardOpen(isOpen);
 
-    const onFocusIn = () => {
-      syncKeyboard();
-      window.setTimeout(syncKeyboard, 80);
-      window.setTimeout(syncKeyboard, 250);
-    };
-
-    const onFocusOut = () => {
-      window.setTimeout(syncKeyboard, 80);
-      window.setTimeout(syncKeyboard, 250);
+      if (isOpen) {
+        document.body.classList.add('kb-open');
+      } else {
+        document.body.classList.remove('kb-open');
+      }
     };
 
     syncKeyboard();
     const vv = window.visualViewport;
     vv?.addEventListener('resize', syncKeyboard);
-    vv?.addEventListener('scroll', syncKeyboard);
     window.addEventListener('resize', syncKeyboard);
-    document.addEventListener('focusin', onFocusIn, true);
-    document.addEventListener('focusout', onFocusOut, true);
 
     return () => {
       vv?.removeEventListener('resize', syncKeyboard);
-      vv?.removeEventListener('scroll', syncKeyboard);
       window.removeEventListener('resize', syncKeyboard);
-      document.removeEventListener('focusin', onFocusIn, true);
-      document.removeEventListener('focusout', onFocusOut, true);
+      document.body.classList.remove('kb-open');
     };
   }, []);
 
