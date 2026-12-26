@@ -51,27 +51,22 @@ export default function DirectChat({
           <button
             type="button"
             className="btn-ghost chat-back-btn"
+            aria-label="Назад"
             onClick={async () => {
               await c.clearAllPending();
               await c.syncRead();
               onClose();
             }}
           >
-            ← Назад
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
           </button>
 
           <button
             type="button"
-            className="btn-ghost"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: '0 10px',
-            }}
+            className="chat-top-title chat-top-title-btn"
             onClick={async () => {
               await c.clearAllPending();
               await c.syncRead();
@@ -80,7 +75,7 @@ export default function DirectChat({
           >
             <span
               className={`avatar ${!peerAvatar ? 'is-placeholder' : ''}`}
-              style={{ width: 26, height: 26, flexShrink: 0 }}
+              style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0 }}
             >
               {peerAvatar ? (
                 <img src={peerAvatar} alt={peerAuthor} className="avatar-img" />
@@ -91,7 +86,7 @@ export default function DirectChat({
             <span
               style={{
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 15,
                 color: '#fff',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -105,6 +100,7 @@ export default function DirectChat({
           <button
             type="button"
             className="btn-ghost chat-home-btn"
+            aria-label="В главное меню"
             onClick={async () => {
               await c.clearAllPending();
               await c.syncRead();

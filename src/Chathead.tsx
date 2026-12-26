@@ -37,13 +37,28 @@ export default function ChatHeader({
   if (path.length === 0) {
     return (
       <div className="chat-top-bar">
-        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>
-          ← Назад
+        <button
+          type="button"
+          className="btn-ghost chat-back-btn"
+          onClick={onBack}
+          aria-label="Назад"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
         </button>
-        <div className="breadcrumbs" style={{ flex: 1 }}>
-          {catMeta.icon} Общий чат
+        <div className="chat-top-title">
+          <span>{catMeta.icon}</span>
+          <span>Общий чат</span>
         </div>
-        <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">
+        <button
+          type="button"
+          className="btn-ghost chat-home-btn"
+          onClick={onGoHome}
+          title="В главное меню"
+          aria-label="В главное меню"
+        >
           ⌂
         </button>
       </div>
@@ -52,7 +67,7 @@ export default function ChatHeader({
 
   return (
     <>
-      <div className="breadcrumbs breadcrumbs-pills">
+      <div className="breadcrumbs breadcrumbs-pills chat-crumbs-strip">
         <div className="crumb-pills-list">
           {path.map((step, idx) => (
             <span key={idx} className="crumb-subpill">
@@ -63,10 +78,24 @@ export default function ChatHeader({
       </div>
 
       <div className="chat-top-bar">
-        <button type="button" className="btn-ghost chat-back-btn" onClick={onBack}>
-          ← Назад
+        <button
+          type="button"
+          className="btn-ghost chat-back-btn"
+          onClick={onBack}
+          aria-label="Назад"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
         </button>
-        <button type="button" className="btn-ghost chat-home-btn" onClick={onGoHome} title="В главное меню">
+        <button
+          type="button"
+          className="btn-ghost chat-home-btn"
+          onClick={onGoHome}
+          title="В главное меню"
+          aria-label="В главное меню"
+        >
           ⌂
         </button>
         <button

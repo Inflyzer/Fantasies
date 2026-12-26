@@ -1,59 +1,195 @@
 .chat-top-bar {
+  position: relative;
+  z-index: 20;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
   width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.chat-top-bar .btn-ghost {
-  height: 38px;
+.chat-top-bar .btn-ghost,
+.chat-sq-btn,
+.chat-pill-btn {
+  position: relative;
+  z-index: 1;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
   margin: 0;
-  padding: 0 11px;
+  padding: 0 10px;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   white-space: nowrap;
   flex-shrink: 0;
+  color: var(--t-text);
 }
 
-.chat-back-btn {
-  font-size: 13px;
+.chat-top-bar .btn-ghost::before,
+.chat-sq-btn::before,
+.chat-pill-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
+.chat-top-bar .btn-ghost:active:not(:disabled)::before,
+.chat-sq-btn:active:not(:disabled)::before,
+.chat-pill-btn:active:not(:disabled)::before {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
+}
+
+.chat-back-btn,
 .chat-home-btn,
 .chat-top-share {
-  width: 38px;
+  width: 44px;
+  min-width: 44px;
   padding: 0 !important;
   line-height: 1;
 }
 
+.chat-back-btn {
+  font-size: 18px;
+}
+
 .chat-home-btn {
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .chat-top-share {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
+}
+
+.chat-top-title {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.chat-top-title::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.chat-top-title-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.chat-top-title-btn:active::before {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .chat-sub-inline-btn {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--t-accent);
 }
 
 .chat-sub-inline-btn.subscribed {
+  color: #fde68a;
+}
+
+.chat-sub-inline-btn.subscribed::before {
   border-color: rgba(251, 191, 36, 0.55);
   background: rgba(251, 191, 36, 0.16);
-  color: #fde68a;
 }
 
 .chat-top-like {
   font-weight: 700;
   font-size: 13px;
   gap: 4px;
+  min-width: 56px;
+}
+
+.chat-top-like.liked {
+  color: #ffffff;
+}
+
+.chat-top-like.liked::before {
+  background: var(--t-tint-hi);
+  border-color: var(--t-border-hi);
+}
+
+.chat-crumbs-strip {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.chat-crumbs-strip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-crumbs-strip .crumb-subpill {
+  border-radius: 12px;
 }
 
 .chat-total-muted {
@@ -115,7 +251,7 @@
   height: 26px;
   margin: 0;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 12px;
   font-weight: 700;
   line-height: 0;

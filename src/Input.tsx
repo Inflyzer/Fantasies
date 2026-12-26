@@ -194,20 +194,22 @@ export default function ChatInputBar({
               📎
             </button>
           )}
-          <input
-            className="chat-input"
-            placeholder={
-              editingMsgId
-                ? 'Новый текст сообщения...'
-                : pendingFiles.length > 0
-                ? 'Добавить подпись...'
-                : 'Написать сообщение...'
-            }
-            value={text}
-            onChange={(e) => onTextChange(e.target.value)}
-            disabled={sending}
-            maxLength={500}
-          />
+          <div className="chat-input-wrap">
+            <input
+              className="chat-input"
+              placeholder={
+                editingMsgId
+                  ? 'Новый текст сообщения...'
+                  : pendingFiles.length > 0
+                  ? 'Добавить подпись...'
+                  : 'Написать сообщение...'
+              }
+              value={text}
+              onChange={(e) => onTextChange(e.target.value)}
+              disabled={sending}
+              maxLength={500}
+            />
+          </div>
           {showMicButton ? (
             <button
               type="button"
