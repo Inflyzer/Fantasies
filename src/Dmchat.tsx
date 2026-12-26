@@ -221,6 +221,7 @@ export default function DirectChat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
+          searchOpen={searchOpen}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={searchOpen ? activeMatchId : null}
           onEdit={async (m) => {

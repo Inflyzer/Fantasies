@@ -131,6 +131,7 @@ export default function Chat({
           loading={c.loading}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
+          searchOpen={searchOpen}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={searchOpen ? activeMatchId : null}
           onEdit={async (m) => {

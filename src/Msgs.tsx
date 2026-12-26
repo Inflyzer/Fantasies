@@ -10,6 +10,7 @@ interface Props {
   currentAuthor: string;
   editingMsgId: string | null;
   isDirect?: boolean;
+  searchOpen?: boolean;
   searchQuery?: string;
   activeMatchId?: string | null;
   onEdit: (m: ChatMessage) => void;
@@ -68,6 +69,7 @@ export default function ChatList({
   currentAuthor,
   editingMsgId,
   isDirect = false,
+  searchOpen = false,
   searchQuery = '',
   activeMatchId = null,
   onEdit,
@@ -79,10 +81,10 @@ export default function ChatList({
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!editingMsgId && !searchQuery.trim()) {
+    if (!editingMsgId && !searchOpen) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages.length, editingMsgId, searchQuery]);
+  }, [messages.length, editingMsgId, searchOpen]);
 
   useEffect(() => {
     if (!activeMatchId) return;
