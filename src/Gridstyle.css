@@ -227,7 +227,7 @@
   font-weight: 700;
 }
 
-.photo-quick-btn {
+.photo-corner-btn {
   position: absolute;
   z-index: 5;
   width: 28px;
@@ -251,39 +251,44 @@
   font-variant-numeric: tabular-nums;
 }
 
-.photo-quick-btn svg {
+.photo-corner-btn svg {
   width: 14px;
   height: 14px;
 }
 
-.photo-quick-btn.pos-tl {
+.photo-corner-dots {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.photo-corner-btn.pos-tl {
   top: 5px;
   left: 5px;
 }
 
-.photo-quick-btn.pos-tr {
+.photo-corner-btn.pos-tr {
   top: 5px;
   right: 5px;
 }
 
-.photo-quick-btn.pos-bl {
+.photo-corner-btn.pos-bl {
   bottom: 5px;
   left: 5px;
 }
 
-.photo-quick-btn.pos-br {
+.photo-corner-btn.pos-br {
   bottom: 5px;
   right: 5px;
 }
 
-.photo-quick-btn.is-avatar-active {
+.photo-corner-btn.is-avatar-active {
   background: #f59e0b;
   border-color: #fde68a;
   color: #18040e;
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.85);
 }
 
-.photo-quick-btn.is-guest-num {
+.photo-corner-btn.is-readonly {
   cursor: default;
   opacity: 0.9;
 }

@@ -109,7 +109,6 @@ export default function Pane(props: Props) {
           slideAnim={props.slideAnim}
           onPrev={props.onPrev}
           onNext={props.onNext}
-          onTapPhoto={() => window.history.back()}
         />
       </div>
     </div>
