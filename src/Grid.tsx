@@ -5,7 +5,7 @@ import { useGridDrag, triggerPhotoDragHaptic, type DropZoneAction } from './Grid
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { useDismissibleMenu } from './Dismiss';
+import { useMenuDismiss } from './Dismiss';
 import DropMenu from './Dropmenu';
 import Tile from './Tile';
 
@@ -98,7 +98,7 @@ export default function Grid({
     };
   }, []);
 
-  useDismissibleMenu(Boolean(ctxMenu && ctxMenu.active), () => setCtxMenu(null));
+  useMenuDismiss(Boolean(ctxMenu && ctxMenu.active), () => setCtxMenu(null));
 
   const canLongPress = isOwner && !savingOrder;
   const displayedPhotos = localOrderedPhotos || photos;
