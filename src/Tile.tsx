@@ -1,6 +1,7 @@
 import React from 'react';
 import { type UserPhoto } from './Types';
-import { IconCheck, IconCopy, IconDownload, IconShare } from './Acticons';
+import { IconCheck } from './Navicons';
+import { IconCopy, IconDownload, IconShare } from './Acticons';
 
 interface Props {
   photo: UserPhoto;
