@@ -28,38 +28,44 @@ interface Props {
 interface PhotoContextMenuState {
   photo: UserPhoto;
   index: number;
-  top: number;
+  top?: number;
+  bottom?: number;
   left?: number;
   right?: number;
   active: boolean;
 }
 
-function calcMenuPosition(rect: DOMRect, itemCount: number): { top: number; left?: number; right?: number } {
+function calcMenuPosition(rect: DOMRect): {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+} {
   const menuW = 220;
-  const estHeight = itemCount * 45 + 6;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const tabbarH = 66;
+  const topBarH = 44;
 
-  const spaceBelow = vh - tabbarH - rect.bottom;
-  const spaceAbove = rect.top - 48;
-
-  let top: number;
-  if (spaceBelow >= estHeight + 8) {
-    top = rect.bottom + 6;
-  } else if (spaceAbove >= estHeight + 8) {
-    top = rect.top - estHeight - 6;
-  } else {
-    top = Math.max(50, Math.min(vh - tabbarH - estHeight - 6, rect.top));
-  }
+  const spaceAbove = Math.max(0, rect.top - topBarH);
+  const spaceBelow = Math.max(0, vh - rect.bottom);
 
   const centerX = rect.left + rect.width / 2;
-  if (centerX <= vw / 2) {
-    const left = Math.max(8, Math.min(vw - menuW - 8, rect.left));
-    return { top, left };
+  const horiz =
+    centerX <= vw / 2
+      ? { left: Math.max(8, Math.min(vw - menuW - 8, rect.left)) }
+      : { right: Math.max(8, Math.min(vw - menuW - 8, vw - rect.right)) };
+
+  if (spaceAbove > spaceBelow) {
+    return {
+      bottom: Math.max(8, vh - rect.top + 4),
+      ...horiz,
+    };
   }
-  const right = Math.max(8, Math.min(vw - menuW - 8, vw - rect.right));
-  return { top, right };
+
+  return {
+    top: Math.max(topBarH + 4, rect.bottom + 4),
+    ...horiz,
+  };
 }
 
 export default function Grid({
@@ -106,8 +112,7 @@ export default function Grid({
   const openPhotoMenuAtRect = (photo: UserPhoto, rect: DOMRect, active: boolean) => {
     const idx = displayedPhotos.findIndex((p) => p.id === photo.id);
     if (idx === -1) return;
-    const itemCount = isOwner ? (displayedPhotos.length > 1 ? 6 : 5) : displayedPhotos.length > 1 ? 4 : 3;
-    const pos = calcMenuPosition(rect, itemCount);
+    const pos = calcMenuPosition(rect);
     setCtxMenu({
       photo,
       index: idx,
@@ -223,7 +228,7 @@ export default function Grid({
   }, [canLongPress]);
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
-  const portalTarget = document.body;
+  const portalTarget = document.querySelector('.page') || document.body;
 
   const handleQuickCopy = async (photo: UserPhoto) => {
     const ok = await copyPhotoToClipboard(photo.url);
@@ -315,6 +320,7 @@ export default function Grid({
             className={`photo-grid-ctx-wrap ${ctxMenu.active ? 'is-active' : 'is-preview'}`}
             style={{
               top: ctxMenu.top,
+              bottom: ctxMenu.bottom,
               left: ctxMenu.left,
               right: ctxMenu.right,
             }}
