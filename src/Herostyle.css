@@ -443,7 +443,7 @@
 
 .profile-bio-wrap {
   width: 100%;
-  padding: 6px 12px 10px;
+  padding: 6px 0 10px;
   box-sizing: border-box;
 }
 
@@ -490,6 +490,17 @@
   word-break: break-word;
 }
 
+.bio-modal-backdrop {
+  align-items: flex-start;
+  padding-top: max(14px, env(safe-area-inset-top, 14px));
+  overflow-y: auto;
+}
+
+.bio-modal-box {
+  max-height: none;
+  margin-bottom: 16px;
+}
+
 .bio-textarea-wrap {
   display: flex;
   flex-direction: column;
@@ -502,7 +513,9 @@
   font-family: inherit;
   font-size: 14.5px;
   line-height: 1.45;
-  min-height: 150px;
+  height: 140px;
+  min-height: 140px;
+  max-height: 36dvh;
 }
 
 .bio-char-counter {

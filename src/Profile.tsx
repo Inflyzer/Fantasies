@@ -492,8 +492,8 @@ export default function Profile({
       />
 
       {bioModalOpen && isOwner && (
-        <div className="city-modal-backdrop" onClick={closeBioModal}>
-          <div className="glass-box city-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div className="city-modal-backdrop bio-modal-backdrop" onClick={closeBioModal}>
+          <div className="glass-box city-modal-box bio-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="city-modal-head">
               <h3 className="city-modal-title">О себе</h3>
               <button
@@ -512,7 +512,7 @@ export default function Profile({
                 placeholder="Напиши о себе..."
                 value={draftBio}
                 maxLength={1000}
-                rows={7}
+                rows={5}
                 autoFocus
                 onChange={(e) => setDraftBio(e.target.value)}
               />
