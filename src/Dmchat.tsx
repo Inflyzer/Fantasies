@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './Client';
 import { useDirectChatController } from './Dmhook';
-import { makeDirectRoomKey, hideDirectDialog } from './Dmlist';
 import { SparkArt } from './Arts';
-import ChatSearchBar from './Chatsearch';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
+import ChatSearchBar from './Chatsearch';
 
 interface Props {
   currentAuthor: string;
@@ -26,9 +25,9 @@ export default function DirectChat({
   const c = useDirectChatController(currentAuthor, peerAuthor, onRead);
   const [peerAvatar, setPeerAvatar] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
 
   useEffect(() => {
@@ -46,84 +45,78 @@ export default function DirectChat({
     };
   }, [peerAuthor]);
 
-  const matchedIds = useMemo(() => {
+  useEffect(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!searchOpen || !q) return [];
-    return c.messages
-      .filter((m) => (m.text || '').toLowerCase().includes(q))
-      .map((m) => m.id);
-  }, [c.messages, searchOpen, searchQuery]);
-
-  const activeMatchIndex =
-    matchedIds.length > 0 ? Math.min(matchCursor, matchedIds.length - 1) : 0;
-  const activeMatchId = matchedIds[activeMatchIndex] || null;
-
-  const handleOpenSearch = () => {
-    setMenuOpen(false);
-    setSearchOpen(true);
-    setSearchQuery('');
-    setMatchCursor(0);
-  };
-
-  const handleCloseSearch = () => {
-    setSearchOpen(false);
-    setSearchQuery('');
-    setMatchCursor(0);
-  };
-
-  const handleQueryChange = (val: string) => {
-    setSearchQuery(val);
-    const q = val.trim().toLowerCase();
-    if (!q) {
+    if (!searchOpen || !q) {
+      setMatchIds([]);
       setMatchCursor(0);
       return;
     }
-    const count = c.messages.filter((m) => (m.text || '').toLowerCase().includes(q)).length;
-    setMatchCursor(count > 0 ? count - 1 : 0);
-  };
+    const found = c.messages
+      .filter((m) => (m.text || '').toLowerCase().includes(q))
+      .map((m) => m.id);
+    setMatchIds(found);
+    setMatchCursor(found.length > 0 ? found.length - 1 : 0);
+  }, [searchOpen, searchQuery, c.messages]);
 
-  const handlePrevMatch = () => {
-    if (matchedIds.length === 0) return;
-    setMatchCursor((prev) => (prev <= 0 ? matchedIds.length - 1 : prev - 1));
-  };
-
-  const handleNextMatch = () => {
-    if (matchedIds.length === 0) return;
-    setMatchCursor((prev) => (prev >= matchedIds.length - 1 ? 0 : prev + 1));
+  const openPeerProfile = () => {
+    window.dispatchEvent(new CustomEvent('app:open-profile', { detail: peerAuthor }));
   };
 
   const handleHideDialog = async () => {
     setMenuOpen(false);
     if (!confirm(`Скрыть диалог с ${peerAuthor}?`)) return;
     await c.clearAllPending();
-    const roomKey = makeDirectRoomKey(currentAuthor, peerAuthor);
-    await hideDirectDialog(roomKey, currentAuthor);
-    onRead?.();
+    await c.syncRead();
+    const { makeDirectRoomKey, hideDirectDialog } = await import('./Dmlist');
+    const rk = makeDirectRoomKey(currentAuthor, peerAuthor);
+    await hideDirectDialog(rk, currentAuthor);
     onClose();
   };
 
-  const openPeerProfile = () => {
-    window.dispatchEvent(new CustomEvent('app:open-profile', { detail: peerAuthor }));
+  const handleOpenSearch = () => {
+    setMenuOpen(false);
+    setSearchOpen(true);
+    setSearchQuery('');
   };
+
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setMatchIds([]);
+    setMatchCursor(0);
+  };
+
+  const handlePrevMatch = () => {
+    if (matchIds.length <= 1) return;
+    setMatchCursor((prev) => (prev - 1 + matchIds.length) % matchIds.length);
+  };
+
+  const handleNextMatch = () => {
+    if (matchIds.length <= 1) return;
+    setMatchCursor((prev) => (prev + 1) % matchIds.length);
+  };
+
+  const currentMatchId = matchIds.length > 0 ? matchIds[matchCursor] || null : null;
 
   return (
     <div className={`chat-overlay ${themeClass}`}>
-      {menuOpen && (
-        <div
-          className="chat-menu-backdrop"
-          onTouchStart={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
       <div className="chat-inner">
+        {menuOpen && (
+          <div
+            className="chat-menu-backdrop"
+            onTouchStart={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
+
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
-            totalMatches={matchedIds.length}
-            activeMatchIndex={activeMatchIndex}
-            onQueryChange={handleQueryChange}
+            totalMatches={matchIds.length}
+            currentMatchIndex={matchCursor}
+            onChange={setSearchQuery}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}
@@ -132,14 +125,14 @@ export default function DirectChat({
           <div className="chat-top-bar">
             <button
               type="button"
-              className="btn-ghost chat-back-btn"
-              aria-label="Назад"
+              className="chat-sq-btn"
               onClick={async () => {
                 setMenuOpen(false);
                 await c.clearAllPending();
                 await c.syncRead();
                 onClose();
               }}
+              aria-label="Назад"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
@@ -147,9 +140,10 @@ export default function DirectChat({
               </svg>
             </button>
 
-            <button
-              type="button"
-              className="chat-top-title chat-top-title-btn is-dm-header"
+            <div
+              role="button"
+              tabIndex={0}
+              className="chat-top-title chat-top-title-btn chat-top-peer"
               onClick={async () => {
                 setMenuOpen(false);
                 await c.clearAllPending();
@@ -157,22 +151,39 @@ export default function DirectChat({
                 openPeerProfile();
               }}
             >
-              <span className={`chat-header-avatar ${!peerAvatar ? 'is-placeholder' : ''}`}>
+              <div
+                className={`chat-top-peer-avatar ${!peerAvatar ? 'is-placeholder' : ''}`}
+                style={{
+                  flex: '0 0 44px',
+                  width: 44,
+                  height: 44,
+                  minWidth: 44,
+                  maxWidth: 44,
+                  minHeight: 44,
+                  maxHeight: 44,
+                }}
+              >
                 {peerAvatar ? (
-                  <img src={peerAvatar} alt={peerAuthor} />
+                  <img
+                    src={peerAvatar}
+                    alt={peerAuthor}
+                    style={{ width: 44, height: 44, objectFit: 'cover', display: 'block' }}
+                  />
                 ) : (
-                  <SparkArt />
+                  <div style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <SparkArt />
+                  </div>
                 )}
-              </span>
-              <span className="chat-header-peer-name">{peerAuthor}</span>
-            </button>
+              </div>
+              <span className="chat-top-peer-name">{peerAuthor}</span>
+            </div>
 
             <div className="chat-menu-anchor">
               <button
                 type="button"
-                className="btn-ghost chat-home-btn"
-                aria-label="Меню диалога"
+                className="chat-sq-btn"
                 onClick={() => setMenuOpen((v) => !v)}
+                aria-label="Меню диалога"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="8" y1="6" x2="21" y2="6" />
@@ -191,19 +202,21 @@ export default function DirectChat({
                     className="chat-dropdown-item"
                     onClick={handleOpenSearch}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="11" cy="11" r="7" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="11" cy="11" r="8" />
                       <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
                     <span>Поиск</span>
                   </button>
+
+                  <div className="chat-dropdown-divider" />
 
                   <button
                     type="button"
                     className="chat-dropdown-item is-danger"
                     onClick={handleHideDialog}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
@@ -223,7 +236,7 @@ export default function DirectChat({
           isDirect
           searchOpen={searchOpen}
           searchQuery={searchOpen ? searchQuery : ''}
-          activeMatchId={searchOpen ? activeMatchId : null}
+          currentMatchId={currentMatchId}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
