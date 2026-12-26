@@ -38,7 +38,7 @@ function formatHitTime(iso?: string) {
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function renderHighlighted(text: string, query: string) {
