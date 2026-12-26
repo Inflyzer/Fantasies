@@ -5,7 +5,9 @@ import { SparkArt } from './Arts';
 interface Props {
   view: RouteView;
   isOwnProfile: boolean;
+  isAlbumOpen: boolean;
   isDirectChatOpen: boolean;
+  isRoomChatOpen: boolean;
   myAvatarUrl: string | null;
   directUnread: number;
   totalUnread: number;
@@ -15,7 +17,9 @@ interface Props {
 export default function TabBar({
   view,
   isOwnProfile,
+  isAlbumOpen,
   isDirectChatOpen,
+  isRoomChatOpen,
   myAvatarUrl,
   directUnread,
   totalUnread,
@@ -59,9 +63,9 @@ export default function TabBar({
   if (keyboardOpen) return null;
 
   const isHub = view === 'hub';
-  const isMyProfile = view === 'profile' && isOwnProfile;
+  const isMyProfile = view === 'profile' && isOwnProfile && !isAlbumOpen;
   const isDirect = view === 'direct' && !isDirectChatOpen;
-  const isChats = view === 'chats';
+  const isChats = view === 'chats' && !isRoomChatOpen;
   const isBookmarks = view === 'bookmarks';
 
   return (

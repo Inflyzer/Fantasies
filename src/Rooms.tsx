@@ -16,12 +16,19 @@ import BranchChat from './Chat';
 interface Props {
   currentAuthor: string;
   fantasies: Fantasy[];
+  onChatOpenChange?: (isOpen: boolean) => void;
   onUnreadChanged: () => void;
   onGoHome: () => void;
 }
 
-export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
-  const cacheKey = `my_rooms::${currentAuthor.trim().toLowerCase()}`;
+export default function MyChats({
+  currentAuthor,
+  fantasies,
+  onChatOpenChange,
+  onUnreadChanged,
+  onGoHome,
+}: Props) {
+  const cacheKey = `branch_rooms::${currentAuthor.trim().toLowerCase()}`;
   const [rooms, setRooms] = useState<ChatRoomItem[]>(() => {
     const cached = readCache<ChatRoomItem[]>(cacheKey);
     return cached ? applyLocalDraftsToBranchRooms(cached, currentAuthor) : [];
@@ -30,6 +37,16 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
   const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
   const reloadTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onChatOpenChange?.(openChat !== null);
+  }, [openChat, onChatOpenChange]);
+
+  useEffect(() => {
+    return () => {
+      onChatOpenChange?.(false);
+    };
+  }, [onChatOpenChange]);
 
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
@@ -82,15 +99,13 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
 
   const toggleLike = async (room: ChatRoomItem) => {
     const nextLiked = !room.likedByMe;
-    setRooms((prev) => {
-      const next = prev.map((r) =>
+    setRooms((prev) =>
+      prev.map((r) =>
         r.category === room.category && r.comboKey === room.comboKey
           ? { ...r, likedByMe: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
           : r
-      );
-      writeCache(cacheKey, next);
-      return next;
-    });
+      )
+    );
     if (nextLiked) {
       await supabase
         .from('branch_likes')

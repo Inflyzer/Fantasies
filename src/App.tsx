@@ -23,6 +23,7 @@ export default function App() {
     return saved && VALID_THEMES.includes(saved) ? saved : 'malachite';
   });
   const [guestTheme, setGuestTheme] = useState<ProfileThemeId>('malachite');
+  const [roomChatOpen, setRoomChatOpen] = useState(false);
 
   const handleSelectTheme = (nextTheme: ProfileThemeId) => {
     setProfileTheme(nextTheme);
@@ -97,8 +98,12 @@ export default function App() {
         <MyChats
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
+          onChatOpenChange={setRoomChatOpen}
           onUnreadChanged={s.refreshTotalUnread}
-          onGoHome={() => s.goTo('hub')}
+          onGoHome={() => {
+            setRoomChatOpen(false);
+            s.goTo('hub');
+          }}
         />
       ) : s.view === 'bookmarks' ? (
         <Bookmarks
@@ -145,11 +150,16 @@ export default function App() {
       <TabBar
         view={s.view}
         isOwnProfile={isOwnProfile}
+        isAlbumOpen={s.albumMode !== null}
         isDirectChatOpen={Boolean(s.directPeer)}
+        isRoomChatOpen={roomChatOpen}
         myAvatarUrl={s.myAvatarUrl}
         directUnread={s.directUnread}
         totalUnread={s.totalUnread}
-        onSelect={(next) => s.goTo(next)}
+        onSelect={(next) => {
+          setRoomChatOpen(false);
+          s.goTo(next);
+        }}
       />
 
       <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
