@@ -74,16 +74,19 @@
   position: relative;
   z-index: 1;
   flex: 1;
+  min-width: 0;
   height: 44px;
   min-height: 44px;
   max-height: 44px;
   margin: 0;
-  padding-top: 0;
-  padding-bottom: 0;
+  padding: 0 12px;
   border-radius: 0 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,6 +103,16 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
+}
+
+.album-top-counter-text {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .album-top-counter.is-clickable {

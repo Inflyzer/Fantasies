@@ -45,6 +45,15 @@ export default function TopBar(props: Props) {
   const canClickCounter =
     !props.isDraggingTile && !props.loading && count > 0 && Boolean(props.onCounterClick);
 
+  const label =
+    count === 0
+      ? props.isOwner
+        ? 'Мои фото'
+        : 'Фото'
+      : props.viewMode === 'carousel'
+      ? `${props.currentIndex + 1} / ${count}`
+      : `${count}`;
+
   return (
     <div className="album-top-bar">
       <button
@@ -63,20 +72,14 @@ export default function TopBar(props: Props) {
       </button>
 
       <div
-        className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
+        className={`album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
         onClick={() => {
           if (!canClickCounter) return;
           setMenuOpen(false);
           props.onCounterClick?.();
         }}
       >
-        {count === 0 ? (
-          props.isOwner ? 'Мои фото' : 'Фото'
-        ) : props.viewMode === 'carousel' ? (
-          `${props.currentIndex + 1} / ${count}`
-        ) : (
-          `${count}`
-        )}
+        <span className="album-top-counter-text">{label}</span>
       </div>
 
       {showRightAction && (
