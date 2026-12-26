@@ -89,6 +89,7 @@ export default function App() {
           currentAuthor={s.displayName}
           initialPeer={s.directPeer}
           themeClass={scopeThemeClass}
+          onSelectPeer={(peer) => s.setDirectPeer(peer)}
           onUnreadChanged={s.refreshDirectUnread}
           onGoHome={() => s.goTo('hub')}
         />

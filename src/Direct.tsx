@@ -8,6 +8,7 @@ interface Props {
   currentAuthor: string;
   initialPeer?: string | null;
   themeClass?: string;
+  onSelectPeer?: (peer: string | null) => void;
   onUnreadChanged: () => void;
   onGoHome: () => void;
 }
@@ -16,6 +17,7 @@ export default function DirectRooms({
   currentAuthor,
   initialPeer = null,
   themeClass = 'ptheme-malachite',
+  onSelectPeer,
   onUnreadChanged,
   onGoHome,
 }: Props) {
@@ -25,8 +27,24 @@ export default function DirectRooms({
   const reloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (initialPeer) setOpenPeer(initialPeer);
+    setOpenPeer(initialPeer ?? null);
   }, [initialPeer]);
+
+  const handleOpenRoom = (peer: string) => {
+    setOpenPeer(peer);
+    onSelectPeer?.(peer);
+  };
+
+  const handleCloseRoom = () => {
+    if (window.location.hash.includes('dm=')) {
+      window.history.back();
+      return;
+    }
+    setOpenPeer(null);
+    onSelectPeer?.(null);
+    load();
+    onUnreadChanged();
+  };
 
   const load = useCallback(async () => {
     const data = await fetchDirectRooms(currentAuthor);
@@ -84,7 +102,7 @@ export default function DirectRooms({
             <div
               key={r.roomKey}
               className="fantasy-item chat-room-card"
-              onClick={() => setOpenPeer(r.peerAuthor)}
+              onClick={() => handleOpenRoom(r.peerAuthor)}
             >
               <div className="chat-room-top" style={{ justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -123,7 +141,7 @@ export default function DirectRooms({
                 <button
                   type="button"
                   className="room-stat-pill"
-                  onClick={() => setOpenPeer(r.peerAuthor)}
+                  onClick={() => handleOpenRoom(r.peerAuthor)}
                 >
                   💬 Открыть диалог
                 </button>
@@ -147,13 +165,10 @@ export default function DirectRooms({
           peerAuthor={openPeer}
           themeClass={themeClass}
           onRead={onUnreadChanged}
-          onClose={() => {
-            setOpenPeer(null);
-            load();
-            onUnreadChanged();
-          }}
+          onClose={handleCloseRoom}
           onGoHome={() => {
             setOpenPeer(null);
+            onSelectPeer?.(null);
             onUnreadChanged();
             onGoHome();
           }}
