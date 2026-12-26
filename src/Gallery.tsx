@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { type DropZoneAction } from './Gridrag';
+import { moveArrayItem } from './Order';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { downloadPhotosZip } from './Zip';
@@ -63,6 +64,13 @@ export default function Gallery(props: Props) {
     setZipPct(null);
   };
 
+  const handleMakeFirstFromGrid = async (idx: number) => {
+    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || idx <= 0) return;
+    if (!confirm('Сделать это фото первым?')) return;
+    const next = moveArrayItem(props.photos, idx, 0);
+    await props.onQuickSaveOrder(next);
+  };
+
   const showQuickActions = props.quickActionsEnabled && !isDraggingTile;
 
   return (
@@ -110,6 +118,7 @@ export default function Gallery(props: Props) {
           showQuickActions={showQuickActions}
           onSelectPhoto={props.onSelectPhoto}
           onSetAvatar={props.onSetAvatar}
+          onMakeFirst={handleMakeFirstFromGrid}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
           onDragStateChange={(dragging, zone) => {

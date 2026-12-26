@@ -68,6 +68,13 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.album-top-back:active::before,
+.album-top-trash:active:not(:disabled)::before {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .album-top-counter {
@@ -100,10 +107,16 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .album-top-counter.is-clickable {
   cursor: pointer;
+}
+
+.album-top-counter.is-clickable:active::before {
+  background: var(--t-tint-hi) !important;
+  border-color: var(--t-border-hi) !important;
 }
 
 .album-empty-box {
@@ -177,79 +190,6 @@
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
 }
 
-.photo-corner-btn {
-  position: absolute;
-  z-index: 5;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  margin: 0;
-  border-radius: 50% !important;
-  background: var(--t-solid, #0a443b) !important;
-  border: 1.5px solid var(--t-border-hi) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72), 0 0 8px var(--t-glow) !important;
-  color: var(--t-text) !important;
-  font-size: 12px;
-  font-weight: 800;
-  font-family: inherit;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-sizing: border-box;
-  -webkit-touch-callout: none;
-}
-
-.photo-corner-btn svg {
-  width: 14px;
-  height: 14px;
-  display: block;
-  pointer-events: none;
-}
-
-.photo-corner-btn.pos-tl {
-  top: 5px;
-  left: 5px;
-}
-
-.photo-corner-btn.pos-tr {
-  top: 5px;
-  right: 5px;
-}
-
-.photo-corner-btn.pos-bl {
-  bottom: 5px;
-  left: 5px;
-}
-
-.photo-corner-btn.pos-br {
-  bottom: 5px;
-  right: 5px;
-}
-
-.photo-corner-btn.is-avatar-active {
-  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
-  border-color: #fef3c7 !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75) !important;
-}
-
-.photo-corner-btn.is-readonly {
-  cursor: default;
-}
-
-.photo-corner-btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.photo-corner-dots {
-  font-size: 11px;
-  letter-spacing: 0.5px;
-}
-
 .photo-floating-tile {
   position: fixed;
   z-index: 9999 !important;
@@ -286,6 +226,100 @@
 
 .photo-grid-item img {
   pointer-events: none;
+}
+
+.photo-corner-btn {
+  position: absolute;
+  z-index: 5;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50% !important;
+  background: var(--t-solid, #0a443b) !important;
+  border: 1.5px solid var(--t-border-hi) !important;
+  color: var(--t-text) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), 0 0 8px var(--t-glow) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-corner-btn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--t-accent);
+  pointer-events: none;
+}
+
+.photo-corner-btn.pos-tl {
+  top: 5px;
+  left: 5px;
+}
+
+.photo-corner-btn.pos-tr {
+  top: 5px;
+  right: 5px;
+}
+
+.photo-corner-btn.pos-bl {
+  bottom: 5px;
+  left: 5px;
+}
+
+.photo-corner-btn.pos-br {
+  bottom: 5px;
+  right: 5px;
+}
+
+.photo-corner-btn.is-avatar-active {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  border-color: #fde68a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.85) !important;
+}
+
+.photo-corner-btn.is-readonly {
+  cursor: default;
+}
+
+.photo-corner-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.photo-corner-dots {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--t-accent);
+}
+
+.photo-grid-ctx-wrap {
+  position: fixed;
+  z-index: 10010;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.photo-grid-ctx-wrap .album-dropdown-menu {
+  position: static;
+}
+
+.photo-grid-ctx-wrap.is-preview {
+  opacity: 0.45;
+  pointer-events: none;
+  transform: scale(0.97);
+}
+
+.photo-grid-ctx-wrap.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
 }
 
 .album-pct-label {
