@@ -87,37 +87,24 @@ export default function DirectRooms({
               className="fantasy-item chat-room-card direct-room-card"
               onClick={() => handleOpenRoom(r.peerAuthor)}
             >
-              <div className="chat-room-top" style={{ justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <div
-                    className={`avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}
-                    style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 12 }}
-                  >
-                    {r.peerAvatar ? (
-                      <img src={r.peerAvatar} alt={r.peerAuthor} className="avatar-img" />
-                    ) : (
-                      <SparkArt />
-                    )}
-                  </div>
-                  <b
-                    style={{
-                      fontSize: 15,
-                      color: '#fff',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {r.peerAuthor}
-                  </b>
-                </div>
-
-                {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+              <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
+                {r.peerAvatar ? (
+                  <img src={r.peerAvatar} alt={r.peerAuthor} />
+                ) : (
+                  <SparkArt />
+                )}
               </div>
 
-              <div className="chat-room-preview">
-                <span className="chat-room-preview-text">{r.lastText}</span>
-                {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
+              <div className="direct-room-body">
+                <div className="direct-room-row">
+                  <span className="direct-room-name">{r.peerAuthor}</span>
+                  {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+                </div>
+
+                <div className="direct-room-row">
+                  <span className="direct-room-last">{r.lastText}</span>
+                  {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
+                </div>
               </div>
             </div>
           ))}
