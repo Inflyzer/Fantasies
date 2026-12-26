@@ -87,6 +87,12 @@ export default function DirectChat({
     return true;
   });
 
+  useHistoryGuard(Boolean(c.editingMsgId), '__dmChatEdit', () => {
+    c.setEditingMsgId(null);
+    c.setText('');
+    return true;
+  });
+
   useEffect(() => {
     let active = true;
     supabase
@@ -150,6 +156,15 @@ export default function DirectChat({
     setMatchCursor(0);
   };
 
+  const handleCancelEdit = () => {
+    if (window.history.state?.__dmChatEdit) {
+      window.history.back();
+      return;
+    }
+    c.setEditingMsgId(null);
+    c.setText('');
+  };
+
   const handleSelectSearchMatch = (msgId: string) => {
     const idx = matchIds.indexOf(msgId);
     if (idx !== -1) setMatchCursor(idx);
@@ -173,7 +188,12 @@ export default function DirectChat({
     : jumpMsgId;
 
   return (
-    <div className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''}`} style={vvStyle}>
+    <div
+      className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
+        c.editingMsgId ? 'is-editing' : ''
+      }`}
+      style={vvStyle}
+    >
       <div className="chat-inner">
         {menuOpen && (
           <div
@@ -331,10 +351,7 @@ export default function DirectChat({
             onTextChange={c.setText}
             onFilesSelect={c.handleFilesSelect}
             onRemoveFile={c.removePendingFile}
-            onCancelEdit={() => {
-              c.setEditingMsgId(null);
-              c.setText('');
-            }}
+            onCancelEdit={handleCancelEdit}
             onSubmit={c.handleSend}
           />
         )}

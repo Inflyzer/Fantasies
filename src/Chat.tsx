@@ -76,6 +76,12 @@ export default function Chat({
     return true;
   });
 
+  useHistoryGuard(Boolean(c.editingMsgId), '__branchChatEdit', () => {
+    c.setEditingMsgId(null);
+    c.setText('');
+    return true;
+  });
+
   const matchedIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!searchOpen || !q) return [];
@@ -104,6 +110,15 @@ export default function Chat({
     setSearchMode('chat');
     setSearchQuery('');
     setMatchCursor(0);
+  };
+
+  const handleCancelEdit = () => {
+    if (window.history.state?.__branchChatEdit) {
+      window.history.back();
+      return;
+    }
+    c.setEditingMsgId(null);
+    c.setText('');
   };
 
   const handleSelectSearchMatch = (msgId: string) => {
@@ -148,7 +163,12 @@ export default function Chat({
   };
 
   return (
-    <div className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''}`} style={vvStyle}>
+    <div
+      className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
+        c.editingMsgId ? 'is-editing' : ''
+      }`}
+      style={vvStyle}
+    >
       <div className="chat-inner">
         {searchOpen ? (
           <ChatSearchBar
@@ -210,10 +230,7 @@ export default function Chat({
             onTextChange={c.setText}
             onFilesSelect={c.handleFilesSelect}
             onRemoveFile={c.removePendingFile}
-            onCancelEdit={() => {
-              c.setEditingMsgId(null);
-              c.setText('');
-            }}
+            onCancelEdit={handleCancelEdit}
             onSubmit={c.handleSend}
           />
         )}
