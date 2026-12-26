@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { IconAvatar, IconEdit, IconTrash } from './Acticons';
 import { useOutsideDismiss } from './Dismiss';
 import DropMenu, { type DropMenuProps } from './Dropmenu';
 
 interface Props extends Omit<DropMenuProps, 'onCloseMenu'> {
   loading: boolean;
-  displayedCount: number;
+  displayedCount?: number;
   isDraggingTile?: boolean;
   uploadingPct?: number | null;
   zipPct?: number | null;
@@ -41,9 +40,10 @@ export default function TopBar(props: Props) {
     return () => albumRoot.classList.remove('is-menu-open');
   }, [menuOpen]);
 
+  const count = props.photosCount > 0 ? props.photosCount : (props.displayedCount ?? 0);
   const showRightAction = !props.loading && (props.viewMode === 'grid' || props.viewMode === 'carousel');
   const canClickCounter =
-    !props.isDraggingTile && !props.loading && props.photosCount > 0 && Boolean(props.onCounterClick);
+    !props.isDraggingTile && !props.loading && count > 0 && Boolean(props.onCounterClick);
 
   return (
     <div className="album-top-bar">
@@ -70,12 +70,12 @@ export default function TopBar(props: Props) {
           props.onCounterClick?.();
         }}
       >
-        {props.displayedCount === 0 ? (
+        {count === 0 ? (
           props.isOwner ? 'Мои фото' : 'Фото'
         ) : props.viewMode === 'carousel' ? (
-          `${props.currentIndex + 1} / ${props.photosCount}`
+          `${props.currentIndex + 1} / ${count}`
         ) : (
-          `${props.displayedCount}`
+          `${count}`
         )}
       </div>
 

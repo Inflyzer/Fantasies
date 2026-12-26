@@ -54,6 +54,7 @@ export default function Grid({
   const guestHoldTimerRef = useRef<number | null>(null);
   const guestStartRef = useRef<{ x: number; y: number } | null>(null);
   const guestSuppressClickRef = useRef(false);
+  const guestSuppressTimerRef = useRef<number | null>(null);
   const { copiedKey, triggerShare } = useShareCopy();
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function Grid({
     return () => {
       if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current);
       if (guestHoldTimerRef.current !== null) window.clearTimeout(guestHoldTimerRef.current);
+      if (guestSuppressTimerRef.current !== null) window.clearTimeout(guestSuppressTimerRef.current);
     };
   }, []);
 
@@ -134,6 +136,7 @@ export default function Grid({
 
   const beginGuestHold = (clientX: number, clientY: number, photo: UserPhoto) => {
     clearGuestHold();
+    guestSuppressClickRef.current = false;
     guestStartRef.current = { x: clientX, y: clientY };
 
     guestHoldTimerRef.current = window.setTimeout(() => {
@@ -164,11 +167,15 @@ export default function Grid({
 
     const onEnd = () => {
       clearGuestHold();
+      const wasHeld = guestSuppressClickRef.current;
       guestStartRef.current = null;
       setCtxMenu((prev) => (prev && !prev.active ? { ...prev, active: true } : prev));
-      window.setTimeout(() => {
-        guestSuppressClickRef.current = false;
-      }, 160);
+      if (wasHeld) {
+        if (guestSuppressTimerRef.current !== null) window.clearTimeout(guestSuppressTimerRef.current);
+        guestSuppressTimerRef.current = window.setTimeout(() => {
+          guestSuppressClickRef.current = false;
+        }, 160);
+      }
     };
 
     document.addEventListener('touchmove', onTouchMove, { passive: true });
@@ -234,6 +241,7 @@ export default function Grid({
             canLongPressDrag={canLongPress}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => {
+              suppressClickRef.current = false;
               if (canLongPress) handleTileTouchStart(e, photo);
               else {
                 const t = e.touches[0];
@@ -241,6 +249,7 @@ export default function Grid({
               }
             }}
             onMouseDown={(e) => {
+              suppressClickRef.current = false;
               if (canLongPress) handleTileMouseDown(e, photo);
               else if (e.button === 0) beginGuestHold(e.clientX, e.clientY, photo);
             }}
