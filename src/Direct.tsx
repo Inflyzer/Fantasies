@@ -14,14 +14,14 @@ interface Props {
   onGoHome: () => void;
 }
 
-interface DirectMessageHit {
+interface GlobalDmHit {
   id: string;
   roomKey: string;
   peerAuthor: string;
   peerAvatar: string | null;
   sender: string;
   text: string;
-  createdAt: string;
+  time: string;
 }
 
 function formatHitTime(iso?: string) {
@@ -34,23 +34,14 @@ function formatHitTime(iso?: string) {
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
   if (sameDay) return time;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (
-    d.getFullYear() === yesterday.getFullYear() &&
-    d.getMonth() === yesterday.getMonth() &&
-    d.getDate() === yesterday.getDate()
-  ) {
-    return `Вчера, ${time}`;
-  }
   return `${d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}, ${time}`;
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
 }
 
-function renderHighlightedText(text: string, query: string) {
+function renderHighlighted(text: string, query: string) {
   const q = query.trim();
   if (!q) return text;
   const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, 'gi'));
@@ -76,14 +67,13 @@ export default function DirectRooms({
   const [rooms, setRooms] = useState<DirectRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [openPeer, setOpenPeer] = useState<string | null>(initialPeer);
-  const [focusMsgId, setFocusMsgId] = useState<string | null>(null);
+  const [openFocusMsgId, setOpenFocusMsgId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<'dialogs' | 'messages'>('dialogs');
+  const [searchMode, setSearchMode] = useState<'peers' | 'messages'>('peers');
   const [searchQuery, setSearchQuery] = useState('');
-  const [msgHits, setMsgHits] = useState<DirectMessageHit[]>([]);
-  const [msgSearching, setMsgSearching] = useState(false);
-  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
+  const [msgHits, setMsgHits] = useState<GlobalDmHit[]>([]);
+  const [searchingMsgs, setSearchingMsgs] = useState(false);
   const reloadTimerRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -92,71 +82,26 @@ export default function DirectRooms({
   }, [initialPeer]);
 
   useEffect(() => {
-    if (!searchOpen) {
-      setVvStyle(undefined);
-      return;
-    }
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen, searchMode]);
 
-    const syncViewport = () => {
-      const vv = window.visualViewport;
-      if (!vv) {
-        setVvStyle(undefined);
-        return;
-      }
-      const kbOpen = window.innerHeight - vv.height > 110;
-      if (kbOpen) {
-        setVvStyle({
-          position: 'fixed',
-          top: `${vv.offsetTop}px`,
-          left: 0,
-          right: 0,
-          height: `${vv.height}px`,
-          margin: 0,
-          width: '100%',
-          zIndex: 260,
-          background: 'var(--t-bg)',
-        });
-      } else {
-        setVvStyle(undefined);
-      }
-    };
-
-    syncViewport();
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
-    return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-    };
-  }, [searchOpen]);
-
-  useHistoryGuard(searchOpen && openPeer === null, '__directListSearch', () => {
+  useHistoryGuard(searchOpen && openPeer === null, '__directSearch', () => {
     setSearchOpen(false);
-    setSearchMode('dialogs');
+    setSearchMode('peers');
     setSearchQuery('');
     setMsgHits([]);
     return true;
   });
 
-  useEffect(() => {
-    if (searchOpen) {
-      searchInputRef.current?.focus();
-    }
-  }, [searchOpen, searchMode]);
-
-  const handleOpenRoom = (peer: string, targetMsgId: string | null = null) => {
+  const handleOpenRoom = (peer: string, focusMsgId: string | null = null) => {
     setMenuOpen(false);
-    setFocusMsgId(targetMsgId);
+    setOpenFocusMsgId(focusMsgId);
     setOpenPeer(peer);
     onSelectPeer?.(peer);
   };
 
   const handleCloseRoom = () => {
-    setFocusMsgId(null);
+    setOpenFocusMsgId(null);
     if (window.location.hash.includes('dm=')) {
       window.history.back();
       return;
@@ -194,81 +139,76 @@ export default function DirectRooms({
     };
   }, [currentAuthor, load, scheduleLoad]);
 
-  const roomByKey = useMemo(() => {
-    const map = new Map<string, DirectRoomItem>();
-    for (const r of rooms) map.set(r.roomKey, r);
-    return map;
-  }, [rooms]);
-
   useEffect(() => {
-    if (!searchOpen || searchMode !== 'messages') {
-      setMsgHits([]);
-      setMsgSearching(false);
-      return;
-    }
-
     const q = searchQuery.trim();
-    if (!q) {
+    if (!searchOpen || searchMode !== 'messages' || !q) {
       setMsgHits([]);
-      setMsgSearching(false);
+      setSearchingMsgs(false);
       return;
     }
 
     let cancelled = false;
-    setMsgSearching(true);
+    setSearchingMsgs(true);
 
     const timer = window.setTimeout(async () => {
-      const visibleKeys = rooms.map((r) => r.roomKey);
+      const visibleMap = new Map(rooms.map((r) => [r.roomKey, r]));
+      const visibleKeys = Array.from(visibleMap.keys());
       if (visibleKeys.length === 0) {
         if (!cancelled) {
           setMsgHits([]);
-          setMsgSearching(false);
+          setSearchingMsgs(false);
         }
         return;
       }
 
-      const escaped = q.replace(/[%_]/g, '\\$&');
       const { data } = await supabase
         .from('direct_messages')
-        .select('id, room_key, sender, recipient, text, created_at')
+        .select('id, room_key, sender, text, created_at')
         .in('room_key', visibleKeys)
-        .ilike('text', `%${escaped}%`)
+        .ilike('text', `%${q}%`)
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(80);
 
       if (cancelled) return;
 
-      const hits: DirectMessageHit[] = [];
-      for (const row of data || []) {
-        const rk = String(row.room_key);
-        const room = roomByKey.get(rk);
-        if (!room) continue;
-        hits.push({
+      const hits: GlobalDmHit[] = (data || []).map((row: any) => {
+        const room = visibleMap.get(String(row.room_key));
+        return {
           id: String(row.id),
-          roomKey: rk,
-          peerAuthor: room.peerAuthor,
-          peerAvatar: room.peerAvatar,
+          roomKey: String(row.room_key),
+          peerAuthor: room?.peerAuthor || '',
+          peerAvatar: room?.peerAvatar || null,
           sender: String(row.sender || ''),
           text: String(row.text || ''),
-          createdAt: String(row.created_at || ''),
-        });
-      }
+          time: formatHitTime(row.created_at),
+        };
+      });
 
       setMsgHits(hits);
-      setMsgSearching(false);
+      setSearchingMsgs(false);
     }, 220);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [searchOpen, searchMode, searchQuery, rooms, roomByKey]);
+  }, [searchOpen, searchMode, searchQuery, rooms]);
 
   const filteredRooms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!searchOpen || searchMode !== 'dialogs' || !q) return rooms;
+    if (!searchOpen || searchMode !== 'peers' || !q) return rooms;
     return rooms.filter((r) => r.peerAuthor.toLowerCase().includes(q));
   }, [rooms, searchOpen, searchMode, searchQuery]);
+
+  const hasRooms = !loading && rooms.length > 0;
+  const hasQuery = searchQuery.trim().length > 0;
+
+  const counterLabel = useMemo(() => {
+    if (!hasQuery) return '';
+    if (searchMode === 'peers') return `${filteredRooms.length}/${rooms.length}`;
+    if (searchingMsgs) return '...';
+    return `${msgHits.length}`;
+  }, [hasQuery, searchMode, filteredRooms.length, rooms.length, searchingMsgs, msgHits.length]);
 
   const handleBack = () => {
     setMenuOpen(false);
@@ -280,51 +220,37 @@ export default function DirectRooms({
   };
 
   const handleOpenSearch = () => {
+    if (!hasRooms) return;
     setMenuOpen(false);
     setSearchOpen(true);
-    setSearchMode('dialogs');
-    setSearchQuery('');
-  };
-
-  const handleCloseSearch = () => {
-    if (window.history.state?.__directListSearch) {
-      window.history.back();
-      return;
-    }
-    setSearchOpen(false);
-    setSearchMode('dialogs');
+    setSearchMode('peers');
     setSearchQuery('');
     setMsgHits([]);
   };
 
-  const handleHideAllDialogs = async () => {
-    setMenuOpen(false);
-    if (rooms.length === 0) return;
-    if (!confirm(`Убрать все диалоги (${rooms.length})?`)) return;
-
-    const toHide = [...rooms];
-    setRooms([]);
+  const handleCloseSearch = () => {
+    if (window.history.state?.__directSearch) {
+      window.history.back();
+      return;
+    }
     setSearchOpen(false);
-    setSearchMode('dialogs');
+    setSearchMode('peers');
     setSearchQuery('');
+    setMsgHits([]);
+  };
 
-    await Promise.all(toHide.map((r) => hideDirectDialog(r.roomKey, currentAuthor)));
+  const handleHideAll = async () => {
+    if (!hasRooms) return;
+    setMenuOpen(false);
+    if (!confirm('Убрать все диалоги из списка?')) return;
+    const targets = [...rooms];
+    setRooms([]);
+    await Promise.all(targets.map((r) => hideDirectDialog(r.roomKey, currentAuthor)));
     onUnreadChanged();
   };
 
-  const hasDialogs = !loading && rooms.length > 0;
-  const hasQuery = searchQuery.trim().length > 0;
-  const counterLabel =
-    !searchOpen || !hasQuery
-      ? ''
-      : searchMode === 'messages'
-      ? msgSearching
-        ? '...'
-        : `${msgHits.length}`
-      : `${filteredRooms.length}/${rooms.length}`;
-
   return (
-    <div className="direct-page-wrap" style={vvStyle}>
+    <div className="direct-page-wrap">
       {menuOpen && (
         <div
           className="chat-menu-backdrop"
@@ -348,29 +274,44 @@ export default function DirectRooms({
           <div className="chat-search-field">
             <input
               ref={searchInputRef}
-              type="text"
+              type="search"
+              name="direct_search_q"
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-form-type="other"
+              data-lpignore="true"
               className="chat-search-input"
               placeholder={
-                searchMode === 'dialogs' ? 'Поиск по имени...' : 'Поиск по сообщениям...'
+                searchMode === 'peers'
+                  ? 'Поиск по имени...'
+                  : 'Поиск по сообщениям...'
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            {counterLabel && <span className="chat-search-counter">{counterLabel}</span>}
+            {counterLabel && <span className="chat-search-count">{counterLabel}</span>}
           </div>
 
           <button
             type="button"
             className="chat-sq-btn"
             onClick={() =>
-              setSearchMode((m) => (m === 'dialogs' ? 'messages' : 'dialogs'))
+              setSearchMode((m) => (m === 'peers' ? 'messages' : 'peers'))
             }
             aria-label={
-              searchMode === 'dialogs' ? 'Искать по сообщениям' : 'Искать по диалогам'
+              searchMode === 'peers'
+                ? 'Искать по сообщениям'
+                : 'Искать по собеседникам'
             }
-            title={searchMode === 'dialogs' ? 'По сообщениям' : 'По диалогам'}
+            title={
+              searchMode === 'peers'
+                ? 'Искать по сообщениям'
+                : 'Искать по собеседникам'
+            }
           >
-            {searchMode === 'dialogs' ? (
+            {searchMode === 'peers' ? (
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
               </svg>
@@ -379,7 +320,7 @@ export default function DirectRooms({
                 <circle cx="9" cy="8" r="3.5" />
                 <path d="M3 19a6 6 0 0 1 12 0" />
                 <circle cx="17" cy="9" r="2.5" />
-                <path d="M16.5 19h4.5a4.5 4.5 0 0 0-4.5-4.5" />
+                <path d="M16 19a4.5 4.5 0 0 1 5-4.3" />
               </svg>
             )}
           </button>
@@ -422,7 +363,7 @@ export default function DirectRooms({
                 <button
                   type="button"
                   className="chat-dropdown-item"
-                  disabled={!hasDialogs}
+                  disabled={!hasRooms}
                   onClick={handleOpenSearch}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -437,8 +378,8 @@ export default function DirectRooms({
                 <button
                   type="button"
                   className="chat-dropdown-item is-danger"
-                  disabled={!hasDialogs}
-                  onClick={handleHideAllDialogs}
+                  disabled={!hasRooms}
+                  onClick={handleHideAll}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -456,23 +397,25 @@ export default function DirectRooms({
         <p className="empty-text" style={{ margin: 'auto' }}>Загрузка...</p>
       ) : searchOpen && searchMode === 'messages' ? (
         !hasQuery ? (
-          <p className="empty-text" style={{ margin: 'auto' }}>Введите текст для поиска</p>
-        ) : msgSearching ? (
-          <p className="empty-text" style={{ margin: 'auto' }}>Поиск...</p>
+          <p className="empty-text" style={{ margin: 'auto' }}>Введи слово для поиска</p>
+        ) : searchingMsgs ? (
+          <p className="empty-text" style={{ margin: 'auto' }}>Ищем...</p>
         ) : msgHits.length === 0 ? (
           <p className="empty-text" style={{ margin: 'auto' }}>Ничего не найдено</p>
         ) : (
-          <div className="direct-rooms-list" style={{ flex: 1, overflowY: 'auto' }}>
+          <div className="direct-rooms-list">
             {msgHits.map((hit) => {
-              const isMine = hit.sender.toLowerCase() === currentAuthor.toLowerCase();
-              const senderPrefix = isMine ? 'Ты: ' : `${hit.sender}: `;
+              const senderPrefix =
+                hit.sender.toLowerCase() === currentAuthor.toLowerCase()
+                  ? 'Ты: '
+                  : `${hit.sender}: `;
               return (
                 <div
                   key={hit.id}
-                  className="chat-search-item"
+                  className="direct-room-card"
                   onClick={() => handleOpenRoom(hit.peerAuthor, hit.id)}
                 >
-                  <div className={`chat-search-item-avatar ${!hit.peerAvatar ? 'is-placeholder' : ''}`}>
+                  <div className={`direct-room-avatar ${!hit.peerAvatar ? 'is-placeholder' : ''}`}>
                     {hit.peerAvatar ? (
                       <img src={hit.peerAvatar} alt={hit.peerAuthor} />
                     ) : (
@@ -480,19 +423,17 @@ export default function DirectRooms({
                     )}
                   </div>
 
-                  <div className="chat-search-item-body">
-                    <div className="chat-search-item-head">
-                      <span className="chat-search-item-author">{hit.peerAuthor}</span>
-                      {hit.createdAt && (
-                        <span className="chat-search-item-time">{formatHitTime(hit.createdAt)}</span>
-                      )}
+                  <div className="direct-room-body">
+                    <div className="direct-room-row">
+                      <span className="direct-room-name">{hit.peerAuthor}</span>
+                      {hit.time && <span className="direct-room-time">{hit.time}</span>}
                     </div>
 
-                    <div className="chat-search-item-text">
-                      <span className={`chat-search-sender ${isMine ? 'is-mine' : ''}`}>
-                        {senderPrefix}
+                    <div className="direct-room-row">
+                      <span className="direct-room-last">
+                        <span className="direct-hit-sender">{senderPrefix}</span>
+                        {renderHighlighted(hit.text, searchQuery)}
                       </span>
-                      {renderHighlightedText(hit.text, searchQuery)}
                     </div>
                   </div>
                 </div>
@@ -505,12 +446,12 @@ export default function DirectRooms({
       ) : filteredRooms.length === 0 ? (
         <p className="empty-text" style={{ margin: 'auto' }}>Ничего не найдено</p>
       ) : (
-        <div className="direct-rooms-list" style={searchOpen ? { flex: 1, overflowY: 'auto' } : undefined}>
+        <div className="direct-rooms-list">
           {filteredRooms.map((r) => (
             <div
               key={r.roomKey}
               className="direct-room-card"
-              onClick={() => handleOpenRoom(r.peerAuthor, null)}
+              onClick={() => handleOpenRoom(r.peerAuthor)}
             >
               <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
                 {r.peerAvatar ? (
@@ -527,7 +468,16 @@ export default function DirectRooms({
                 </div>
 
                 <div className="direct-room-row">
-                  <span className="direct-room-last">{r.lastText}</span>
+                  {r.draftText ? (
+                    <span className="direct-room-last">
+                      <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
+                        Черновик:{' '}
+                      </span>
+                      {r.draftText}
+                    </span>
+                  ) : (
+                    <span className="direct-room-last">{r.lastText}</span>
+                  )}
                   {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
                 </div>
               </div>
@@ -540,13 +490,13 @@ export default function DirectRooms({
         <DirectChat
           currentAuthor={currentAuthor}
           peerAuthor={openPeer}
-          initialFocusMsgId={focusMsgId}
+          initialFocusId={openFocusMsgId}
           themeClass={themeClass}
           onRead={onUnreadChanged}
           onClose={handleCloseRoom}
           onGoHome={() => {
             setOpenPeer(null);
-            setFocusMsgId(null);
+            setOpenFocusMsgId(null);
             onSelectPeer?.(null);
             onUnreadChanged();
             onGoHome();

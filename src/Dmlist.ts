@@ -1,12 +1,14 @@
 import { supabase } from './Client';
 import { type ChatMessage, type UploadedAttachment } from './Types';
 import { deleteChatFiles } from './Upload';
+import { getAllLocalDrafts, fetchAllCloudDrafts } from './Drafts';
 
 export interface DirectRoomItem {
   roomKey: string;
   peerAuthor: string;
   peerAvatar: string | null;
   lastText: string;
+  draftText: string | null;
   lastTime: string;
   lastTs: string;
   unreadCount: number;
@@ -14,6 +16,12 @@ export interface DirectRoomItem {
 
 export function makeDirectRoomKey(userA: string, userB: string): string {
   return [userA.trim(), userB.trim()].sort().join('__');
+}
+
+export function getPeerFromRoomKey(roomKey: string, currentAuthor: string): string {
+  const parts = roomKey.split('__').filter(Boolean);
+  if (parts.length < 2) return parts[0] || '';
+  return parts[0].toLowerCase() === currentAuthor.trim().toLowerCase() ? parts[1] : parts[0];
 }
 
 export async function markDirectRead(roomKey: string, author: string) {
@@ -192,10 +200,28 @@ function formatRoomTime(iso?: string) {
 }
 
 export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoomItem[]> {
-  const { data: reads } = await supabase
-    .from('direct_reads')
-    .select('room_key, last_read_seq, hidden')
-    .eq('author', currentAuthor);
+  const [{ data: reads }, { data: recentRows }, cloudDrafts] = await Promise.all([
+    supabase
+      .from('direct_reads')
+      .select('room_key, last_read_seq, hidden')
+      .eq('author', currentAuthor),
+    supabase
+      .from('direct_messages')
+      .select('room_key, seq_id, sender, recipient, text, file_type, created_at')
+      .or(`sender.eq.${currentAuthor},recipient.eq.${currentAuthor}`)
+      .order('seq_id', { ascending: false })
+      .limit(400),
+    fetchAllCloudDrafts(currentAuthor, 'direct'),
+  ]);
+
+  const localDrafts = getAllLocalDrafts(currentAuthor, 'direct');
+  const mergedDrafts = new Map(cloudDrafts);
+  localDrafts.forEach((val, key) => {
+    const prev = mergedDrafts.get(key);
+    if (!prev || val.updatedAt >= prev.updatedAt) {
+      mergedDrafts.set(key, val);
+    }
+  });
 
   const readMap = new Map<string, { seq: number; hidden: boolean }>();
   for (const r of reads || []) {
@@ -205,22 +231,18 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
     });
   }
 
-  const { data: recentRows } = await supabase
-    .from('direct_messages')
-    .select('room_key, seq_id, sender, recipient, text, file_type, created_at')
-    .or(`sender.eq.${currentAuthor},recipient.eq.${currentAuthor}`)
-    .order('seq_id', { ascending: false })
-    .limit(400);
-
-  if (!recentRows || recentRows.length === 0) return [];
-
   const latestByRoom = new Map<string, any>();
-  for (const m of recentRows as any[]) {
+  for (const m of (recentRows || []) as any[]) {
     const rk = String(m.room_key);
     if (!latestByRoom.has(rk)) latestByRoom.set(rk, m);
   }
 
-  const visibleRoomKeys = Array.from(latestByRoom.keys()).filter((rk) => !readMap.get(rk)?.hidden);
+  const allKeys = new Set<string>([
+    ...Array.from(latestByRoom.keys()).filter((rk) => !readMap.get(rk)?.hidden),
+    ...Array.from(mergedDrafts.keys()),
+  ]);
+
+  const visibleRoomKeys = Array.from(allKeys);
   if (visibleRoomKeys.length === 0) return [];
 
   const minReadSeq = visibleRoomKeys.reduce(
@@ -245,10 +267,20 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
 
   const peerNames = new Set<string>();
   const rawRooms = visibleRoomKeys.map((rk) => {
-    const lastMsg = latestByRoom.get(rk);
-    const peerAuthor = String(lastMsg.sender || '') === currentAuthor ? String(lastMsg.recipient) : String(lastMsg.sender);
-    peerNames.add(peerAuthor);
-    return { roomKey: rk, peerAuthor, lastMsg, unreadCount: unreadCountMap.get(rk) || 0 };
+    const lastMsg = latestByRoom.get(rk) || null;
+    const peerAuthor = lastMsg
+      ? String(lastMsg.sender || '') === currentAuthor
+        ? String(lastMsg.recipient)
+        : String(lastMsg.sender)
+      : getPeerFromRoomKey(rk, currentAuthor);
+    if (peerAuthor) peerNames.add(peerAuthor);
+    return {
+      roomKey: rk,
+      peerAuthor,
+      lastMsg,
+      draft: mergedDrafts.get(rk) || null,
+      unreadCount: unreadCountMap.get(rk) || 0,
+    };
   });
 
   const avatarsMap: Record<string, string> = {};
@@ -266,7 +298,7 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
     const lastMsg = r.lastMsg;
     let lastText = 'Нет сообщений';
     if (lastMsg) {
-      const prefix = String(lastMsg.sender || '') === currentAuthor ? 'Вы: ' : '';
+      const prefix = String(lastMsg.sender || '') === currentAuthor ? 'Ты: ' : '';
       if (lastMsg.text && lastMsg.text.trim()) lastText = prefix + lastMsg.text.trim();
       else if (lastMsg.file_type) {
         if (lastMsg.file_type.startsWith('image/')) lastText = prefix + '📷 Фото';
@@ -276,17 +308,26 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
       }
     }
 
+    const effectiveTs = r.draft?.updatedAt || lastMsg?.created_at || '';
+
     return {
       roomKey: r.roomKey,
       peerAuthor: r.peerAuthor,
       peerAvatar: avatarsMap[r.peerAuthor] || null,
       lastText,
-      lastTime: formatRoomTime(lastMsg?.created_at),
-      lastTs: lastMsg?.created_at || '',
+      draftText: r.draft ? r.draft.text.trim() : null,
+      lastTime: formatRoomTime(effectiveTs),
+      lastTs: effectiveTs,
       unreadCount: r.unreadCount,
     };
   });
 
-  items.sort((a, b) => b.lastTs.localeCompare(a.lastTs));
+  items.sort((a, b) => {
+    const aHasDraft = Boolean(a.draftText);
+    const bHasDraft = Boolean(b.draftText);
+    if (aHasDraft !== bHasDraft) return aHasDraft ? -1 : 1;
+    return b.lastTs.localeCompare(a.lastTs);
+  });
+
   return items;
 }

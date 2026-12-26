@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
@@ -35,7 +35,13 @@ export default function Chat({
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCursor, setMatchCursor] = useState(0);
 
-  useHistoryGuard(searchOpen, '__branchChatSearch', () => {
+  useEffect(() => {
+    return () => {
+      c.flushDraftToCloud();
+    };
+  }, [c.flushDraftToCloud]);
+
+  useHistoryGuard(searchOpen, '__branchSearch', () => {
     setSearchOpen(false);
     setSearchMode('chat');
     setSearchQuery('');
@@ -43,9 +49,8 @@ export default function Chat({
     return true;
   });
 
-  useHistoryGuard(Boolean(c.editingMsgId), '__branchChatEdit', () => {
-    c.setEditingMsgId(null);
-    c.setText('');
+  useHistoryGuard(Boolean(c.editingMsgId), '__branchEdit', () => {
+    c.cancelEditingMsg();
     return true;
   });
 
@@ -69,7 +74,7 @@ export default function Chat({
   };
 
   const handleCloseSearch = () => {
-    if (window.history.state?.__branchChatSearch) {
+    if (window.history.state?.__branchSearch) {
       window.history.back();
       return;
     }
@@ -79,16 +84,7 @@ export default function Chat({
     setMatchCursor(0);
   };
 
-  const handleCancelEdit = () => {
-    if (window.history.state?.__branchChatEdit) {
-      window.history.back();
-      return;
-    }
-    c.setEditingMsgId(null);
-    c.setText('');
-  };
-
-  const handleSelectSearchMatch = (msgId: string) => {
+  const handleSelectFromList = (msgId: string) => {
     const idx = matchedIds.indexOf(msgId);
     if (idx !== -1) setMatchCursor(idx);
     setSearchMode('chat');
@@ -118,6 +114,7 @@ export default function Chat({
   const handleDeleteChat = async () => {
     if (path.length === 0) return;
     if (!confirm('Удалить этот чат из списка моих чатов?')) return;
+    await c.flushDraftToCloud();
     await c.clearAllPending();
     await supabase
       .from('chat_subs')
@@ -130,20 +127,16 @@ export default function Chat({
   };
 
   return (
-    <div
-      className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
-        c.editingMsgId ? 'is-editing' : ''
-      }`}
-    >
+    <div className={`chat-overlay ${searchOpen ? 'is-searching' : ''} ${themeClass}`}>
       <div className="chat-inner">
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
+            mode={searchMode}
             totalMatches={matchedIds.length}
             activeMatchIndex={activeMatchIndex}
-            viewMode={searchMode}
-            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onQueryChange={handleQueryChange}
+            onToggleMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}
@@ -158,6 +151,7 @@ export default function Chat({
             isLiked={c.localLiked}
             likeDisabled={c.localLiking}
             onBack={async () => {
+              await c.flushDraftToCloud();
               await c.clearAllPending();
               await c.syncRead();
               onClose();
@@ -178,11 +172,10 @@ export default function Chat({
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={searchOpen ? activeMatchId : null}
-          onSelectSearchMatch={handleSelectSearchMatch}
+          onSelectSearchResult={handleSelectFromList}
           onEdit={async (m) => {
             await c.clearAllPending();
-            c.setEditingMsgId(m.id);
-            c.setText(m.text);
+            c.startEditingMsg(m);
           }}
           onDelete={c.handleDeleteMsg}
         />
@@ -196,7 +189,13 @@ export default function Chat({
             onTextChange={c.setText}
             onFilesSelect={c.handleFilesSelect}
             onRemoveFile={c.removePendingFile}
-            onCancelEdit={handleCancelEdit}
+            onCancelEdit={() => {
+              if (window.history.state?.__branchEdit) {
+                window.history.back();
+                return;
+              }
+              c.cancelEditingMsg();
+            }}
             onSubmit={c.handleSend}
           />
         )}

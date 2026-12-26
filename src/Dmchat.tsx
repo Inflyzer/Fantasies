@@ -10,7 +10,7 @@ import ChatSearchBar from './Chatsearch';
 interface Props {
   currentAuthor: string;
   peerAuthor: string;
-  initialFocusMsgId?: string | null;
+  initialFocusId?: string | null;
   themeClass?: string;
   onRead?: () => void;
   onClose: () => void;
@@ -20,7 +20,7 @@ interface Props {
 export default function DirectChat({
   currentAuthor,
   peerAuthor,
-  initialFocusMsgId = null,
+  initialFocusId = null,
   themeClass = 'ptheme-malachite',
   onRead,
   onClose,
@@ -33,19 +33,19 @@ export default function DirectChat({
   const [searchQuery, setSearchQuery] = useState('');
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
-  const [jumpMsgId, setJumpMsgId] = useState<string | null>(initialFocusMsgId);
+  const [focusedMsgId, setFocusedMsgId] = useState<string | null>(initialFocusId);
 
   useEffect(() => {
-    setJumpMsgId(initialFocusMsgId ?? null);
-  }, [initialFocusMsgId, peerAuthor]);
+    setFocusedMsgId(initialFocusId || null);
+  }, [initialFocusId]);
 
   useEffect(() => {
-    if (!jumpMsgId) return;
-    const timer = window.setTimeout(() => setJumpMsgId(null), 2600);
-    return () => window.clearTimeout(timer);
-  }, [jumpMsgId]);
+    return () => {
+      c.flushDraftToCloud();
+    };
+  }, [c.flushDraftToCloud]);
 
-  useHistoryGuard(searchOpen, '__dmChatSearch', () => {
+  useHistoryGuard(searchOpen, '__dmSearch', () => {
     setSearchOpen(false);
     setSearchMode('chat');
     setSearchQuery('');
@@ -54,9 +54,8 @@ export default function DirectChat({
     return true;
   });
 
-  useHistoryGuard(Boolean(c.editingMsgId), '__dmChatEdit', () => {
-    c.setEditingMsgId(null);
-    c.setText('');
+  useHistoryGuard(Boolean(c.editingMsgId), '__dmEdit', () => {
+    c.cancelEditingMsg();
     return true;
   });
 
@@ -89,13 +88,15 @@ export default function DirectChat({
     setMatchCursor(found.length > 0 ? found.length - 1 : 0);
   }, [searchOpen, searchQuery, c.messages]);
 
-  const openPeerProfile = () => {
+  const openPeerProfile = async () => {
+    await c.flushDraftToCloud();
     window.dispatchEvent(new CustomEvent('app:open-profile', { detail: peerAuthor }));
   };
 
   const handleHideDialog = async () => {
     setMenuOpen(false);
     if (!confirm(`Убрать диалог с ${peerAuthor}?`)) return;
+    await c.flushDraftToCloud();
     await c.clearAllPending();
     await c.syncRead();
     const { makeDirectRoomKey, hideDirectDialog } = await import('./Dmlist');
@@ -106,13 +107,14 @@ export default function DirectChat({
 
   const handleOpenSearch = () => {
     setMenuOpen(false);
+    setFocusedMsgId(null);
     setSearchOpen(true);
     setSearchMode('chat');
     setSearchQuery('');
   };
 
   const handleCloseSearch = () => {
-    if (window.history.state?.__dmChatSearch) {
+    if (window.history.state?.__dmSearch) {
       window.history.back();
       return;
     }
@@ -123,16 +125,7 @@ export default function DirectChat({
     setMatchCursor(0);
   };
 
-  const handleCancelEdit = () => {
-    if (window.history.state?.__dmChatEdit) {
-      window.history.back();
-      return;
-    }
-    c.setEditingMsgId(null);
-    c.setText('');
-  };
-
-  const handleSelectSearchMatch = (msgId: string) => {
+  const handleSelectFromList = (msgId: string) => {
     const idx = matchIds.indexOf(msgId);
     if (idx !== -1) setMatchCursor(idx);
     setSearchMode('chat');
@@ -152,14 +145,10 @@ export default function DirectChat({
     ? matchIds.length > 0
       ? matchIds[matchCursor] || null
       : null
-    : jumpMsgId;
+    : focusedMsgId;
 
   return (
-    <div
-      className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
-        c.editingMsgId ? 'is-editing' : ''
-      }`}
-    >
+    <div className={`chat-overlay ${searchOpen ? 'is-searching' : ''} ${themeClass}`}>
       <div className="chat-inner">
         {menuOpen && (
           <div
@@ -173,11 +162,11 @@ export default function DirectChat({
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
+            mode={searchMode}
             totalMatches={matchIds.length}
             activeMatchIndex={matchCursor}
-            viewMode={searchMode}
-            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onQueryChange={setSearchQuery}
+            onToggleMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}
@@ -189,6 +178,7 @@ export default function DirectChat({
               className="chat-sq-btn"
               onClick={async () => {
                 setMenuOpen(false);
+                await c.flushDraftToCloud();
                 await c.clearAllPending();
                 await c.syncRead();
                 onClose();
@@ -209,7 +199,7 @@ export default function DirectChat({
                 setMenuOpen(false);
                 await c.clearAllPending();
                 await c.syncRead();
-                openPeerProfile();
+                await openPeerProfile();
               }}
             >
               <div
@@ -295,15 +285,16 @@ export default function DirectChat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
+          peerAuthor={peerAuthor}
+          peerAvatar={peerAvatar}
           searchOpen={searchOpen}
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}
           activeMatchId={currentMatchId}
-          onSelectSearchMatch={handleSelectSearchMatch}
+          onSelectSearchResult={handleSelectFromList}
           onEdit={async (m) => {
             await c.clearAllPending();
-            c.setEditingMsgId(m.id);
-            c.setText(m.text);
+            c.startEditingMsg(m);
           }}
           onDelete={c.handleDeleteMsg}
         />
@@ -317,7 +308,13 @@ export default function DirectChat({
             onTextChange={c.setText}
             onFilesSelect={c.handleFilesSelect}
             onRemoveFile={c.removePendingFile}
-            onCancelEdit={handleCancelEdit}
+            onCancelEdit={() => {
+              if (window.history.state?.__dmEdit) {
+                window.history.back();
+                return;
+              }
+              c.cancelEditingMsg();
+            }}
             onSubmit={c.handleSend}
           />
         )}

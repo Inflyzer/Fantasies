@@ -2,6 +2,13 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Client';
 import { type CategoryId, type ChatMessage, type PendingFileItem, type UploadedAttachment } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
+import {
+  getLocalDraft,
+  setLocalDraft,
+  fetchCloudDraft,
+  syncCloudDraftOnExit,
+  deleteCloudDraft,
+} from './Drafts';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -29,8 +36,10 @@ export function useChatController(
   currentAuthor: string,
   onRead?: () => void
 ) {
+  const draftKey = `${category}::${comboKey}`;
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState('');
   const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +55,52 @@ export function useChatController(
   const pendingRef = useRef<PendingFileItem[]>([]);
   pendingRef.current = pendingFiles;
 
+  const textRef = useRef('');
+  textRef.current = text;
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingMsgId;
+
   const isGlobal = path.length === 0;
+
+  const setText = useCallback(
+    (val: string) => {
+      setTextState(val);
+      if (!editingIdRef.current) {
+        setLocalDraft(currentAuthor, 'branch', draftKey, val);
+      }
+    },
+    [currentAuthor, draftKey]
+  );
+
+  const flushDraftToCloud = useCallback(async () => {
+    if (editingIdRef.current) return;
+    const cur = textRef.current;
+    setLocalDraft(currentAuthor, 'branch', draftKey, cur);
+    await syncCloudDraftOnExit(currentAuthor, 'branch', draftKey, cur);
+  }, [currentAuthor, draftKey]);
+
+  useEffect(() => {
+    let active = true;
+    const local = getLocalDraft(currentAuthor, 'branch', draftKey);
+    if (local?.text) {
+      setTextState(local.text);
+    } else {
+      setTextState('');
+    }
+
+    fetchCloudDraft(currentAuthor, 'branch', draftKey).then((cloud) => {
+      if (!active) return;
+      const latestLocal = getLocalDraft(currentAuthor, 'branch', draftKey);
+      if (cloud && (!latestLocal || cloud.updatedAt > latestLocal.updatedAt)) {
+        setTextState(cloud.text);
+        setLocalDraft(currentAuthor, 'branch', draftKey, cloud.text);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [currentAuthor, draftKey]);
 
   const syncRead = useCallback(async () => {
     await supabase.rpc('mark_chat_read', {
@@ -197,6 +251,17 @@ export function useChatController(
     }
   };
 
+  const startEditingMsg = (m: ChatMessage) => {
+    setEditingMsgId(m.id);
+    setTextState(m.text);
+  };
+
+  const cancelEditingMsg = () => {
+    setEditingMsgId(null);
+    const saved = getLocalDraft(currentAuthor, 'branch', draftKey);
+    setTextState(saved?.text || '');
+  };
+
   const handleToggleSub = async () => {
     if (subLoading || isGlobal) return;
     if (isSubscribed && !confirm('Вы уверены, что хотите отписаться?')) return;
@@ -237,7 +302,8 @@ export function useChatController(
     if (editingMsgId) {
       const targetId = editingMsgId;
       setEditingMsgId(null);
-      setText('');
+      const savedDraft = getLocalDraft(currentAuthor, 'branch', draftKey);
+      setTextState(savedDraft?.text || '');
       const { error } = await supabase.from('branch_messages').update({ text: clean }).eq('id', targetId);
       setSending(false);
       if (error) alert('Не удалось изменить: ' + error.message);
@@ -246,7 +312,8 @@ export function useChatController(
     }
 
     const savedItems = [...pendingFiles];
-    setText('');
+    setTextState('');
+    setLocalDraft(currentAuthor, 'branch', draftKey, '');
     setPendingFiles([]);
 
     const first = readyAttachments[0] || null;
@@ -268,12 +335,14 @@ export function useChatController(
     setSending(false);
     if (error) {
       alert('Не удалось отправить: ' + error.message);
-      setText(clean);
+      setTextState(clean);
+      setLocalDraft(currentAuthor, 'branch', draftKey, clean);
       setPendingFiles(savedItems);
     } else if (data) {
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
+      await deleteCloudDraft(currentAuthor, 'branch', draftKey);
       setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
       if (!isGlobal) {
         await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
@@ -287,8 +356,7 @@ export function useChatController(
   const handleDeleteMsg = async (id: string) => {
     if (!confirm('Удалить это сообщение?')) return;
     if (editingMsgId === id) {
-      setEditingMsgId(null);
-      setText('');
+      cancelEditingMsg();
     }
     const targetMsg = messages.find((m) => m.id === id);
     const pathsToDelete = targetMsg ? extractStoragePathsFromMessage(targetMsg) : [];
@@ -307,7 +375,8 @@ export function useChatController(
     setText,
     pendingFiles,
     editingMsgId,
-    setEditingMsgId,
+    startEditingMsg,
+    cancelEditingMsg,
     loading,
     sending,
     isSubscribed,
@@ -316,6 +385,7 @@ export function useChatController(
     localLiked,
     localLiking,
     syncRead,
+    flushDraftToCloud,
     removePendingFile,
     clearAllPending,
     handleFilesSelect,

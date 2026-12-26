@@ -8,6 +8,13 @@ import {
   sendDirectMessage,
   purgeDirectRoomIfEmpty,
 } from './Dmlist';
+import {
+  getLocalDraft,
+  setLocalDraft,
+  fetchCloudDraft,
+  syncCloudDraftOnExit,
+  deleteCloudDraft,
+} from './Drafts';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -49,7 +56,7 @@ export function useDirectChatController(
   const roomKey = makeDirectRoomKey(currentAuthor, peerAuthor);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState('');
   const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,6 +65,51 @@ export function useDirectChatController(
   const abortsRef = useRef<Map<string, () => void>>(new Map());
   const pendingRef = useRef<PendingFileItem[]>([]);
   pendingRef.current = pendingFiles;
+
+  const textRef = useRef('');
+  textRef.current = text;
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingMsgId;
+
+  const setText = useCallback(
+    (val: string) => {
+      setTextState(val);
+      if (!editingIdRef.current) {
+        setLocalDraft(currentAuthor, 'direct', roomKey, val);
+      }
+    },
+    [currentAuthor, roomKey]
+  );
+
+  const flushDraftToCloud = useCallback(async () => {
+    if (editingIdRef.current) return;
+    const cur = textRef.current;
+    setLocalDraft(currentAuthor, 'direct', roomKey, cur);
+    await syncCloudDraftOnExit(currentAuthor, 'direct', roomKey, cur);
+  }, [currentAuthor, roomKey]);
+
+  useEffect(() => {
+    let active = true;
+    const local = getLocalDraft(currentAuthor, 'direct', roomKey);
+    if (local?.text) {
+      setTextState(local.text);
+    } else {
+      setTextState('');
+    }
+
+    fetchCloudDraft(currentAuthor, 'direct', roomKey).then((cloud) => {
+      if (!active) return;
+      const latestLocal = getLocalDraft(currentAuthor, 'direct', roomKey);
+      if (cloud && (!latestLocal || cloud.updatedAt > latestLocal.updatedAt)) {
+        setTextState(cloud.text);
+        setLocalDraft(currentAuthor, 'direct', roomKey, cloud.text);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [currentAuthor, roomKey]);
 
   const syncRead = useCallback(async () => {
     await markDirectRead(roomKey, currentAuthor);
@@ -166,6 +218,17 @@ export function useDirectChatController(
     }
   };
 
+  const startEditingMsg = (m: ChatMessage) => {
+    setEditingMsgId(m.id);
+    setTextState(m.text);
+  };
+
+  const cancelEditingMsg = () => {
+    setEditingMsgId(null);
+    const saved = getLocalDraft(currentAuthor, 'direct', roomKey);
+    setTextState(saved?.text || '');
+  };
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = text.trim();
@@ -180,7 +243,8 @@ export function useDirectChatController(
     if (editingMsgId) {
       const targetId = editingMsgId;
       setEditingMsgId(null);
-      setText('');
+      const savedDraft = getLocalDraft(currentAuthor, 'direct', roomKey);
+      setTextState(savedDraft?.text || '');
       const { error } = await supabase
         .from('direct_messages')
         .update({ text: clean })
@@ -192,7 +256,8 @@ export function useDirectChatController(
     }
 
     const savedItems = [...pendingFiles];
-    setText('');
+    setTextState('');
+    setLocalDraft(currentAuthor, 'direct', roomKey, '');
     setPendingFiles([]);
 
     const { data, error } = await sendDirectMessage(
@@ -204,12 +269,14 @@ export function useDirectChatController(
     setSending(false);
     if (error) {
       alert('Не удалось отправить: ' + error.message);
-      setText(clean);
+      setTextState(clean);
+      setLocalDraft(currentAuthor, 'direct', roomKey, clean);
       setPendingFiles(savedItems);
     } else if (data) {
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
+      await deleteCloudDraft(currentAuthor, 'direct', roomKey);
       setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
       onRead?.();
     }
@@ -218,8 +285,7 @@ export function useDirectChatController(
   const handleDeleteMsg = async (id: string) => {
     if (!confirm('Удалить это сообщение?')) return;
     if (editingMsgId === id) {
-      setEditingMsgId(null);
-      setText('');
+      cancelEditingMsg();
     }
 
     const targetMsg = messages.find((m) => m.id === id);
@@ -241,10 +307,12 @@ export function useDirectChatController(
     setText,
     pendingFiles,
     editingMsgId,
-    setEditingMsgId,
+    startEditingMsg,
+    cancelEditingMsg,
     loading,
     sending,
     syncRead,
+    flushDraftToCloud,
     removePendingFile,
     clearAllPending,
     handleFilesSelect,
