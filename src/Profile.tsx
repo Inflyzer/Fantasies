@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { type ProfileThemeId, type RouteView, type UserGender } from './Types';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -86,6 +86,7 @@ export default function Profile({
   const [ageModalOpen, setAgeModalOpen] = useState(false);
   const [bioModalOpen, setBioModalOpen] = useState(false);
   const [draftBio, setDraftBio] = useState('');
+  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
 
   const currentYear = new Date().getFullYear();
   const [draftDay, setDraftDay] = useState(15);
@@ -93,6 +94,34 @@ export default function Profile({
   const [draftYear, setDraftYear] = useState(currentYear - 25);
 
   const isOwnPage = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
+
+  useEffect(() => {
+    if (!bioModalOpen) {
+      setVvBox(null);
+      return;
+    }
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        setVvBox({ top: vv.offsetTop, height: vv.height });
+      } else {
+        setVvBox({ top: 0, height: window.innerHeight });
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [bioModalOpen]);
 
   const handleOwnerThemeLoaded = useCallback(
     (loadedTheme: ProfileThemeId) => {
@@ -492,8 +521,12 @@ export default function Profile({
       />
 
       {bioModalOpen && isOwner && (
-        <div className="city-modal-backdrop bio-modal-backdrop" onClick={closeBioModal}>
-          <div className="glass-box city-modal-box bio-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="bio-modal-backdrop"
+          style={vvBox ? { top: `${vvBox.top}px`, height: `${vvBox.height}px` } : undefined}
+          onClick={closeBioModal}
+        >
+          <div className="glass-box bio-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="city-modal-head">
               <h3 className="city-modal-title">О себе</h3>
               <button
@@ -512,7 +545,7 @@ export default function Profile({
                 placeholder="Напиши о себе..."
                 value={draftBio}
                 maxLength={1000}
-                rows={5}
+                rows={4}
                 autoFocus
                 onChange={(e) => setDraftBio(e.target.value)}
               />
@@ -522,7 +555,7 @@ export default function Profile({
             <button
               type="button"
               className="btn-pink"
-              style={{ padding: '12px', fontSize: 15 }}
+              style={{ padding: '11px', fontSize: 15 }}
               disabled={savingBio}
               onClick={handleSaveBio}
             >
