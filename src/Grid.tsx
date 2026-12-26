@@ -28,44 +28,7 @@ interface Props {
 interface PhotoContextMenuState {
   photo: UserPhoto;
   index: number;
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
   active: boolean;
-}
-
-function calcMenuPosition(rect: DOMRect): {
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
-} {
-  const menuW = 220;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const topBarH = 44;
-
-  const spaceAbove = Math.max(0, rect.top - topBarH);
-  const spaceBelow = Math.max(0, vh - rect.bottom);
-
-  const centerX = rect.left + rect.width / 2;
-  const horiz =
-    centerX <= vw / 2
-      ? { left: Math.max(8, Math.min(vw - menuW - 8, rect.left)) }
-      : { right: Math.max(8, Math.min(vw - menuW - 8, vw - rect.right)) };
-
-  if (spaceAbove > spaceBelow) {
-    return {
-      bottom: Math.max(8, vh - rect.top + 4),
-      ...horiz,
-    };
-  }
-
-  return {
-    top: Math.max(topBarH + 4, rect.bottom + 4),
-    ...horiz,
-  };
 }
 
 export default function Grid({
@@ -109,15 +72,13 @@ export default function Grid({
   const canLongPress = isOwner && !savingOrder;
   const displayedPhotos = localOrderedPhotos || photos;
 
-  const openPhotoMenuAtRect = (photo: UserPhoto, rect: DOMRect, active: boolean) => {
+  const openPhotoModal = (photo: UserPhoto, active: boolean) => {
     const idx = displayedPhotos.findIndex((p) => p.id === photo.id);
     if (idx === -1) return;
-    const pos = calcMenuPosition(rect);
     setCtxMenu({
       photo,
       index: idx,
       active,
-      ...pos,
     });
   };
 
@@ -132,9 +93,9 @@ export default function Grid({
     longPressDelay: 300,
     photos,
     draftPhotos: localOrderedPhotos || photos,
-    onDragStart: (photo, rect) => {
+    onDragStart: (photo) => {
       setLocalOrderedPhotos([...photos]);
-      openPhotoMenuAtRect(photo, rect, false);
+      openPhotoModal(photo, false);
     },
     onDragMoveStart: () => {
       setCtxMenu(null);
@@ -171,16 +132,15 @@ export default function Grid({
     }
   };
 
-  const beginGuestHold = (clientX: number, clientY: number, photo: UserPhoto, tileEl: HTMLElement) => {
+  const beginGuestHold = (clientX: number, clientY: number, photo: UserPhoto) => {
     clearGuestHold();
     guestStartRef.current = { x: clientX, y: clientY };
-    const rect = tileEl.getBoundingClientRect();
 
     guestHoldTimerRef.current = window.setTimeout(() => {
       guestHoldTimerRef.current = null;
       guestSuppressClickRef.current = true;
       triggerPhotoDragHaptic();
-      openPhotoMenuAtRect(photo, rect, false);
+      openPhotoModal(photo, false);
     }, 300);
   };
 
@@ -277,12 +237,12 @@ export default function Grid({
               if (canLongPress) handleTileTouchStart(e, photo);
               else {
                 const t = e.touches[0];
-                if (t) beginGuestHold(t.clientX, t.clientY, photo, e.currentTarget as HTMLElement);
+                if (t) beginGuestHold(t.clientX, t.clientY, photo);
               }
             }}
             onMouseDown={(e) => {
               if (canLongPress) handleTileMouseDown(e, photo);
-              else if (e.button === 0) beginGuestHold(e.clientX, e.clientY, photo, e.currentTarget as HTMLElement);
+              else if (e.button === 0) beginGuestHold(e.clientX, e.clientY, photo);
             }}
             onClick={() => {
               if (suppressClickRef.current || guestSuppressClickRef.current || draggingId || ctxMenu) return;
@@ -315,38 +275,37 @@ export default function Grid({
 
       {ctxMenu &&
         createPortal(
-          <div
-            data-dismiss-menu="true"
-            className={`photo-grid-ctx-wrap ${ctxMenu.active ? 'is-active' : 'is-preview'}`}
-            style={{
-              top: ctxMenu.top,
-              bottom: ctxMenu.bottom,
-              left: ctxMenu.left,
-              right: ctxMenu.right,
-            }}
-          >
-            <DropMenu
-              isOwner={isOwner}
-              photosCount={displayedPhotos.length}
-              viewMode="carousel"
-              currentIndex={ctxMenu.index}
-              savingOrder={savingOrder}
-              isActiveAvatar={avatarUrl === ctxMenu.photo.url}
-              albumCopied={copiedKey === `link_${ctxMenu.photo.id}`}
-              downloadingSingle={downloadingId === ctxMenu.photo.id}
-              imageCopied={copiedImgId === ctxMenu.photo.id}
-              onCloseMenu={() => setCtxMenu(null)}
-              onMakeFirst={() => onMakeFirst(ctxMenu.index)}
-              onSetAvatar={() => onSetAvatar(ctxMenu.photo)}
-              onGoFirst={() => {
-                setCtxMenu(null);
-                onSelectPhoto(0);
-              }}
-              onDownloadSingle={() => handleQuickDownload(ctxMenu.photo)}
-              onSharePhoto={() => handleQuickShare(ctxMenu.photo, ctxMenu.index)}
-              onCopyPhoto={() => handleQuickCopy(ctxMenu.photo)}
-              onDeleteCurrent={() => onDelete(ctxMenu.photo)}
-            />
+          <div className={`photo-ctx-backdrop ${ctxMenu.active ? 'is-active' : 'is-preview'}`}>
+            <div data-dismiss-menu="true" className="photo-ctx-sheet">
+              <div className="photo-ctx-preview-box">
+                <img src={ctxMenu.photo.url} alt="" draggable={false} />
+              </div>
+
+              <div className="photo-ctx-actions">
+                <DropMenu
+                  isOwner={isOwner}
+                  photosCount={displayedPhotos.length}
+                  viewMode="carousel"
+                  currentIndex={ctxMenu.index}
+                  savingOrder={savingOrder}
+                  isActiveAvatar={avatarUrl === ctxMenu.photo.url}
+                  albumCopied={copiedKey === `link_${ctxMenu.photo.id}`}
+                  downloadingSingle={downloadingId === ctxMenu.photo.id}
+                  imageCopied={copiedImgId === ctxMenu.photo.id}
+                  onCloseMenu={() => setCtxMenu(null)}
+                  onMakeFirst={() => onMakeFirst(ctxMenu.index)}
+                  onSetAvatar={() => onSetAvatar(ctxMenu.photo)}
+                  onGoFirst={() => {
+                    setCtxMenu(null);
+                    onSelectPhoto(0);
+                  }}
+                  onDownloadSingle={() => handleQuickDownload(ctxMenu.photo)}
+                  onSharePhoto={() => handleQuickShare(ctxMenu.photo, ctxMenu.index)}
+                  onCopyPhoto={() => handleQuickCopy(ctxMenu.photo)}
+                  onDeleteCurrent={() => onDelete(ctxMenu.photo)}
+                />
+              </div>
+            </div>
           </div>,
           portalTarget
         )}
