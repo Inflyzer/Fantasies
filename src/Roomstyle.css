@@ -135,19 +135,21 @@
 }
 
 .chat-top-peer {
-  padding: 0 12px 0 0;
-  justify-content: flex-start;
+  padding: 0 12px 0 0 !important;
+  justify-content: flex-start !important;
   gap: 10px;
 }
 
 .chat-top-peer-avatar {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
   border-radius: 12px;
   overflow: hidden;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,14 +164,20 @@
   color: var(--t-accent);
 }
 
-.chat-top-peer-avatar img {
-  width: 100%;
-  height: 100%;
+.chat-top-peer-avatar img,
+.chat-top-peer-avatar svg {
+  width: 44px !important;
+  height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
   object-fit: cover;
   display: block;
 }
 
 .chat-top-peer-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
   font-weight: 700;
   font-size: 15px;
   color: #ffffff;
@@ -437,13 +445,15 @@
 }
 
 .direct-room-avatar {
+  flex: 0 0 66px;
   width: 66px;
   height: 66px;
   min-width: 66px;
+  max-width: 66px;
   min-height: 66px;
+  max-height: 66px;
   border-radius: 12px;
   overflow: hidden;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -457,9 +467,10 @@
   color: var(--t-accent);
 }
 
-.direct-room-avatar img {
-  width: 100%;
-  height: 100%;
+.direct-room-avatar img,
+.direct-room-avatar svg {
+  width: 66px;
+  height: 66px;
   object-fit: cover;
   display: block;
 }
