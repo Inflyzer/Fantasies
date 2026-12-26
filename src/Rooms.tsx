@@ -158,7 +158,7 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
                       ))
                     )}
                   </div>
-                  {r.unreadCount > 0 && <span className="unread-pill">+{r.unreadCount}</span>}
+                  {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
                 </div>
 
                 <div

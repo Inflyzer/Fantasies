@@ -74,24 +74,24 @@ export default function DirectRooms({
   }, [currentAuthor, load, scheduleLoad]);
 
   return (
-    <div className="feed-container">
+    <div className="direct-page-wrap">
       {loading ? (
-        <p className="empty-text">Загрузка...</p>
+        <p className="empty-text" style={{ margin: 'auto' }}>Загрузка...</p>
       ) : rooms.length === 0 ? (
-        <p className="empty-text">Пока пусто</p>
+        <p className="empty-text" style={{ margin: 'auto' }}>Пока пусто</p>
       ) : (
-        <div className="cards-list">
+        <div className="direct-rooms-list">
           {rooms.map((r) => (
             <div
               key={r.roomKey}
-              className="fantasy-item chat-room-card"
+              className="fantasy-item chat-room-card direct-room-card"
               onClick={() => handleOpenRoom(r.peerAuthor)}
             >
               <div className="chat-room-top" style={{ justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                   <div
                     className={`avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}
-                    style={{ width: 38, height: 38, flexShrink: 0 }}
+                    style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 12 }}
                   >
                     {r.peerAvatar ? (
                       <img src={r.peerAvatar} alt={r.peerAuthor} className="avatar-img" />
@@ -112,7 +112,7 @@ export default function DirectRooms({
                   </b>
                 </div>
 
-                {r.unreadCount > 0 && <span className="unread-pill">+{r.unreadCount}</span>}
+                {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
               </div>
 
               <div className="chat-room-preview">

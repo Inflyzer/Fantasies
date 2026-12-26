@@ -198,7 +198,7 @@ export default function Feed({
         >
           <span>{path.length === 0 ? 'Общий чат' : 'Чат'}</span>
           {msgCount > 0 && <span className="chat-total-muted">{msgCount}</span>}
-          {unreadCount > 0 && <span className="unread-pill">+{unreadCount}</span>}
+          {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
         </button>
         {path.length > 0 && (
           <>
