@@ -425,10 +425,14 @@
   padding: 0 12px 0 0;
   margin: 0;
   border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  display: flex;
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
   overflow: hidden;
+  cursor: pointer;
   box-sizing: border-box;
 }
 

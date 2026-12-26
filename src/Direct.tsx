@@ -84,7 +84,7 @@ export default function DirectRooms({
           {rooms.map((r) => (
             <div
               key={r.roomKey}
-              className="fantasy-item chat-room-card direct-room-card"
+              className="direct-room-card"
               onClick={() => handleOpenRoom(r.peerAuthor)}
             >
               <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
