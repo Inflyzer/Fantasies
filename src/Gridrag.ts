@@ -30,6 +30,13 @@ interface UseGridDragParams {
   ) => void;
 }
 
+export function triggerPhotoDragHaptic() {
+  try {
+    (window as any).__allowPhotoVibrate = true;
+    navigator.vibrate?.(45);
+  } catch {}
+}
+
 export function useGridDrag({
   canDrag,
   longPressDelay = 0,
@@ -237,9 +244,7 @@ export function useGridDrag({
         dy: curY - startPosRef.current.y,
       });
 
-      try {
-        navigator.vibrate?.(45);
-      } catch {}
+      triggerPhotoDragHaptic();
       onDragStartRef.current?.();
     };
 
@@ -380,6 +385,7 @@ export function useGridDrag({
           dy: pos.y - startPosRef.current.y,
         });
 
+        triggerPhotoDragHaptic();
         onDragStartRef.current?.();
       }, delay);
     }

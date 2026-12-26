@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Client';
-import { fetchDirectRooms, hideDirectDialog, type DirectRoomItem } from './Dmlist';
+import { fetchDirectRooms, type DirectRoomItem } from './Dmlist';
 import { SparkArt } from './Arts';
 import DirectChat from './Dmchat';
 
@@ -73,29 +73,12 @@ export default function DirectRooms({
     };
   }, [currentAuthor, load, scheduleLoad]);
 
-  const handleHide = async (e: React.MouseEvent, room: DirectRoomItem) => {
-    e.stopPropagation();
-    if (!confirm(`Скрыть диалог с ${room.peerAuthor}?`)) return;
-    setRooms((prev) => prev.filter((r) => r.roomKey !== room.roomKey));
-    await hideDirectDialog(room.roomKey, currentAuthor);
-    onUnreadChanged();
-  };
-
   return (
     <div className="feed-container">
-      <div className="nav-actions">
-        <button type="button" className="btn-ghost nav-btn" onClick={onGoHome}>
-          ← В главное меню
-        </button>
-      </div>
-      <div className="breadcrumbs">Личные сообщения</div>
-
       {loading ? (
-        <p className="empty-text">Загрузка диалогов...</p>
+        <p className="empty-text">Загрузка...</p>
       ) : rooms.length === 0 ? (
-        <p className="empty-text">
-          У тебя пока нет личных переписок. Напиши кому-нибудь со страницы профиля!
-        </p>
+        <p className="empty-text">Пока пусто</p>
       ) : (
         <div className="cards-list">
           {rooms.map((r) => (
@@ -135,24 +118,6 @@ export default function DirectRooms({
               <div className="chat-room-preview">
                 <span className="chat-room-preview-text">{r.lastText}</span>
                 {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
-              </div>
-
-              <div className="chat-room-footer">
-                <button
-                  type="button"
-                  className="room-stat-pill"
-                  onClick={() => handleOpenRoom(r.peerAuthor)}
-                >
-                  💬 Открыть диалог
-                </button>
-                <button
-                  type="button"
-                  className="room-action-btn room-hide-btn"
-                  onClick={(e) => handleHide(e, r)}
-                  title="Скрыть диалог"
-                >
-                  ✕
-                </button>
               </div>
             </div>
           ))}
