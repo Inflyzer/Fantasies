@@ -287,7 +287,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -304,7 +304,7 @@
 .profile-city-plain {
   background: none;
   border: none;
-  padding: 4px 5px;
+  padding: 4px 0;
   margin: 0;
   color: var(--t-text);
   font-size: 16px;
@@ -321,7 +321,7 @@
 .profile-city-name {
   display: inline-block;
   min-width: 0;
-  max-width: 145px;
+  max-width: 150px;
   flex-shrink: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -351,9 +351,9 @@
   padding: 0 6px;
   margin: 0;
   border-radius: 999px;
-  border: 1px solid var(--t-border);
-  background: var(--t-tint);
-  color: var(--t-text);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(100, 116, 139, 0.28);
+  color: #cbd5e1;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
