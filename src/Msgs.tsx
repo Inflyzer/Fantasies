@@ -9,6 +9,7 @@ interface Props {
   loading: boolean;
   currentAuthor: string;
   editingMsgId: string | null;
+  isDirect?: boolean;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
 }
@@ -45,6 +46,7 @@ export default function ChatList({
   loading,
   currentAuthor,
   editingMsgId,
+  isDirect = false,
   onEdit,
   onDelete,
 }: Props) {
@@ -57,15 +59,16 @@ export default function ChatList({
   }, [messages.length, editingMsgId]);
 
   const authorsKey = useMemo(() => {
+    if (isDirect) return '';
     const set = new Set<string>();
     for (const m of messages) {
       if (m.author && m.author !== currentAuthor) set.add(m.author);
     }
     return Array.from(set).sort().join('|');
-  }, [messages, currentAuthor]);
+  }, [messages, currentAuthor, isDirect]);
 
   useEffect(() => {
-    if (!authorsKey) return;
+    if (!authorsKey || isDirect) return;
     let cancelled = false;
 
     supabase
@@ -84,7 +87,7 @@ export default function ChatList({
     return () => {
       cancelled = true;
     };
-  }, [authorsKey]);
+  }, [authorsKey, isDirect]);
 
   const getFiles = (m: ChatMessage): AttachmentItem[] => {
     if (Array.isArray(m.attachments) && m.attachments.length > 0) return m.attachments;
@@ -104,7 +107,6 @@ export default function ChatList({
         messages.map((m) => {
           const isMine = m.author === currentAuthor;
           const files = getFiles(m);
-          const avatarUrl = !isMine ? avatarsMap[m.author.toLowerCase()] : undefined;
 
           if (isMine) {
             return (
@@ -127,6 +129,22 @@ export default function ChatList({
               </div>
             );
           }
+
+          if (isDirect) {
+            return (
+              <div key={m.id} className="chat-msg is-peer-direct">
+                {files.map((f, i) => (
+                  <MsgFile key={i} file={f} onPreview={setPreviewImg} />
+                ))}
+                {m.text && <div className="chat-msg-text">{m.text}</div>}
+                <div className="chat-msg-footer">
+                  <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
+                </div>
+              </div>
+            );
+          }
+
+          const avatarUrl = avatarsMap[m.author.toLowerCase()];
 
           return (
             <div key={m.id} className="chat-msg-row">

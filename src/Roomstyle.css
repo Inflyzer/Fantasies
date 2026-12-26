@@ -121,6 +121,53 @@
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 
+.chat-top-title.is-dm-header {
+  justify-content: flex-start;
+  padding: 0 12px 0 0;
+  gap: 10px;
+}
+
+.chat-header-avatar {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--t-grad);
+  border: 1px solid var(--t-border-hi);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: var(--t-accent);
+}
+
+.chat-header-avatar.is-placeholder {
+  background: var(--t-deep);
+  border-color: var(--t-border);
+}
+
+.chat-header-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.chat-header-peer-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 700;
+  font-size: 15px;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chat-top-title-btn {
   cursor: pointer;
   font-family: inherit;

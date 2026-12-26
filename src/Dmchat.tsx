@@ -66,35 +66,21 @@ export default function DirectChat({
 
           <button
             type="button"
-            className="chat-top-title chat-top-title-btn"
+            className="chat-top-title chat-top-title-btn is-dm-header"
             onClick={async () => {
               await c.clearAllPending();
               await c.syncRead();
               openPeerProfile();
             }}
           >
-            <span
-              className={`avatar ${!peerAvatar ? 'is-placeholder' : ''}`}
-              style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0 }}
-            >
+            <span className={`chat-header-avatar ${!peerAvatar ? 'is-placeholder' : ''}`}>
               {peerAvatar ? (
-                <img src={peerAvatar} alt={peerAuthor} className="avatar-img" />
+                <img src={peerAvatar} alt={peerAuthor} />
               ) : (
                 <SparkArt />
               )}
             </span>
-            <span
-              style={{
-                fontWeight: 700,
-                fontSize: 15,
-                color: '#fff',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {peerAuthor}
-            </span>
+            <span className="chat-header-peer-name">{peerAuthor}</span>
           </button>
 
           <button
@@ -117,6 +103,7 @@ export default function DirectChat({
           loading={c.loading}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
+          isDirect
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
