@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { type DropZoneAction } from './Gridrag';
-import { IconAvatar, IconEdit, IconTrash } from './Acticons';
+import { IconAvatar, IconTrash } from './Acticons';
 import DropMenu, { type DropMenuProps } from './Dropmenu';
 
 interface Props extends Omit<DropMenuProps, 'onCloseMenu'> {
@@ -13,6 +13,17 @@ interface Props extends Omit<DropMenuProps, 'onCloseMenu'> {
   onBack: () => void;
   onCounterClick?: () => void;
 }
+
+const IconListMenu = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6" />
+    <line x1="8" y1="12" x2="21" y2="12" />
+    <line x1="8" y1="18" x2="21" y2="18" />
+    <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+    <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+    <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
 
 export default function TopBar(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,7 +44,7 @@ export default function TopBar(props: Props) {
   const canClickCounter =
     !props.isDraggingTile && !props.loading && props.photosCount > 0 && Boolean(props.onCounterClick);
 
-  const handleBackdropClick = (e: React.MouseEvent) => {
+  const handleBackdropDismiss = (e: React.SyntheticEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setMenuOpen(false);
@@ -44,9 +55,9 @@ export default function TopBar(props: Props) {
       {menuOpen && (
         <div
           className="album-menu-backdrop"
-          onTouchStart={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={handleBackdropClick}
+          onTouchStart={handleBackdropDismiss}
+          onMouseDown={handleBackdropDismiss}
+          onClick={handleBackdropDismiss}
         />
       )}
 
@@ -66,7 +77,10 @@ export default function TopBar(props: Props) {
             type="button"
             className="btn-ghost album-top-back"
             onClick={() => {
-              setMenuOpen(false);
+              if (menuOpen) {
+                setMenuOpen(false);
+                return;
+              }
               props.onBack();
             }}
             aria-label="Назад"
@@ -81,8 +95,11 @@ export default function TopBar(props: Props) {
         <div
           className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
           onClick={() => {
+            if (menuOpen) {
+              setMenuOpen(false);
+              return;
+            }
             if (!canClickCounter) return;
-            setMenuOpen(false);
             props.onCounterClick?.();
           }}
         >
@@ -120,7 +137,7 @@ export default function TopBar(props: Props) {
                 ) : props.viewMode === 'grid' && props.zipPct !== null ? (
                   <span className="album-pct-label">{props.zipPct}%</span>
                 ) : (
-                  <IconEdit />
+                  <IconListMenu />
                 )}
               </button>
 
