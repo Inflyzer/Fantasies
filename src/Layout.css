@@ -17,9 +17,20 @@ button:focus,
 button:focus-visible,
 button:focus-within,
 a:focus,
-a:focus-visible {
+a:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible {
   outline: none !important;
+  box-shadow: none !important;
   filter: none !important;
+}
+
+@media (hover: none) {
+  button:hover,
+  a:hover,
+  [role="button"]:hover {
+    filter: none !important;
+  }
 }
 
 html,

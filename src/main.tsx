@@ -22,6 +22,24 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+const blurActiveButton = () => {
+  const active = document.activeElement as HTMLElement | null;
+  if (!active || active === document.body) return;
+  const tag = active.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable) {
+    return;
+  }
+  active.blur();
+};
+
+document.addEventListener('pointerup', () => {
+  window.requestAnimationFrame(blurActiveButton);
+}, true);
+
+document.addEventListener('touchend', () => {
+  window.requestAnimationFrame(blurActiveButton);
+}, true);
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
