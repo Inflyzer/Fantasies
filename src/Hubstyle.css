@@ -41,7 +41,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--t-bg);
   border: 1px solid var(--t-border);
   box-shadow: 0 12px 28px -8px var(--t-glow);

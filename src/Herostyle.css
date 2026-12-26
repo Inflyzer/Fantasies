@@ -44,7 +44,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--t-tint);
   border: 1px solid var(--t-border);
   pointer-events: none;
@@ -94,7 +94,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--t-card);
   border: 1px solid var(--t-border);
   pointer-events: none;
@@ -125,7 +125,7 @@
   right: 0;
   min-width: 220px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--t-solid, #0a443b);
   border: 1px solid var(--t-border-hi);
@@ -217,7 +217,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: var(--t-grad);
   pointer-events: none;
@@ -242,7 +242,7 @@
   width: 100%;
   margin: 0;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--t-grad);
   display: flex;
   align-items: center;
