@@ -10,6 +10,8 @@ interface Props {
   currentAuthor: string;
   editingMsgId: string | null;
   isDirect?: boolean;
+  searchQuery?: string;
+  activeMatchId?: string | null;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
 }
@@ -41,22 +43,59 @@ function openAuthorProfile(author: string) {
   window.dispatchEvent(new CustomEvent('app:open-profile', { detail: author }));
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function renderHighlightedText(text: string, query: string) {
+  const q = query.trim();
+  if (!q) return text;
+  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, 'gi'));
+  return parts.map((part, i) =>
+    part.toLowerCase() === q.toLowerCase() ? (
+      <mark key={i} className="chat-search-mark">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
 export default function ChatList({
   messages,
   loading,
   currentAuthor,
   editingMsgId,
   isDirect = false,
+  searchQuery = '',
+  activeMatchId = null,
   onEdit,
   onDelete,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const msgNodesRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!editingMsgId) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, editingMsgId]);
+    if (!editingMsgId && !searchQuery.trim()) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, editingMsgId, searchQuery]);
+
+  useEffect(() => {
+    if (!activeMatchId) return;
+    const node = msgNodesRef.current.get(activeMatchId);
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeMatchId]);
+
+  const setMsgNode = (id: string, el: HTMLDivElement | null) => {
+    if (el) msgNodesRef.current.set(id, el);
+    else msgNodesRef.current.delete(id);
+  };
 
   const authorsKey = useMemo(() => {
     if (isDirect) return '';
@@ -107,14 +146,23 @@ export default function ChatList({
         messages.map((m) => {
           const isMine = m.author === currentAuthor;
           const files = getFiles(m);
+          const isActiveMatch = activeMatchId === m.id;
 
           if (isMine) {
             return (
-              <div key={m.id} className="chat-msg mine">
+              <div
+                key={m.id}
+                ref={(el) => setMsgNode(m.id, el)}
+                className={`chat-msg mine ${isActiveMatch ? 'is-search-focus' : ''}`}
+              >
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
                 ))}
-                {m.text && <div className="chat-msg-text">{m.text}</div>}
+                {m.text && (
+                  <div className="chat-msg-text">
+                    {renderHighlightedText(m.text, searchQuery)}
+                  </div>
+                )}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                   {m.text && (
@@ -132,11 +180,19 @@ export default function ChatList({
 
           if (isDirect) {
             return (
-              <div key={m.id} className="chat-msg is-peer-direct">
+              <div
+                key={m.id}
+                ref={(el) => setMsgNode(m.id, el)}
+                className={`chat-msg is-peer-direct ${isActiveMatch ? 'is-search-focus' : ''}`}
+              >
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
                 ))}
-                {m.text && <div className="chat-msg-text">{m.text}</div>}
+                {m.text && (
+                  <div className="chat-msg-text">
+                    {renderHighlightedText(m.text, searchQuery)}
+                  </div>
+                )}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                 </div>
@@ -157,14 +213,21 @@ export default function ChatList({
                 {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
               </button>
 
-              <div className="chat-msg">
+              <div
+                ref={(el) => setMsgNode(m.id, el)}
+                className={`chat-msg ${isActiveMatch ? 'is-search-focus' : ''}`}
+              >
                 <div className="chat-msg-author clickable" onClick={() => openAuthorProfile(m.author)}>
                   {m.author}
                 </div>
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
                 ))}
-                {m.text && <div className="chat-msg-text">{m.text}</div>}
+                {m.text && (
+                  <div className="chat-msg-text">
+                    {renderHighlightedText(m.text, searchQuery)}
+                  </div>
+                )}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                 </div>

@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
+import { supabase } from './Client';
 import { getComboKey } from './Tree';
 import { useChatController } from './Chathook';
 import ChatHeader from './Chathead';
+import ChatSearchBar from './Chatsearch';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
 
@@ -22,42 +24,115 @@ export default function Chat({
   currentAuthor,
   onRead,
   onClose,
-  onGoHome,
 }: Props) {
   const comboKey = getComboKey(path);
   const c = useChatController(category, path, comboKey, currentAuthor, onRead);
   const themeClass = CATEGORIES_META[category].themeClass;
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [matchCursor, setMatchCursor] = useState(0);
+
+  const matchedIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!searchOpen || !q) return [];
+    return c.messages
+      .filter((m) => (m.text || '').toLowerCase().includes(q))
+      .map((m) => m.id);
+  }, [c.messages, searchOpen, searchQuery]);
+
+  const activeMatchIndex =
+    matchedIds.length > 0 ? Math.min(matchCursor, matchedIds.length - 1) : 0;
+  const activeMatchId = matchedIds[activeMatchIndex] || null;
+
+  const handleOpenSearch = () => {
+    setSearchOpen(true);
+    setSearchQuery('');
+    setMatchCursor(0);
+  };
+
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setMatchCursor(0);
+  };
+
+  const handleQueryChange = (val: string) => {
+    setSearchQuery(val);
+    const q = val.trim().toLowerCase();
+    if (!q) {
+      setMatchCursor(0);
+      return;
+    }
+    const count = c.messages.filter((m) => (m.text || '').toLowerCase().includes(q)).length;
+    setMatchCursor(count > 0 ? count - 1 : 0);
+  };
+
+  const handlePrevMatch = () => {
+    if (matchedIds.length === 0) return;
+    setMatchCursor((prev) => (prev <= 0 ? matchedIds.length - 1 : prev - 1));
+  };
+
+  const handleNextMatch = () => {
+    if (matchedIds.length === 0) return;
+    setMatchCursor((prev) => (prev >= matchedIds.length - 1 ? 0 : prev + 1));
+  };
+
+  const handleDeleteChat = async () => {
+    if (path.length === 0) return;
+    if (!confirm('Удалить этот чат из списка моих чатов?')) return;
+    await c.clearAllPending();
+    await supabase
+      .from('chat_subs')
+      .delete()
+      .eq('category', category)
+      .eq('combo_key', comboKey)
+      .eq('author', currentAuthor);
+    onRead?.();
+    onClose();
+  };
+
   return (
     <div className={`chat-overlay ${themeClass}`}>
       <div className="chat-inner">
-        <ChatHeader
-          category={category}
-          path={path}
-          isSubscribed={c.isSubscribed}
-          subLoading={c.subLoading}
-          likesCount={c.localLikes}
-          isLiked={c.localLiked}
-          likeDisabled={c.localLiking}
-          onBack={async () => {
-            await c.clearAllPending();
-            await c.syncRead();
-            onClose();
-          }}
-          onGoHome={async () => {
-            await c.clearAllPending();
-            await c.syncRead();
-            onGoHome();
-          }}
-          onToggleSub={c.handleToggleSub}
-          onToggleLike={c.handleLocalLike}
-        />
+        {searchOpen ? (
+          <ChatSearchBar
+            query={searchQuery}
+            totalMatches={matchedIds.length}
+            activeMatchIndex={activeMatchIndex}
+            onQueryChange={handleQueryChange}
+            onPrev={handlePrevMatch}
+            onNext={handleNextMatch}
+            onClose={handleCloseSearch}
+          />
+        ) : (
+          <ChatHeader
+            category={category}
+            path={path}
+            isSubscribed={c.isSubscribed}
+            subLoading={c.subLoading}
+            likesCount={c.localLikes}
+            isLiked={c.localLiked}
+            likeDisabled={c.localLiking}
+            onBack={async () => {
+              await c.clearAllPending();
+              await c.syncRead();
+              onClose();
+            }}
+            onToggleSub={c.handleToggleSub}
+            onToggleLike={c.handleLocalLike}
+            onOpenSearch={handleOpenSearch}
+            onDeleteChat={handleDeleteChat}
+          />
+        )}
 
         <ChatList
           messages={c.messages}
           loading={c.loading}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
+          searchQuery={searchOpen ? searchQuery : ''}
+          activeMatchId={searchOpen ? activeMatchId : null}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.setEditingMsgId(m.id);
