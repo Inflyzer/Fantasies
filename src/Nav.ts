@@ -50,6 +50,7 @@ export function useAppNavigation(displayName: string) {
     path,
     sharedChatKey,
     activeProfileAuthor,
+    directPeer,
     albumMode,
     albumIndex,
     albumFromGrid,

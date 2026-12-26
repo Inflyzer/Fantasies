@@ -9,6 +9,7 @@ interface SyncParams {
   path: string[];
   sharedChatKey: string | null;
   activeProfileAuthor: string | null;
+  directPeer: string | null;
   albumMode: 'grid' | 'carousel' | null;
   albumIndex: number;
   albumFromGrid: boolean;
@@ -67,6 +68,7 @@ export function useRouteSync({
   path,
   sharedChatKey,
   activeProfileAuthor,
+  directPeer,
   albumMode,
   albumIndex,
   albumFromGrid,
@@ -109,6 +111,7 @@ export function useRouteSync({
       path,
       chatKey: sharedChatKey,
       profileAuthor: activeProfileAuthor,
+      directPeer,
       albumMode,
       albumIndex,
       albumFromGrid,
@@ -135,6 +138,7 @@ export function useRouteSync({
     path,
     sharedChatKey,
     activeProfileAuthor,
+    directPeer,
     albumMode,
     albumIndex,
     albumFromGrid,
