@@ -26,6 +26,7 @@ export function useProfilePhotos(
   const [city, setCity] = useState<string | null>(null);
   const [gender, setGender] = useState<UserGender | null>(null);
   const [birthDate, setBirthDate] = useState<string | null>(null);
+  const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function useProfilePhotos(
         .order('created_at', { ascending: false }),
       supabase
         .from('user_avatars')
-        .select('url, city, gender, birth_date')
+        .select('url, city, gender, birth_date, last_seen_at')
         .ilike('author', profileAuthor)
         .maybeSingle(),
     ]);
@@ -59,6 +60,7 @@ export function useProfilePhotos(
     setCity(avatarRes.data?.city || null);
     setGender(parseGender(avatarRes.data?.gender));
     setBirthDate(parseBirthDate(avatarRes.data?.birth_date));
+    setLastSeenAt(avatarRes.data?.last_seen_at || null);
     setLoading(false);
   }, [profileAuthor]);
 
@@ -72,19 +74,20 @@ export function useProfilePhotos(
     nextGender: UserGender | null,
     nextBirthDate: string | null
   ) => {
-    if (!nextAvatar && !nextCity && !nextGender && !nextBirthDate) {
-      return supabase.from('user_avatars').delete().eq('author', currentAuthor);
-    }
-    return supabase.from('user_avatars').upsert([
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase.from('user_avatars').upsert([
       {
         author: currentAuthor,
         url: nextAvatar || '',
         city: nextCity || null,
         gender: nextGender || null,
         birth_date: nextBirthDate || null,
-        updated_at: new Date().toISOString(),
+        last_seen_at: nowIso,
+        updated_at: nowIso,
       },
     ]);
+    if (!error) setLastSeenAt(nowIso);
+    return { error };
   };
 
   const updateCity = async (nextCity: string | null) => {
@@ -272,6 +275,7 @@ export function useProfilePhotos(
     city,
     gender,
     birthDate,
+    lastSeenAt,
     savingCity,
     savingGender,
     savingBirthDate,

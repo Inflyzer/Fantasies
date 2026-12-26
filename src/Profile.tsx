@@ -95,6 +95,7 @@ export default function Profile({
     city,
     gender,
     birthDate,
+    lastSeenAt,
     savingCity,
     savingGender,
     savingBirthDate,
@@ -422,6 +423,7 @@ export default function Profile({
         city={city}
         gender={gender}
         birthDate={birthDate}
+        lastSeenAt={lastSeenAt}
         isOwner={isOwner}
         loading={loading}
         onOpenCityPicker={openCityPicker}

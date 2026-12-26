@@ -283,11 +283,12 @@
 
 .profile-city-row {
   width: 100%;
-  padding: 12px 12px 6px;
+  padding: 12px 10px 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
   box-sizing: border-box;
 }
 
@@ -296,13 +297,14 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 1;
+  flex-shrink: 0;
   user-select: none;
 }
 
 .profile-city-plain {
   background: none;
   border: none;
-  padding: 4px 6px;
+  padding: 4px 5px;
   margin: 0;
   color: var(--t-text);
   font-size: 16px;
@@ -313,6 +315,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-city-name {
+  display: inline-block;
+  min-width: 0;
+  max-width: 145px;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-city-plain.is-empty {
@@ -330,11 +343,60 @@
   transform: scale(0.95);
 }
 
+.profile-seen-pill {
+  width: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  height: 26px;
+  padding: 0 6px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  color: var(--t-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-seen-pill.is-online {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+}
+
+.profile-seen-pill.is-clickable {
+  cursor: pointer;
+  transition: opacity 0.14s ease, transform 0.12s ease;
+}
+
+.profile-seen-pill.is-clickable:active {
+  opacity: 0.75;
+  transform: scale(0.95);
+}
+
+.profile-seen-pill:disabled {
+  cursor: default;
+}
+
 .profile-age-anchor {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .profile-age-popover {

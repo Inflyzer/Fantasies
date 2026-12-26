@@ -99,6 +99,31 @@ export function useAppSession() {
       });
   }, [displayName]);
 
+  useEffect(() => {
+    if (!displayName) return;
+
+    let lastSent = 0;
+    const ping = async (force = false) => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (!force && now - lastSent < 120000) return;
+      lastSent = now;
+      await supabase.rpc('touch_last_seen', { p_author: displayName });
+    };
+
+    ping(true);
+    const timer = window.setInterval(() => ping(false), 150000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') ping(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [displayName]);
+
   const refreshTotalUnread = useCallback(async () => {
     if (!displayName) {
       setTotalUnread(0);
