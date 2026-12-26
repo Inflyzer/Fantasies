@@ -10,6 +10,7 @@ import {
   type ChatRoomItem,
 } from './Roomlist';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
+import { readCache, writeCache } from './Cache';
 import BranchChat from './Chat';
 
 interface Props {
@@ -20,8 +21,12 @@ interface Props {
 }
 
 export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onGoHome }: Props) {
-  const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `my_rooms::${currentAuthor.trim().toLowerCase()}`;
+  const [rooms, setRooms] = useState<ChatRoomItem[]>(() => {
+    const cached = readCache<ChatRoomItem[]>(cacheKey);
+    return cached ? applyLocalDraftsToBranchRooms(cached, currentAuthor) : [];
+  });
+  const [loading, setLoading] = useState(() => readCache<ChatRoomItem[]>(cacheKey) === null);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
   const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
   const reloadTimerRef = useRef<number | null>(null);
@@ -29,8 +34,9 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
     setRooms(data);
+    writeCache(cacheKey, data);
     setLoading(false);
-  }, [currentAuthor, fantasies]);
+  }, [currentAuthor, fantasies, cacheKey]);
 
   const scheduleLoad = useCallback(() => {
     if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
@@ -51,6 +57,13 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   }, [currentAuthor]);
 
   useEffect(() => {
+    const cached = readCache<ChatRoomItem[]>(cacheKey);
+    if (cached) {
+      setRooms(applyLocalDraftsToBranchRooms(cached, currentAuthor));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     load();
     const channel = supabase
       .channel(`my-chats-${currentAuthor}`)
@@ -65,17 +78,19 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
       if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
       supabase.removeChannel(channel);
     };
-  }, [currentAuthor, load, scheduleLoad]);
+  }, [currentAuthor, cacheKey, load, scheduleLoad]);
 
   const toggleLike = async (room: ChatRoomItem) => {
     const nextLiked = !room.likedByMe;
-    setRooms((prev) =>
-      prev.map((r) =>
+    setRooms((prev) => {
+      const next = prev.map((r) =>
         r.category === room.category && r.comboKey === room.comboKey
           ? { ...r, likedByMe: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
           : r
-      )
-    );
+      );
+      writeCache(cacheKey, next);
+      return next;
+    });
     if (nextLiked) {
       await supabase
         .from('branch_likes')
@@ -91,9 +106,11 @@ export default function MyChats({ currentAuthor, fantasies, onUnreadChanged, onG
   };
 
   const unsubscribe = async (room: ChatRoomItem) => {
-    setRooms((prev) =>
-      prev.filter((r) => !(r.category === room.category && r.comboKey === room.comboKey))
-    );
+    setRooms((prev) => {
+      const next = prev.filter((r) => !(r.category === room.category && r.comboKey === room.comboKey));
+      writeCache(cacheKey, next);
+      return next;
+    });
     await supabase
       .from('chat_subs')
       .delete()

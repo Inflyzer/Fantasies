@@ -8,12 +8,15 @@ import { deleteChatFiles } from './Upload';
 import { resolveDisplayWords, countUnreadForAuthor } from './Stats';
 import { countDirectUnread } from './Dmlist';
 import { useAppNavigation } from './Nav';
+import { readCache, writeCache, removeCacheByPrefix } from './Cache';
+
+const CHAINS_CACHE_KEY = 'chains_all';
 
 export function useAppSession() {
   const [user, setUser] = useState<any>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [fantasies, setFantasies] = useState<Fantasy[]>([]);
-  const [loadingFantasies, setLoadingFantasies] = useState(true);
+  const [fantasies, setFantasies] = useState<Fantasy[]>(() => readCache<Fantasy[]>(CHAINS_CACHE_KEY) || []);
+  const [loadingFantasies, setLoadingFantasies] = useState(() => readCache<Fantasy[]>(CHAINS_CACHE_KEY) === null);
   const [loadError, setLoadError] = useState('');
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
   const [totalUnread, setTotalUnread] = useState(0);
@@ -38,7 +41,9 @@ export function useAppSession() {
   );
 
   const loadFantasies = useCallback(async (runChatCleanup = false) => {
-    setLoadingFantasies(true);
+    if (readCache<Fantasy[]>(CHAINS_CACHE_KEY) === null) {
+      setLoadingFantasies(true);
+    }
     setLoadError('');
     try {
       const { data, error } = await supabase
@@ -55,10 +60,13 @@ export function useAppSession() {
           steps: unpackFloors(row.steps),
         }));
         setFantasies(parsed);
+        writeCache(CHAINS_CACHE_KEY, parsed);
         if (runChatCleanup) await cleanupOrphanChats(parsed);
       }
     } catch (err: any) {
-      setLoadError(err?.message || 'Ошибка сети при загрузке');
+      if (readCache<Fantasy[]>(CHAINS_CACHE_KEY) === null) {
+        setLoadError(err?.message || 'Ошибка сети при загрузке');
+      }
     } finally {
       setLoadingFantasies(false);
     }
@@ -89,13 +97,19 @@ export function useAppSession() {
       setMyAvatarUrl(null);
       return;
     }
+    const avatarCacheKey = `my_avatar::${displayName.trim().toLowerCase()}`;
+    const cachedAvatar = readCache<string | null>(avatarCacheKey);
+    if (cachedAvatar !== null) setMyAvatarUrl(cachedAvatar);
+
     supabase
       .from('user_avatars')
       .select('url')
       .eq('author', displayName)
       .maybeSingle()
       .then(({ data }) => {
-        setMyAvatarUrl(data?.url || null);
+        const url = data?.url || null;
+        setMyAvatarUrl(url);
+        writeCache(avatarCacheKey, url);
       });
   }, [displayName]);
 
@@ -183,8 +197,6 @@ export function useAppSession() {
 
   const goTo = (nextView: RouteView, reload = false, nextCat?: CategoryId) => {
     nav.resetToView(nextView, nextCat);
-    refreshTotalUnread();
-    refreshDirectUnread();
     if (reload) loadFantasies(true);
   };
 
@@ -195,6 +207,7 @@ export function useAppSession() {
   const handleFantasyDeleted = async (id: string) => {
     const nextList = fantasies.filter((item) => item.id !== id);
     setFantasies(nextList);
+    writeCache(CHAINS_CACHE_KEY, nextList);
     await cleanupOrphanChats(nextList);
   };
 
@@ -204,10 +217,11 @@ export function useAppSession() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    removeCacheByPrefix('');
     setFantasies([]);
     setMyAvatarUrl(null);
     setLoadError('');
-    goTo('hub');
+    nav.resetToView('hub');
   };
 
   const handleDeleteAccount = async () => {
@@ -241,7 +255,12 @@ export function useAppSession() {
     loadError,
     displayPath,
     myAvatarUrl,
-    setMyAvatarUrl,
+    setMyAvatarUrl: (url: string | null) => {
+      setMyAvatarUrl(url);
+      if (displayName) {
+        writeCache(`my_avatar::${displayName.trim().toLowerCase()}`, url);
+      }
+    },
     totalUnread,
     directUnread,
     displayName,

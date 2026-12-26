@@ -3,6 +3,7 @@ import { supabase } from './Client';
 import { type CategoryId, type ChatMessage, type PendingFileItem, type UploadedAttachment } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
 import { getLocalDraft, setLocalDraft } from './Drafts';
+import { readCache, writeCache } from './Cache';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -31,12 +32,13 @@ export function useChatController(
   onRead?: () => void
 ) {
   const draftKey = `${category}::${comboKey}`;
+  const msgCacheKey = `branch_msgs::${category}::${comboKey}`;
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => readCache<ChatMessage[]>(msgCacheKey) || []);
   const [text, setTextState] = useState('');
   const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => readCache<ChatMessage[]>(msgCacheKey) === null);
   const [sending, setSending] = useState(false);
 
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -117,7 +119,14 @@ export function useChatController(
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const cached = readCache<ChatMessage[]>(msgCacheKey);
+    if (cached) {
+      setMessages(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     supabase
       .from('branch_messages')
       .select('id, author, text, created_at, file_url, file_name, file_type, attachments')
@@ -126,7 +135,10 @@ export function useChatController(
       .order('created_at', { ascending: true })
       .then(async ({ data }) => {
         if (!active) return;
-        if (data) setMessages(data);
+        if (data) {
+          setMessages(data);
+          writeCache(msgCacheKey, data.slice(-150));
+        }
         setLoading(false);
         await syncRead();
       });
@@ -142,14 +154,26 @@ export function useChatController(
 
           if (payload.eventType === 'INSERT') {
             const newMsg = payload.new as ChatMessage;
-            setMessages((prev) => (prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]));
+            setMessages((prev) => {
+              const next = prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg];
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
             await syncRead();
           } else if (payload.eventType === 'UPDATE') {
             const upd = payload.new as ChatMessage;
-            setMessages((prev) => prev.map((m) => (m.id === upd.id ? upd : m)));
+            setMessages((prev) => {
+              const next = prev.map((m) => (m.id === upd.id ? upd : m));
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
           } else if (payload.eventType === 'DELETE') {
             const oldId = (payload.old as { id: string }).id;
-            setMessages((prev) => prev.filter((m) => m.id !== oldId));
+            setMessages((prev) => {
+              const next = prev.filter((m) => m.id !== oldId);
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
           }
         }
       )
@@ -159,7 +183,7 @@ export function useChatController(
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [category, comboKey, syncRead]);
+  }, [category, comboKey, msgCacheKey, syncRead]);
 
   const removePendingFile = async (id: string) => {
     const target = pendingRef.current.find((f) => f.id === id);
@@ -274,7 +298,13 @@ export function useChatController(
       const { error } = await supabase.from('branch_messages').update({ text: clean }).eq('id', targetId);
       setSending(false);
       if (error) alert('Не удалось изменить: ' + error.message);
-      else setMessages((prev) => prev.map((m) => (m.id === targetId ? { ...m, text: clean } : m)));
+      else {
+        setMessages((prev) => {
+          const next = prev.map((m) => (m.id === targetId ? { ...m, text: clean } : m));
+          writeCache(msgCacheKey, next.slice(-150));
+          return next;
+        });
+      }
       return;
     }
 
@@ -309,7 +339,11 @@ export function useChatController(
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
-      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+      setMessages((prev) => {
+        const next = prev.some((m) => m.id === data.id) ? prev : [...prev, data];
+        writeCache(msgCacheKey, next.slice(-150));
+        return next;
+      });
       if (!isGlobal) {
         await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
         await syncRead();
@@ -328,7 +362,11 @@ export function useChatController(
     const pathsToDelete = targetMsg ? extractStoragePathsFromMessage(targetMsg) : [];
     const { error } = await supabase.from('branch_messages').delete().eq('id', id);
     if (!error) {
-      setMessages((prev) => prev.filter((m) => m.id !== id));
+      setMessages((prev) => {
+        const next = prev.filter((m) => m.id !== id);
+        writeCache(msgCacheKey, next.slice(-150));
+        return next;
+      });
       if (pathsToDelete.length > 0) await deleteChatFiles(pathsToDelete);
     } else {
       alert('Ошибка удаления: ' + error.message);

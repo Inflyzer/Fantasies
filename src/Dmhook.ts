@@ -9,6 +9,7 @@ import {
   purgeDirectRoomIfEmpty,
 } from './Dmlist';
 import { getLocalDraft, setLocalDraft } from './Drafts';
+import { readCache, writeCache } from './Cache';
 
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
@@ -48,12 +49,13 @@ export function useDirectChatController(
   onRead?: () => void
 ) {
   const roomKey = makeDirectRoomKey(currentAuthor, peerAuthor);
+  const msgCacheKey = `dm_msgs::${roomKey}`;
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => readCache<ChatMessage[]>(msgCacheKey) || []);
   const [text, setTextState] = useState('');
   const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => readCache<ChatMessage[]>(msgCacheKey) === null);
   const [sending, setSending] = useState(false);
 
   const abortsRef = useRef<Map<string, () => void>>(new Map());
@@ -85,7 +87,13 @@ export function useDirectChatController(
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const cached = readCache<ChatMessage[]>(msgCacheKey);
+    if (cached) {
+      setMessages(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     supabase
       .from('direct_messages')
@@ -94,7 +102,11 @@ export function useDirectChatController(
       .order('created_at', { ascending: true })
       .then(async ({ data }) => {
         if (!active) return;
-        if (data) setMessages(data.map(mapRowToMsg));
+        if (data) {
+          const mapped = data.map(mapRowToMsg);
+          setMessages(mapped);
+          writeCache(msgCacheKey, mapped.slice(-150));
+        }
         setLoading(false);
         await syncRead();
       });
@@ -107,14 +119,26 @@ export function useDirectChatController(
         async (payload) => {
           if (payload.eventType === 'INSERT') {
             const newMsg = mapRowToMsg(payload.new);
-            setMessages((prev) => (prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]));
+            setMessages((prev) => {
+              const next = prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg];
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
             await syncRead();
           } else if (payload.eventType === 'UPDATE') {
             const upd = mapRowToMsg(payload.new);
-            setMessages((prev) => prev.map((m) => (m.id === upd.id ? upd : m)));
+            setMessages((prev) => {
+              const next = prev.map((m) => (m.id === upd.id ? upd : m));
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
           } else if (payload.eventType === 'DELETE') {
             const oldId = (payload.old as { id: string }).id;
-            setMessages((prev) => prev.filter((m) => m.id !== oldId));
+            setMessages((prev) => {
+              const next = prev.filter((m) => m.id !== oldId);
+              writeCache(msgCacheKey, next.slice(-150));
+              return next;
+            });
           }
         }
       )
@@ -124,7 +148,7 @@ export function useDirectChatController(
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [roomKey, syncRead]);
+  }, [roomKey, msgCacheKey, syncRead]);
 
   const removePendingFile = async (id: string) => {
     const target = pendingRef.current.find((f) => f.id === id);
@@ -218,7 +242,13 @@ export function useDirectChatController(
         .eq('id', targetId);
       setSending(false);
       if (error) alert('Не удалось изменить: ' + error.message);
-      else setMessages((prev) => prev.map((m) => (m.id === targetId ? { ...m, text: clean } : m)));
+      else {
+        setMessages((prev) => {
+          const next = prev.map((m) => (m.id === targetId ? { ...m, text: clean } : m));
+          writeCache(msgCacheKey, next.slice(-150));
+          return next;
+        });
+      }
       return;
     }
 
@@ -243,7 +273,11 @@ export function useDirectChatController(
       savedItems.forEach((f) => {
         if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
       });
-      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+      setMessages((prev) => {
+        const next = prev.some((m) => m.id === data.id) ? prev : [...prev, data];
+        writeCache(msgCacheKey, next.slice(-150));
+        return next;
+      });
       onRead?.();
     }
   };
@@ -259,7 +293,11 @@ export function useDirectChatController(
 
     const { error } = await supabase.from('direct_messages').delete().eq('id', id);
     if (!error) {
-      setMessages((prev) => prev.filter((m) => m.id !== id));
+      setMessages((prev) => {
+        const next = prev.filter((m) => m.id !== id);
+        writeCache(msgCacheKey, next.slice(-150));
+        return next;
+      });
       if (pathsToDelete.length > 0) await deleteChatFiles(pathsToDelete);
       await purgeDirectRoomIfEmpty(roomKey);
     } else {

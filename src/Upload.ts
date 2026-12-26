@@ -27,13 +27,13 @@ export function startChatFileUpload(
 
     return new Promise<{ attachment: UploadedAttachment | null; error: string | null }>((resolve) => {
       const formData = new FormData();
-      formData.append('cacheControl', '31536000');
       formData.append('', file);
 
       xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/chat-files/${safePath}`);
       xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       xhr.setRequestHeader('x-upsert', 'false');
+      xhr.setRequestHeader('cache-control', '31536000');
 
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));

@@ -8,6 +8,7 @@ import {
 } from './Dmlist';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { useHistoryGuard } from './History';
+import { readCache, writeCache } from './Cache';
 import { SparkArt } from './Arts';
 import DirectChat from './Dmchat';
 
@@ -70,8 +71,12 @@ export default function DirectRooms({
   onUnreadChanged,
   onGoHome,
 }: Props) {
-  const [rooms, setRooms] = useState<DirectRoomItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `direct_rooms::${currentAuthor.trim().toLowerCase()}`;
+  const [rooms, setRooms] = useState<DirectRoomItem[]>(() => {
+    const cached = readCache<DirectRoomItem[]>(cacheKey);
+    return cached ? applyLocalDraftsToDirectRooms(cached, currentAuthor) : [];
+  });
+  const [loading, setLoading] = useState(() => readCache<DirectRoomItem[]>(cacheKey) === null);
   const [openPeer, setOpenPeer] = useState<string | null>(initialPeer);
   const [openFocusMsgId, setOpenFocusMsgId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -122,8 +127,9 @@ export default function DirectRooms({
   const load = useCallback(async () => {
     const data = await fetchDirectRooms(currentAuthor);
     setRooms(data);
+    writeCache(cacheKey, data);
     setLoading(false);
-  }, [currentAuthor]);
+  }, [currentAuthor, cacheKey]);
 
   const scheduleLoad = useCallback(() => {
     if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
@@ -144,6 +150,13 @@ export default function DirectRooms({
   }, [currentAuthor]);
 
   useEffect(() => {
+    const cached = readCache<DirectRoomItem[]>(cacheKey);
+    if (cached) {
+      setRooms(applyLocalDraftsToDirectRooms(cached, currentAuthor));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     load();
     const channel = supabase
       .channel(`dm-rooms-${currentAuthor}`)
@@ -155,7 +168,7 @@ export default function DirectRooms({
       if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
       supabase.removeChannel(channel);
     };
-  }, [currentAuthor, load, scheduleLoad]);
+  }, [currentAuthor, cacheKey, load, scheduleLoad]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -263,6 +276,7 @@ export default function DirectRooms({
     if (!confirm('Убрать все диалоги из списка?')) return;
     const targets = [...rooms];
     setRooms([]);
+    writeCache(cacheKey, []);
     await Promise.all(targets.map((r) => hideDirectDialog(r.roomKey, currentAuthor)));
     onUnreadChanged();
   };

@@ -1,7 +1,7 @@
 import { supabase } from './Client';
 import { type CategoryId, type Fantasy } from './Types';
-import { CATEGORY_LIST, isValidCategory } from './Catalog';
-import { resolveDisplayWords, fetchCardsLikes } from './Stats';
+import { isValidCategory } from './Catalog';
+import { resolveDisplayWords } from './Stats';
 import { getAllLocalDrafts } from './Drafts';
 
 export interface ChatRoomItem {
@@ -75,15 +75,42 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     Infinity
   );
 
-  const [unreadRes, latestPerRoom] = await Promise.all([
+  const [unreadRes, recentMsgsRes, likesRes] = await Promise.all([
     supabase
       .from('branch_messages')
       .select('seq_id, category, combo_key, author')
       .in('combo_key', keys)
       .neq('author', author)
       .gt('seq_id', Number.isFinite(minSeq) ? minSeq : 0),
-    Promise.all(
-      (subs as any[]).map(async (s) => {
+    supabase
+      .from('branch_messages')
+      .select('category, combo_key, seq_id, text, file_type, created_at')
+      .in('combo_key', keys)
+      .order('seq_id', { ascending: false })
+      .limit(Math.max(150, keys.length * 15)),
+    supabase
+      .from('branch_likes')
+      .select('category, combo_key, author')
+      .in('combo_key', keys),
+  ]);
+
+  const lastMsgMap = new Map<string, any>();
+  for (const m of (recentMsgsRes.data || []) as any[]) {
+    const mCat: CategoryId = isValidCategory(m.category) ? m.category : 'fantasies';
+    const uid = `${mCat}::${m.combo_key}`;
+    if (!lastMsgMap.has(uid)) {
+      lastMsgMap.set(uid, m);
+    }
+  }
+
+  const missingSubs = (subs as any[]).filter((s) => {
+    const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
+    return !lastMsgMap.has(`${cat}::${s.combo_key}`);
+  });
+
+  if (missingSubs.length > 0) {
+    const fallbackRows = await Promise.all(
+      missingSubs.map(async (s) => {
         const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
         const { data } = await supabase
           .from('branch_messages')
@@ -94,24 +121,21 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
           .limit(1);
         return { uid: `${cat}::${s.combo_key}`, msg: data?.[0] || null };
       })
-    ),
-  ]);
+    );
+    for (const item of fallbackRows) {
+      if (item.msg) lastMsgMap.set(item.uid, item.msg);
+    }
+  }
 
-  const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-  await Promise.all(
-    CATEGORY_LIST.map(async (catMeta) => {
-      const catId = catMeta.id;
-      const catKeys = subs
-        .filter((s: any) => (isValidCategory(s.category) ? s.category : 'fantasies') === catId)
-        .map((s: any) => String(s.combo_key));
-      if (catKeys.length > 0) {
-        likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, author));
-      }
-    })
-  );
-
-  const lastMsgMap = new Map<string, any>();
-  for (const item of latestPerRoom) lastMsgMap.set(item.uid, item.msg);
+  const likesMap = new Map<string, { count: number; liked: boolean }>();
+  for (const row of (likesRes.data || []) as any[]) {
+    const lCat: CategoryId = isValidCategory(row.category) ? row.category : 'fantasies';
+    const uid = `${lCat}::${row.combo_key}`;
+    const cur = likesMap.get(uid) || { count: 0, liked: false };
+    cur.count += 1;
+    if (row.author === author) cur.liked = true;
+    likesMap.set(uid, cur);
+  }
 
   const readSeqMap = new Map<string, number>();
   for (const s of subs as any[]) {
@@ -149,7 +173,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       }
     }
 
-    const likeInfo = likesByCat.get(cat)?.get(s.combo_key) || { count: 0, liked: false };
+    const likeInfo = likesMap.get(uid) || { count: 0, liked: false };
     const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
     const catFantasies = fantasies.filter((f) => f.category === cat);
     const effectiveTs = draft?.updatedAt || lastMsg?.created_at || '';
