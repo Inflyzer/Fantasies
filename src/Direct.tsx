@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from './Client';
 import { fetchDirectRooms, hideDirectDialog, type DirectRoomItem } from './Dmlist';
+import { useHistoryGuard } from './History';
 import { SparkArt } from './Arts';
 import DirectChat from './Dmchat';
 
@@ -42,8 +43,18 @@ export default function DirectRooms({
     }
   }, [searchOpen]);
 
+  useHistoryGuard(searchOpen && openPeer === null, '__dmListSearch', () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    return true;
+  });
+
   const handleOpenRoom = (peer: string) => {
     setMenuOpen(false);
+    if (window.history.state?.__dmListSearch) {
+      setSearchOpen(false);
+      setSearchQuery('');
+    }
     setOpenPeer(peer);
     onSelectPeer?.(peer);
   };
@@ -103,6 +114,10 @@ export default function DirectRooms({
   };
 
   const handleCloseSearch = () => {
+    if (window.history.state?.__dmListSearch) {
+      window.history.back();
+      return;
+    }
     setSearchOpen(false);
     setSearchQuery('');
   };

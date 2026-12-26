@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './Client';
 import { useDirectChatController } from './Dmhook';
+import { useHistoryGuard } from './History';
 import { SparkArt } from './Arts';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
@@ -29,6 +30,14 @@ export default function DirectChat({
   const [searchQuery, setSearchQuery] = useState('');
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
+
+  useHistoryGuard(searchOpen, '__dmChatSearch', () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setMatchIds([]);
+    setMatchCursor(0);
+    return true;
+  });
 
   useEffect(() => {
     let active = true;
@@ -81,6 +90,10 @@ export default function DirectChat({
   };
 
   const handleCloseSearch = () => {
+    if (window.history.state?.__dmChatSearch) {
+      window.history.back();
+      return;
+    }
     setSearchOpen(false);
     setSearchQuery('');
     setMatchIds([]);
