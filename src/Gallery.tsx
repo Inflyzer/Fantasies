@@ -19,6 +19,8 @@ interface Props {
   deletingId: string | null;
   deletingAll: boolean;
   savingOrder: boolean;
+  quickActionsEnabled: boolean;
+  onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
@@ -33,7 +35,6 @@ export default function Gallery(props: Props) {
   const [zipPct, setZipPct] = useState<number | null>(null);
   const [isDraggingTile, setIsDraggingTile] = useState(false);
   const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
-  const [showQuickActions, setShowQuickActions] = useState(false);
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -62,6 +63,8 @@ export default function Gallery(props: Props) {
     setZipPct(null);
   };
 
+  const showQuickActions = props.quickActionsEnabled && !isDraggingTile;
+
   return (
     <div className="album-inner">
       <TopBar
@@ -79,7 +82,7 @@ export default function Gallery(props: Props) {
         deletingAll={props.deletingAll}
         albumCopied={copiedKey === 'album'}
         onBack={() => window.history.back()}
-        onCounterClick={() => setShowQuickActions((prev) => !prev)}
+        onCounterClick={props.onToggleQuickActions}
         onAddPhotos={() => fileInputRef.current?.click()}
         onDownloadZip={handleDownloadZip}
         onShareAlbum={handleShareAlbum}

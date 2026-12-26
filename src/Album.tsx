@@ -27,6 +27,7 @@ interface Props {
 export default function Album(props: Props) {
   const [deletingAll, setDeletingAll] = useState(false);
   const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
+  const [quickActionsEnabled, setQuickActionsEnabled] = useState(false);
 
   useEffect(() => {
     if (props.viewMode !== 'carousel') setSlideAnim('none');
@@ -114,6 +115,8 @@ export default function Album(props: Props) {
           deletingId={props.deletingId}
           deletingAll={deletingAll}
           savingOrder={props.savingOrder}
+          quickActionsEnabled={quickActionsEnabled}
+          onToggleQuickActions={() => setQuickActionsEnabled((prev) => !prev)}
           onSelectPhoto={(idx) => {
             setSlideAnim('none');
             props.onStateChange('carousel', idx, true);

@@ -20,7 +20,11 @@ export default function Deck({
   const trackRef = useRef<HTMLDivElement>(null);
 
   const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number>(0);
   const lastTouchX = useRef<number>(0);
+  const lastTouchY = useRef<number>(0);
+  const movedRef = useRef<boolean>(false);
+  const suppressClickRef = useRef<boolean>(false);
   const dragOffsetRef = useRef<number>(0);
   const swipeDirRef = useRef<'next' | 'prev' | null>(null);
   const busyRef = useRef(false);
@@ -96,10 +100,13 @@ export default function Deck({
   if (!currentPhoto) return null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (total <= 1 || busyRef.current) return;
-    const x = e.touches[0].clientX;
-    touchStartX.current = x;
-    lastTouchX.current = x;
+    if (busyRef.current) return;
+    const t = e.touches[0];
+    touchStartX.current = t.clientX;
+    touchStartY.current = t.clientY;
+    lastTouchX.current = t.clientX;
+    lastTouchY.current = t.clientY;
+    movedRef.current = false;
     dragOffsetRef.current = 0;
 
     const track = trackRef.current;
@@ -108,29 +115,48 @@ export default function Deck({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
-    const x = e.touches[0].clientX;
-    lastTouchX.current = x;
-    const diff = x - touchStartX.current;
-    dragOffsetRef.current = diff;
+    const t = e.touches[0];
+    lastTouchX.current = t.clientX;
+    lastTouchY.current = t.clientY;
+    const diffX = t.clientX - touchStartX.current;
+    const diffY = t.clientY - touchStartY.current;
+
+    if (Math.hypot(diffX, diffY) > 8) {
+      movedRef.current = true;
+    }
+
+    if (total <= 1) return;
+    dragOffsetRef.current = diffX;
 
     const track = trackRef.current;
-    if (track) track.style.transform = `translate3d(${diff}px, 0, 0)`;
+    if (track) track.style.transform = `translate3d(${diffX}px, 0, 0)`;
   };
 
   const handleTouchEnd = () => {
     if (touchStartX.current === null) return;
-    const diff = lastTouchX.current - touchStartX.current;
+    const diffX = lastTouchX.current - touchStartX.current;
+    const diffY = lastTouchY.current - touchStartY.current;
+    const wasTap = !movedRef.current && Math.hypot(diffX, diffY) <= 8;
     touchStartX.current = null;
+
+    if (wasTap) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 350);
+      window.history.back();
+      return;
+    }
 
     const track = trackRef.current;
     const width = stageRef.current?.clientWidth || 340;
     const threshold = Math.min(55, width * 0.16);
 
-    if (Math.abs(diff) > threshold && total > 1) {
+    if (Math.abs(diffX) > threshold && total > 1) {
       busyRef.current = true;
-      const goNextSlide = diff < 0;
+      const goNextSlide = diffX < 0;
       swipeDirRef.current = goNextSlide ? 'next' : 'prev';
-      dragOffsetRef.current = diff;
+      dragOffsetRef.current = diffX;
 
       if (goNextSlide) onNext();
       else onPrev();
@@ -141,6 +167,11 @@ export default function Deck({
     }
   };
 
+  const handleStageClick = () => {
+    if (suppressClickRef.current || busyRef.current) return;
+    window.history.back();
+  };
+
   return (
     <div
       ref={stageRef}
@@ -149,6 +180,7 @@ export default function Deck({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
+      onClick={handleStageClick}
     >
       <div ref={trackRef} className="album-carousel-track">
         {prevPhoto && (
