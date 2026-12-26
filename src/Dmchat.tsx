@@ -34,7 +34,6 @@ export default function DirectChat({
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
   const [jumpMsgId, setJumpMsgId] = useState<string | null>(initialFocusMsgId);
-  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
 
   useEffect(() => {
     setJumpMsgId(initialFocusMsgId ?? null);
@@ -45,40 +44,6 @@ export default function DirectChat({
     const timer = window.setTimeout(() => setJumpMsgId(null), 2600);
     return () => window.clearTimeout(timer);
   }, [jumpMsgId]);
-
-  useEffect(() => {
-    let baseH = window.innerHeight;
-    const syncViewport = () => {
-      const vv = window.visualViewport;
-      if (!vv) {
-        setVvStyle(undefined);
-        return;
-      }
-      if (vv.height > baseH) baseH = vv.height;
-      const kbOpen = baseH - vv.height > 110;
-      if (kbOpen) {
-        setVvStyle({
-          top: `${vv.offsetTop}px`,
-          height: `${vv.height}px`,
-          bottom: 'auto',
-        });
-      } else {
-        setVvStyle(undefined);
-      }
-    };
-
-    syncViewport();
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
-    return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-    };
-  }, []);
 
   useHistoryGuard(searchOpen, '__dmChatSearch', () => {
     setSearchOpen(false);
@@ -194,7 +159,6 @@ export default function DirectChat({
       className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
         c.editingMsgId ? 'is-editing' : ''
       }`}
-      style={vvStyle}
     >
       <div className="chat-inner">
         {menuOpen && (

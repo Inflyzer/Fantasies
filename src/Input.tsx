@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { type PendingFileItem } from './Types';
 import { useVoiceRecorder, formatVoiceDuration } from './Mic';
 import AudioPlayer from './Audio';
@@ -30,10 +30,19 @@ export default function ChatInputBar({
   onSubmit,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const voice = useVoiceRecorder((audioFile) => {
     onFilesSelect([audioFile]);
   });
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const nextH = Math.min(el.scrollHeight, 120);
+    el.style.height = `${Math.max(44, nextH)}px`;
+  }, [text, editingMsgId]);
 
   const isAnyUploading = pendingFiles.some((f) => f.uploading);
   const hasContent = Boolean(text.trim()) || pendingFiles.length > 0;
@@ -192,14 +201,15 @@ export default function ChatInputBar({
             </button>
           )}
           <div className="chat-input-wrap">
-            <input
-              type="search"
+            <textarea
+              ref={textareaRef}
+              rows={1}
               name="chat_message_body"
-              autoComplete="one-time-code"
+              autoComplete="off"
               autoCorrect="off"
               autoCapitalize="sentences"
               spellCheck={false}
-              enterKeyHint="send"
+              enterKeyHint="enter"
               data-form-type="other"
               data-lpignore="true"
               className="chat-input"

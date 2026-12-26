@@ -21,6 +21,12 @@
   box-sizing: border-box;
 }
 
+.chat-overlay.is-searching,
+.chat-overlay.is-editing,
+body.kb-open .chat-overlay {
+  bottom: 0;
+}
+
 .chat-inner {
   width: 100%;
   max-width: none;
@@ -180,6 +186,7 @@
   font-size: 14px;
   color: #fff;
   line-height: 1.4;
+  white-space: pre-wrap;
   word-break: break-word;
 }
 
@@ -260,14 +267,12 @@
   z-index: 20;
   flex-shrink: 0;
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
   gap: 0;
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 44px;
   min-height: 44px;
-  max-height: 44px;
   box-sizing: border-box;
 }
 
@@ -464,10 +469,11 @@
   z-index: 1;
   flex: 1;
   min-width: 0;
-  height: 44px;
+  min-height: 44px;
   margin: 0;
   padding: 0;
   display: flex;
+  align-items: center;
   box-sizing: border-box;
 }
 
@@ -489,14 +495,19 @@
 
 .chat-input {
   width: 100%;
-  height: 44px;
+  min-height: 44px;
+  max-height: 120px;
   margin: 0;
-  padding: 0 12px;
+  padding: 11px 12px;
   border-radius: 0 !important;
   border: none !important;
   background: transparent !important;
   color: #fff;
+  font-family: inherit;
   font-size: 14px;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: auto;
   outline: none;
   box-sizing: border-box;
 }

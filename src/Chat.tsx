@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
@@ -34,41 +34,6 @@ export default function Chat({
   const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCursor, setMatchCursor] = useState(0);
-  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
-
-  useEffect(() => {
-    let baseH = window.innerHeight;
-    const syncViewport = () => {
-      const vv = window.visualViewport;
-      if (!vv) {
-        setVvStyle(undefined);
-        return;
-      }
-      if (vv.height > baseH) baseH = vv.height;
-      const kbOpen = baseH - vv.height > 110;
-      if (kbOpen) {
-        setVvStyle({
-          top: `${vv.offsetTop}px`,
-          height: `${vv.height}px`,
-          bottom: 'auto',
-        });
-      } else {
-        setVvStyle(undefined);
-      }
-    };
-
-    syncViewport();
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
-    return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-    };
-  }, []);
 
   useHistoryGuard(searchOpen, '__branchChatSearch', () => {
     setSearchOpen(false);
@@ -169,7 +134,6 @@ export default function Chat({
       className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''} ${
         c.editingMsgId ? 'is-editing' : ''
       }`}
-      style={vvStyle}
     >
       <div className="chat-inner">
         {searchOpen ? (
