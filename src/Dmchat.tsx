@@ -10,6 +10,7 @@ import ChatSearchBar from './Chatsearch';
 interface Props {
   currentAuthor: string;
   peerAuthor: string;
+  initialFocusMsgId?: string | null;
   themeClass?: string;
   onRead?: () => void;
   onClose: () => void;
@@ -19,6 +20,7 @@ interface Props {
 export default function DirectChat({
   currentAuthor,
   peerAuthor,
+  initialFocusMsgId = null,
   themeClass = 'ptheme-malachite',
   onRead,
   onClose,
@@ -31,7 +33,18 @@ export default function DirectChat({
   const [searchQuery, setSearchQuery] = useState('');
   const [matchIds, setMatchIds] = useState<string[]>([]);
   const [matchCursor, setMatchCursor] = useState(0);
+  const [jumpMsgId, setJumpMsgId] = useState<string | null>(initialFocusMsgId);
   const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
+
+  useEffect(() => {
+    setJumpMsgId(initialFocusMsgId ?? null);
+  }, [initialFocusMsgId, peerAuthor]);
+
+  useEffect(() => {
+    if (!jumpMsgId) return;
+    const timer = window.setTimeout(() => setJumpMsgId(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [jumpMsgId]);
 
   useEffect(() => {
     const syncViewport = () => {
@@ -153,7 +166,11 @@ export default function DirectChat({
     setMatchCursor((prev) => (prev + 1) % matchIds.length);
   };
 
-  const currentMatchId = matchIds.length > 0 ? matchIds[matchCursor] || null : null;
+  const currentMatchId = searchOpen
+    ? matchIds.length > 0
+      ? matchIds[matchCursor] || null
+      : null
+    : jumpMsgId;
 
   return (
     <div className={`chat-overlay ${themeClass} ${searchOpen ? 'is-searching' : ''}`} style={vvStyle}>
@@ -292,8 +309,6 @@ export default function DirectChat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
-          dialogTitle={peerAuthor}
-          dialogAvatar={peerAvatar}
           searchOpen={searchOpen}
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}
