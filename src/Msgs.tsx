@@ -3,6 +3,7 @@ import { type AttachmentItem, type ChatMessage } from './Types';
 import { supabase } from './Client';
 import { SparkArt } from './Arts';
 import { MsgFile } from './Attach';
+import { IconCopy, IconEdit, IconTrash } from './Acticons';
 
 interface Props {
   messages: ChatMessage[];
@@ -17,6 +18,14 @@ interface Props {
   onSelectSearchMatch?: (msgId: string) => void;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
+}
+
+interface MsgMenuState {
+  msg: ChatMessage;
+  isMine: boolean;
+  top: number;
+  left?: number;
+  right?: number;
 }
 
 function formatMsgTime(iso: string) {
@@ -65,6 +74,24 @@ function renderHighlightedText(text: string, query: string) {
   );
 }
 
+async function copyTextToClipboard(text: string) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch {}
+    ta.remove();
+  }
+}
+
 export default function ChatList({
   messages,
   loading,
@@ -83,8 +110,13 @@ export default function ChatList({
   const msgNodesRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
+  const [activeMenu, setActiveMenu] = useState<MsgMenuState | null>(null);
 
   const isListSearch = searchOpen && searchMode === 'list';
+
+  useEffect(() => {
+    setActiveMenu(null);
+  }, [searchOpen, isListSearch, editingMsgId]);
 
   useEffect(() => {
     if (!editingMsgId && !searchOpen && !isListSearch && !activeMatchId) {
@@ -165,6 +197,51 @@ export default function ChatList({
     return [];
   };
 
+  const handleBubbleTap = (
+    e: React.MouseEvent<HTMLDivElement>,
+    m: ChatMessage,
+    isMine: boolean
+  ) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('img, video, audio, a, button, input, .custom-audio')) return;
+
+    const sel = window.getSelection()?.toString();
+    if (sel && sel.length > 0) return;
+
+    const hasText = Boolean(m.text && m.text.trim());
+    if (!isMine && !hasText) return;
+
+    if (activeMenu?.msg.id === m.id) {
+      setActiveMenu(null);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const itemCount = (hasText ? 1 : 0) + (isMine && hasText ? 1 : 0) + (isMine ? 1 : 0);
+    const estHeight = itemCount * 45 + 6;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top =
+      spaceBelow >= estHeight + 12
+        ? rect.bottom + 4
+        : Math.max(52, rect.top - estHeight - 4);
+
+    if (isMine) {
+      setActiveMenu({
+        msg: m,
+        isMine: true,
+        top,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    } else {
+      setActiveMenu({
+        msg: m,
+        isMine: false,
+        top,
+        left: Math.max(12, rect.left),
+      });
+    }
+  };
+
   if (isListSearch) {
     const q = searchQuery.trim();
     return (
@@ -207,7 +284,13 @@ export default function ChatList({
   }
 
   return (
-    <div ref={containerRef} className="chat-messages">
+    <div
+      ref={containerRef}
+      className="chat-messages"
+      onScroll={() => {
+        if (activeMenu) setActiveMenu(null);
+      }}
+    >
       {loading ? (
         <p className="chat-empty">Загрузка чата...</p>
       ) : messages.length === 0 ? (
@@ -217,13 +300,19 @@ export default function ChatList({
           const isMine = m.author === currentAuthor;
           const files = getFiles(m);
           const isActiveMatch = activeMatchId === m.id;
+          const hasText = Boolean(m.text && m.text.trim());
+          const canOpenMenu = isMine || hasText;
+          const isMenuTarget = activeMenu?.msg.id === m.id;
 
           if (isMine) {
             return (
               <div
                 key={m.id}
                 ref={(el) => setMsgNode(m.id, el)}
-                className={`chat-msg mine ${isActiveMatch ? 'is-search-focus' : ''}`}
+                onClick={(e) => handleBubbleTap(e, m, true)}
+                className={`chat-msg mine is-tappable ${isActiveMatch ? 'is-search-focus' : ''} ${
+                  isMenuTarget ? 'is-menu-target' : ''
+                }`}
               >
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
@@ -235,14 +324,6 @@ export default function ChatList({
                 )}
                 <div className="chat-msg-footer">
                   <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                  {m.text && (
-                    <button type="button" className="msg-edit-btn" onClick={() => onEdit(m)} title="Редактировать">
-                      ✎
-                    </button>
-                  )}
-                  <button type="button" className="msg-del-btn" onClick={() => onDelete(m.id)} title="Удалить">
-                    ✕
-                  </button>
                 </div>
               </div>
             );
@@ -253,7 +334,10 @@ export default function ChatList({
               <div
                 key={m.id}
                 ref={(el) => setMsgNode(m.id, el)}
-                className={`chat-msg is-peer-direct ${isActiveMatch ? 'is-search-focus' : ''}`}
+                onClick={(e) => handleBubbleTap(e, m, false)}
+                className={`chat-msg is-peer-direct ${canOpenMenu ? 'is-tappable' : ''} ${
+                  isActiveMatch ? 'is-search-focus' : ''
+                } ${isMenuTarget ? 'is-menu-target' : ''}`}
               >
                 {files.map((f, i) => (
                   <MsgFile key={i} file={f} onPreview={setPreviewImg} />
@@ -285,7 +369,10 @@ export default function ChatList({
 
               <div
                 ref={(el) => setMsgNode(m.id, el)}
-                className={`chat-msg ${isActiveMatch ? 'is-search-focus' : ''}`}
+                onClick={(e) => handleBubbleTap(e, m, false)}
+                className={`chat-msg ${canOpenMenu ? 'is-tappable' : ''} ${
+                  isActiveMatch ? 'is-search-focus' : ''
+                } ${isMenuTarget ? 'is-menu-target' : ''}`}
               >
                 <div className="chat-msg-author">{m.author}</div>
                 {files.map((f, i) => (
@@ -303,6 +390,75 @@ export default function ChatList({
             </div>
           );
         })
+      )}
+
+      {activeMenu && (
+        <>
+          <div
+            className="msg-context-backdrop"
+            onTouchStart={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setActiveMenu(null)}
+          />
+          <div
+            className="msg-context-menu"
+            style={{
+              top: activeMenu.top,
+              left: activeMenu.left,
+              right: activeMenu.right,
+            }}
+          >
+            {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+              <button
+                type="button"
+                className="chat-dropdown-item"
+                onClick={async () => {
+                  const txt = activeMenu.msg.text;
+                  setActiveMenu(null);
+                  await copyTextToClipboard(txt);
+                }}
+              >
+                <IconCopy />
+                <span>Скопировать</span>
+              </button>
+            )}
+
+            {activeMenu.isMine && Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+              <button
+                type="button"
+                className="chat-dropdown-item"
+                onClick={() => {
+                  const target = activeMenu.msg;
+                  setActiveMenu(null);
+                  onEdit(target);
+                }}
+              >
+                <IconEdit />
+                <span>Изменить</span>
+              </button>
+            )}
+
+            {activeMenu.isMine && (
+              <>
+                {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
+                  <div className="chat-dropdown-divider" />
+                )}
+                <button
+                  type="button"
+                  className="chat-dropdown-item is-danger"
+                  onClick={() => {
+                    const id = activeMenu.msg.id;
+                    setActiveMenu(null);
+                    onDelete(id);
+                  }}
+                >
+                  <IconTrash />
+                  <span>Удалить</span>
+                </button>
+              </>
+            )}
+          </div>
+        </>
       )}
 
       {previewImg && (
