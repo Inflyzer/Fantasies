@@ -257,6 +257,15 @@
   box-sizing: border-box;
 }
 
+.chat-search-input::-webkit-search-decoration,
+.chat-search-input::-webkit-search-cancel-button,
+.chat-search-input::-webkit-search-results-button,
+.chat-search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .chat-search-input::placeholder {
   color: var(--t-accent);
   opacity: 0.7;
@@ -291,6 +300,9 @@
   flex-direction: column;
   gap: 0;
   padding: 0;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
   box-sizing: border-box;
 }
 
