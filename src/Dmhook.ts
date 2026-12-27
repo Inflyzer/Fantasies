@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './Client';
-import { type ChatMessage, type PendingFileItem, type UploadedAttachment } from './Types';
-import { startChatFileUpload, deleteChatFiles } from './Upload';
+import { type ChatMessage } from './Types';
+import { deleteChatFiles } from './Upload';
 import {
   makeDirectRoomKey,
   markDirectRead,
@@ -10,6 +10,7 @@ import {
 } from './Dmlist';
 import { getLocalDraft, setLocalDraft } from './Drafts';
 import { readCache, writeCache } from './Cache';
+import { useChatAttachments } from './Attachhook';
 
 const PAGE_SIZE = 50;
 
@@ -56,17 +57,12 @@ export function useDirectChatController(
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => readCache<ChatMessage[]>(msgCacheKey) || []);
   const [text, setTextState] = useState('');
-  const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => readCache<ChatMessage[]>(msgCacheKey) === null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [firstUnreadId, setFirstUnreadId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-
-  const abortsRef = useRef<Map<string, () => void>>(new Map());
-  const pendingRef = useRef<PendingFileItem[]>([]);
-  pendingRef.current = pendingFiles;
 
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
@@ -76,6 +72,12 @@ export function useDirectChatController(
   const loadingOlderRef = useRef(false);
   const hasMoreOlderRef = useRef(false);
   hasMoreOlderRef.current = hasMoreOlder;
+
+  const handleBeforeAttach = useCallback(() => {
+    setEditingMsgId(null);
+  }, []);
+
+  const att = useChatAttachments(handleBeforeAttach);
 
   const setText = useCallback(
     (val: string) => {
@@ -265,65 +267,6 @@ export function useDirectChatController(
     setLoadingOlder(false);
   }, [roomKey]);
 
-  const removePendingFile = async (id: string) => {
-    const target = pendingRef.current.find((f) => f.id === id);
-    abortsRef.current.get(id)?.();
-    abortsRef.current.delete(id);
-    if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
-    setPendingFiles((prev) => prev.filter((f) => f.id !== id));
-    if (target?.uploaded?.storagePath) await deleteChatFiles([target.uploaded.storagePath]);
-  };
-
-  const clearAllPending = async () => {
-    const items = [...pendingRef.current];
-    abortsRef.current.forEach((abort) => abort());
-    abortsRef.current.clear();
-    items.forEach((f) => {
-      if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
-    });
-    setPendingFiles([]);
-    const paths = items.map((f) => f.uploaded?.storagePath || '').filter(Boolean);
-    if (paths.length > 0) await deleteChatFiles(paths);
-  };
-
-  const handleFilesSelect = (files: File[]) => {
-    setEditingMsgId(null);
-    for (const file of files) {
-      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const previewUrl = URL.createObjectURL(file);
-      const newItem: PendingFileItem = {
-        id,
-        name: file.name,
-        type: file.type,
-        previewUrl,
-        progress: 0,
-        uploading: true,
-        uploaded: null,
-      };
-      setPendingFiles((prev) => [...prev, newItem]);
-
-      const { promise, abort } = startChatFileUpload(file, (pct) => {
-        setPendingFiles((prev) => prev.map((it) => (it.id === id ? { ...it, progress: pct } : it)));
-      });
-      abortsRef.current.set(id, abort);
-
-      promise.then(({ attachment, error }) => {
-        abortsRef.current.delete(id);
-        if (error) {
-          if (error !== 'ABORTED') alert(`Ошибка загрузки «${file.name}»: ${error}`);
-          URL.revokeObjectURL(previewUrl);
-          setPendingFiles((prev) => prev.filter((it) => it.id !== id));
-        } else if (attachment) {
-          setPendingFiles((prev) =>
-            prev.map((it) =>
-              it.id === id ? { ...it, uploading: false, progress: 100, uploaded: attachment } : it
-            )
-          );
-        }
-      });
-    }
-  };
-
   const startEditingMsg = (m: ChatMessage) => {
     setEditingMsgId(m.id);
     setTextState(m.text);
@@ -338,12 +281,12 @@ export function useDirectChatController(
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = text.trim();
-    const isAnyUploading = pendingFiles.some((f) => f.uploading);
-    const readyAttachments = pendingFiles
-      .map((f) => f.uploaded)
-      .filter(Boolean) as UploadedAttachment[];
+    const { savedItems, readyAttachments } = att.takePendingSnapshot();
 
-    if ((!clean && readyAttachments.length === 0) || sending || isAnyUploading) return;
+    if ((!clean && readyAttachments.length === 0) || sending || att.isAnyUploading) {
+      if (savedItems.length > 0) att.restorePendingSnapshot(savedItems);
+      return;
+    }
     setSending(true);
 
     if (editingMsgId) {
@@ -367,10 +310,8 @@ export function useDirectChatController(
       return;
     }
 
-    const savedItems = [...pendingFiles];
     setTextState('');
     setLocalDraft(currentAuthor, 'direct', roomKey, '');
-    setPendingFiles([]);
     setFirstUnreadId(null);
 
     const { data, error } = await sendDirectMessage(
@@ -384,11 +325,9 @@ export function useDirectChatController(
       alert('Не удалось отправить: ' + error.message);
       setTextState(clean);
       setLocalDraft(currentAuthor, 'direct', roomKey, clean);
-      setPendingFiles(savedItems);
+      att.restorePendingSnapshot(savedItems);
     } else if (data) {
-      savedItems.forEach((f) => {
-        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
-      });
+      att.revokePreviewUrls(savedItems);
       setMessages((prev) => {
         const next = prev.some((m) => m.id === data.id) ? prev : [...prev, data];
         writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
@@ -425,7 +364,7 @@ export function useDirectChatController(
     messages,
     text,
     setText,
-    pendingFiles,
+    pendingFiles: att.pendingFiles,
     editingMsgId,
     startEditingMsg,
     cancelEditingMsg,
@@ -436,9 +375,9 @@ export function useDirectChatController(
     loadOlderMessages,
     sending,
     syncRead,
-    removePendingFile,
-    clearAllPending,
-    handleFilesSelect,
+    removePendingFile: att.removePendingFile,
+    clearAllPending: att.clearAllPending,
+    handleFilesSelect: att.handleFilesSelect,
     handleSend,
     handleDeleteMsg,
   };
