@@ -9,6 +9,7 @@ import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
+import AvaCrop from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -49,6 +50,7 @@ export default function Grid({
   const [copiedImgId, setCopiedImgId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [menuPhotoId, setMenuPhotoId] = useState<string | null>(null);
+  const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -410,9 +412,15 @@ export default function Grid({
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
             const isAlready = avatarUrl === menuPhoto.url;
-            if (!confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
-            closePhotoMenu();
-            onSetAvatar(menuPhoto, true);
+            if (isAlready) {
+              if (!confirm('Удалить аватарку?')) return;
+              closePhotoMenu();
+              onSetAvatar(menuPhoto, true);
+              return;
+            }
+            const target = menuPhoto;
+            setMenuPhotoId(null);
+            setCropPhoto(target);
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
@@ -425,6 +433,16 @@ export default function Grid({
           }}
         />
       )}
+
+      <AvaCrop
+        photo={cropPhoto}
+        saving={savingOrder}
+        onCancel={() => setCropPhoto(null)}
+        onConfirm={(target) => {
+          setCropPhoto(null);
+          onSetAvatar(target, true);
+        }}
+      />
     </div>
   );
 }

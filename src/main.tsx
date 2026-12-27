@@ -12,6 +12,7 @@ import './Audiostyle.css';
 import './Herostyle.css';
 import './Gridstyle.css';
 import './Slidecss.css';
+import './Avacrop.css';
 import './Tabstyle.css';
 
 if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {

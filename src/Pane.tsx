@@ -5,6 +5,7 @@ import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import TopBar from './Topbar';
 import Deck from './Deck';
+import AvaCrop from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -24,7 +25,7 @@ interface Props {
   onGoFirst: () => void;
   onMakeFirst: () => void;
   onShowGrid: () => void;
-  onSetAvatar: (photo: UserPhoto) => void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onDelete: (photo: UserPhoto) => void;
 }
 
@@ -33,6 +34,7 @@ export default function Pane(props: Props) {
   const [downloadingSingle, setDownloadingSingle] = useState(false);
   const [copyingImage, setCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
+  const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -65,6 +67,14 @@ export default function Pane(props: Props) {
     }
   };
 
+  const handleAvatarAction = () => {
+    if (props.isActiveAvatar) {
+      props.onSetAvatar(activePhoto, false);
+    } else {
+      setCropPhoto(activePhoto);
+    }
+  };
+
   return (
     <div className="album-carousel-layer">
       <div className="album-inner is-carousel-view">
@@ -89,7 +99,7 @@ export default function Pane(props: Props) {
           onBack={() => window.history.back()}
           onCounterClick={props.onShowGrid}
           onMakeFirst={props.onMakeFirst}
-          onSetAvatar={() => props.onSetAvatar(activePhoto)}
+          onSetAvatar={handleAvatarAction}
           onGoFirst={props.onGoFirst}
           onDownloadSingle={handleDownloadSingle}
           onSharePhoto={() =>
@@ -110,6 +120,16 @@ export default function Pane(props: Props) {
           onNext={props.onNext}
         />
       </div>
+
+      <AvaCrop
+        photo={cropPhoto}
+        saving={props.settingAvatar}
+        onCancel={() => setCropPhoto(null)}
+        onConfirm={(target) => {
+          setCropPhoto(null);
+          props.onSetAvatar(target, true);
+        }}
+      />
     </div>
   );
 }
