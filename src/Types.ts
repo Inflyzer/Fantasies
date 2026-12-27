@@ -40,6 +40,7 @@ export interface UploadedAttachment extends AttachmentItem {
 
 export interface ChatMessage {
   id: string;
+  seq_id?: number;
   author: string;
   text: string;
   created_at: string;

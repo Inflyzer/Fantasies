@@ -63,6 +63,48 @@ body.kb-open .chat-overlay {
   text-align: center;
 }
 
+.chat-older-loader {
+  align-self: center;
+  padding: 4px 12px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  color: var(--t-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.chat-unread-divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border-hi);
+  color: var(--t-accent);
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.chat-unread-divider::before,
+.chat-unread-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--t-border-hi);
+  opacity: 0.65;
+}
+
+.chat-unread-divider span {
+  flex-shrink: 0;
+  letter-spacing: 0.2px;
+}
+
 .chat-msg-row {
   display: flex;
   align-items: flex-end;

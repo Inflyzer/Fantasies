@@ -11,6 +11,8 @@ import {
 import { getLocalDraft, setLocalDraft } from './Drafts';
 import { readCache, writeCache } from './Cache';
 
+const PAGE_SIZE = 50;
+
 function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
   const urls: string[] = [];
   if (Array.isArray(msg.attachments)) {
@@ -33,6 +35,7 @@ function extractStoragePathsFromMessage(msg: ChatMessage): string[] {
 function mapRowToMsg(row: any): ChatMessage {
   return {
     id: row.id,
+    seq_id: row.seq_id,
     author: row.sender,
     text: row.text || '',
     created_at: row.created_at,
@@ -56,6 +59,9 @@ export function useDirectChatController(
   const [pendingFiles, setPendingFiles] = useState<PendingFileItem[]>([]);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => readCache<ChatMessage[]>(msgCacheKey) === null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
+  const [firstUnreadId, setFirstUnreadId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   const abortsRef = useRef<Map<string, () => void>>(new Map());
@@ -64,6 +70,12 @@ export function useDirectChatController(
 
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
+
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  messagesRef.current = messages;
+  const loadingOlderRef = useRef(false);
+  const hasMoreOlderRef = useRef(false);
+  hasMoreOlderRef.current = hasMoreOlder;
 
   const setText = useCallback(
     (val: string) => {
@@ -87,6 +99,9 @@ export function useDirectChatController(
 
   useEffect(() => {
     let active = true;
+    setFirstUnreadId(null);
+    setHasMoreOlder(false);
+
     const cached = readCache<ChatMessage[]>(msgCacheKey);
     if (cached) {
       setMessages(cached);
@@ -95,21 +110,81 @@ export function useDirectChatController(
       setLoading(true);
     }
 
-    supabase
-      .from('direct_messages')
-      .select('id, sender, text, created_at, file_url, file_name, file_type, attachments')
-      .eq('room_key', roomKey)
-      .order('created_at', { ascending: true })
-      .then(async ({ data }) => {
+    (async () => {
+      const [readRes, latestRes] = await Promise.all([
+        supabase
+          .from('direct_reads')
+          .select('last_read_seq')
+          .eq('room_key', roomKey)
+          .eq('author', currentAuthor)
+          .maybeSingle(),
+        supabase
+          .from('direct_messages')
+          .select('id, seq_id, sender, text, created_at, file_url, file_name, file_type, attachments')
+          .eq('room_key', roomKey)
+          .order('seq_id', { ascending: false })
+          .limit(PAGE_SIZE + 1),
+      ]);
+
+      if (!active) return;
+
+      const lastReadSeq = Number(readRes.data?.last_read_seq || 0);
+      const rawLatest = latestRes.data || [];
+      let more = rawLatest.length > PAGE_SIZE;
+      let pageRows = rawLatest.slice(0, PAGE_SIZE).reverse();
+
+      const oldestLoadedSeq = pageRows.length > 0 ? Number(pageRows[0].seq_id || 0) : 0;
+      const hasUnreadAbove =
+        pageRows.length > 0 &&
+        oldestLoadedSeq > lastReadSeq + 1 &&
+        pageRows.some(
+          (r: any) =>
+            Number(r.seq_id || 0) > lastReadSeq &&
+            String(r.sender || '').toLowerCase() !== currentAuthor.toLowerCase()
+        );
+
+      if (hasUnreadAbove) {
+        const { data: unreadAll } = await supabase
+          .from('direct_messages')
+          .select('id, seq_id, sender, text, created_at, file_url, file_name, file_type, attachments')
+          .eq('room_key', roomKey)
+          .gt('seq_id', lastReadSeq)
+          .order('seq_id', { ascending: true });
+
         if (!active) return;
-        if (data) {
-          const mapped = data.map(mapRowToMsg);
-          setMessages(mapped);
-          writeCache(msgCacheKey, mapped.slice(-150));
+
+        if (unreadAll && unreadAll.length > 0) {
+          pageRows = unreadAll;
+          const firstSeq = Number(unreadAll[0].seq_id || 0);
+          if (firstSeq > 1) {
+            const { data: beforeCheck } = await supabase
+              .from('direct_messages')
+              .select('id')
+              .eq('room_key', roomKey)
+              .lt('seq_id', firstSeq)
+              .limit(1);
+            if (!active) return;
+            more = Boolean(beforeCheck && beforeCheck.length > 0);
+          } else {
+            more = false;
+          }
         }
-        setLoading(false);
-        await syncRead();
-      });
+      }
+
+      const mapped = pageRows.map(mapRowToMsg);
+      const firstUnread = mapped.find(
+        (m) =>
+          Number(m.seq_id || 0) > lastReadSeq &&
+          m.author.toLowerCase() !== currentAuthor.toLowerCase()
+      );
+
+      setMessages(mapped);
+      setHasMoreOlder(more);
+      setFirstUnreadId(firstUnread ? firstUnread.id : null);
+      writeCache(msgCacheKey, mapped.slice(-PAGE_SIZE));
+      setLoading(false);
+      await syncRead();
+    })();
 
     const channel = supabase
       .channel(`dm_${roomKey}`)
@@ -121,7 +196,7 @@ export function useDirectChatController(
             const newMsg = mapRowToMsg(payload.new);
             setMessages((prev) => {
               const next = prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg];
-              writeCache(msgCacheKey, next.slice(-150));
+              writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
               return next;
             });
             await syncRead();
@@ -129,14 +204,14 @@ export function useDirectChatController(
             const upd = mapRowToMsg(payload.new);
             setMessages((prev) => {
               const next = prev.map((m) => (m.id === upd.id ? upd : m));
-              writeCache(msgCacheKey, next.slice(-150));
+              writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
               return next;
             });
           } else if (payload.eventType === 'DELETE') {
             const oldId = (payload.old as { id: string }).id;
             setMessages((prev) => {
               const next = prev.filter((m) => m.id !== oldId);
-              writeCache(msgCacheKey, next.slice(-150));
+              writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
               return next;
             });
           }
@@ -148,7 +223,47 @@ export function useDirectChatController(
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [roomKey, msgCacheKey, syncRead]);
+  }, [roomKey, currentAuthor, msgCacheKey, syncRead]);
+
+  const loadOlderMessages = useCallback(async () => {
+    if (loadingOlderRef.current || !hasMoreOlderRef.current) return;
+    const currentList = messagesRef.current;
+    if (currentList.length === 0) return;
+
+    const oldest = currentList[0];
+    const oldestSeq = Number(oldest.seq_id || 0);
+
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+
+    let query = supabase
+      .from('direct_messages')
+      .select('id, seq_id, sender, text, created_at, file_url, file_name, file_type, attachments')
+      .eq('room_key', roomKey);
+
+    if (oldestSeq > 0) {
+      query = query.lt('seq_id', oldestSeq).order('seq_id', { ascending: false });
+    } else {
+      query = query.lt('created_at', oldest.created_at).order('created_at', { ascending: false });
+    }
+
+    const { data } = await query.limit(PAGE_SIZE + 1);
+    const rows = data || [];
+    const more = rows.length > PAGE_SIZE;
+    const olderMapped = rows.slice(0, PAGE_SIZE).reverse().map(mapRowToMsg);
+
+    setHasMoreOlder(more);
+    if (olderMapped.length > 0) {
+      setMessages((prev) => {
+        const existing = new Set(prev.map((m) => m.id));
+        const unique = olderMapped.filter((m) => !existing.has(m.id));
+        return unique.length > 0 ? [...unique, ...prev] : prev;
+      });
+    }
+
+    loadingOlderRef.current = false;
+    setLoadingOlder(false);
+  }, [roomKey]);
 
   const removePendingFile = async (id: string) => {
     const target = pendingRef.current.find((f) => f.id === id);
@@ -245,7 +360,7 @@ export function useDirectChatController(
       else {
         setMessages((prev) => {
           const next = prev.map((m) => (m.id === targetId ? { ...m, text: clean } : m));
-          writeCache(msgCacheKey, next.slice(-150));
+          writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
           return next;
         });
       }
@@ -256,6 +371,7 @@ export function useDirectChatController(
     setTextState('');
     setLocalDraft(currentAuthor, 'direct', roomKey, '');
     setPendingFiles([]);
+    setFirstUnreadId(null);
 
     const { data, error } = await sendDirectMessage(
       currentAuthor,
@@ -275,7 +391,7 @@ export function useDirectChatController(
       });
       setMessages((prev) => {
         const next = prev.some((m) => m.id === data.id) ? prev : [...prev, data];
-        writeCache(msgCacheKey, next.slice(-150));
+        writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
         return next;
       });
       onRead?.();
@@ -295,7 +411,7 @@ export function useDirectChatController(
     if (!error) {
       setMessages((prev) => {
         const next = prev.filter((m) => m.id !== id);
-        writeCache(msgCacheKey, next.slice(-150));
+        writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
         return next;
       });
       if (pathsToDelete.length > 0) await deleteChatFiles(pathsToDelete);
@@ -314,6 +430,10 @@ export function useDirectChatController(
     startEditingMsg,
     cancelEditingMsg,
     loading,
+    loadingOlder,
+    hasMoreOlder,
+    firstUnreadId,
+    loadOlderMessages,
     sending,
     syncRead,
     removePendingFile,

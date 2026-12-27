@@ -266,6 +266,10 @@ export default function DirectChat({
         <ChatList
           messages={c.messages}
           loading={c.loading}
+          loadingOlder={c.loadingOlder}
+          hasMoreOlder={c.hasMoreOlder}
+          firstUnreadId={c.firstUnreadId}
+          onLoadOlder={c.loadOlderMessages}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
