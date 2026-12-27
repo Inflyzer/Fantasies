@@ -30,6 +30,29 @@ export function triggerPhotoDragHaptic() {
   } catch {}
 }
 
+function findTileIdAtPoint(clientX: number, clientY: number, activeId: string): string | null {
+  const tiles = document.querySelectorAll<HTMLElement>('.photo-grid [data-photo-id]');
+  for (let i = 0; i < tiles.length; i++) {
+    const tile = tiles[i];
+    const id = tile.getAttribute('data-photo-id');
+    if (!id || id === activeId) continue;
+
+    const rect = tile.getBoundingClientRect();
+    const insetX = rect.width * 0.16;
+    const insetY = rect.height * 0.16;
+
+    if (
+      clientX >= rect.left + insetX &&
+      clientX <= rect.right - insetX &&
+      clientY >= rect.top + insetY &&
+      clientY <= rect.bottom - insetY
+    ) {
+      return id;
+    }
+  }
+  return null;
+}
+
 export function useGridDrag({
   canDrag,
   longPressDelay = 0,
@@ -89,29 +112,15 @@ export function useGridDrag({
     const activeId = draggingIdRef.current;
     if (!activeId) return;
 
-    const el = document.elementFromPoint(clientX, clientY);
-    const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
-    const targetId = tile?.getAttribute('data-photo-id');
+    const targetId = findTileIdAtPoint(clientX, clientY, activeId);
 
-    if (!targetId || targetId === activeId) {
+    if (!targetId) {
       lastTargetIdRef.current = null;
       return;
     }
 
     const now = performance.now();
     if (targetId === lastTargetIdRef.current && now - lastSwapAtRef.current < 260) return;
-
-    const rect = tile!.getBoundingClientRect();
-    const insetX = rect.width * 0.16;
-    const insetY = rect.height * 0.16;
-    if (
-      clientX < rect.left + insetX ||
-      clientX > rect.right - insetX ||
-      clientY < rect.top + insetY ||
-      clientY > rect.bottom - insetY
-    ) {
-      return;
-    }
 
     const list =
       latestOrderRef.current ||
@@ -264,21 +273,21 @@ export function useGridDrag({
       }
     };
 
-    window.addEventListener('touchmove', handleTouchMove, { capture: true, passive: false });
-    window.addEventListener('touchend', handleEnd, true);
-    window.addEventListener('touchcancel', handleEnd, true);
-    window.addEventListener('mousemove', handleMouseMove, true);
-    window.addEventListener('mouseup', handleEnd, true);
-    window.addEventListener('click', handleSuppressClickCapture, true);
+    document.addEventListener('touchmove', handleTouchMove, { capture: true, passive: false });
+    document.addEventListener('touchend', handleEnd, true);
+    document.addEventListener('touchcancel', handleEnd, true);
+    document.addEventListener('mousemove', handleMouseMove, true);
+    document.addEventListener('mouseup', handleEnd, true);
+    document.addEventListener('click', handleSuppressClickCapture, true);
 
     return () => {
       clearHoldTimer();
-      window.removeEventListener('touchmove', handleTouchMove, true);
-      window.removeEventListener('touchend', handleEnd, true);
-      window.removeEventListener('touchcancel', handleEnd, true);
-      window.removeEventListener('mousemove', handleMouseMove, true);
-      window.removeEventListener('mouseup', handleEnd, true);
-      window.removeEventListener('click', handleSuppressClickCapture, true);
+      document.removeEventListener('touchmove', handleTouchMove, true);
+      document.removeEventListener('touchend', handleEnd, true);
+      document.removeEventListener('touchcancel', handleEnd, true);
+      document.removeEventListener('mousemove', handleMouseMove, true);
+      document.removeEventListener('mouseup', handleEnd, true);
+      document.removeEventListener('click', handleSuppressClickCapture, true);
     };
   }, [canDrag]);
 
