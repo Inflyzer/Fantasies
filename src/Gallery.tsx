@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
-import { type DropZoneAction } from './Gridrag';
 import { useAlbumDraft } from './Albumdraft';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -36,7 +35,6 @@ export default function Gallery(props: Props) {
   const { copiedKey, triggerShare } = useShareCopy();
   const [zipPct, setZipPct] = useState<number | null>(null);
   const [isDraggingTile, setIsDraggingTile] = useState(false);
-  const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
 
   const draft = useAlbumDraft({
     isOwner: props.isOwner,
@@ -89,7 +87,6 @@ export default function Gallery(props: Props) {
         canUndo={draft.canUndo}
         canReset={draft.canReset}
         isDraggingTile={isDraggingTile}
-        hoverZone={hoverZone}
         uploadingPct={props.uploadingPct}
         zipPct={zipPct}
         deletingAll={props.deletingAll}
@@ -137,10 +134,7 @@ export default function Gallery(props: Props) {
           onSetAvatar={props.onSetAvatar}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
-          onDragStateChange={(dragging, zone) => {
-            setIsDraggingTile(dragging);
-            setHoverZone(zone);
-          }}
+          onDragStateChange={setIsDraggingTile}
         />
       )}
 

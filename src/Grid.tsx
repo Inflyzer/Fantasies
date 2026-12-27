@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
-import { useGridDrag, type DropZoneAction } from './Gridrag';
+import { useGridDrag } from './Gridrag';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
@@ -22,7 +22,7 @@ interface Props {
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
-  onDragStateChange?: (isDragging: boolean, hoverZone: DropZoneAction) => void;
+  onDragStateChange?: (isDragging: boolean) => void;
 }
 
 export default function Grid({
@@ -38,7 +38,6 @@ export default function Grid({
   onEditTapPhoto,
   onEditCommitOrder,
   onSetAvatar,
-  onDelete,
   onQuickSaveOrder,
   onDragStateChange,
 }: Props) {
@@ -63,7 +62,6 @@ export default function Grid({
   const {
     draggingId,
     floating,
-    hoverZone,
     suppressClickRef,
     handleTileTouchStart,
     handleTileMouseDown,
@@ -78,24 +76,12 @@ export default function Grid({
     onDraftChange: (next) => {
       setLocalOrderedPhotos(next);
     },
-    onDragCommit: async (finalList, changed, dropAction, draggedPhoto) => {
+    onDragCommit: async (finalList, changed) => {
       if (editMode) {
         setLocalOrderedPhotos(null);
         if (changed) {
           onEditCommitOrder?.(finalList);
         }
-        return;
-      }
-
-      if (dropAction === 'avatar' && draggedPhoto) {
-        setLocalOrderedPhotos(null);
-        window.setTimeout(() => onSetAvatar(draggedPhoto), 20);
-        return;
-      }
-
-      if (dropAction === 'delete' && draggedPhoto) {
-        setLocalOrderedPhotos(null);
-        window.setTimeout(() => onDelete(draggedPhoto), 20);
         return;
       }
 
@@ -108,11 +94,9 @@ export default function Grid({
     },
   });
 
-  const effectiveHoverZone = editMode ? null : hoverZone;
-
   useEffect(() => {
-    onDragStateChange?.(Boolean(draggingId), effectiveHoverZone);
-  }, [draggingId, effectiveHoverZone, onDragStateChange]);
+    onDragStateChange?.(Boolean(draggingId));
+  }, [draggingId, onDragStateChange]);
 
   const handleQuickCopy = async (photo: UserPhoto) => {
     if (suppressClickRef.current || draggingId) return;
@@ -189,9 +173,7 @@ export default function Grid({
       {floating &&
         createPortal(
           <div
-            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
-              effectiveHoverZone ? `over-${effectiveHoverZone}` : ''
-            }`}
+            className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
             style={{
               width: floating.width,
               height: floating.height,

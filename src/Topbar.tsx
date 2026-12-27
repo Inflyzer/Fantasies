@@ -1,6 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { type DropZoneAction } from './Gridrag';
-import { IconAvatar, IconTrash } from './Acticons';
 import { IconCheck, IconClose, IconReset, IconUndo } from './Navicons';
 import { useOutsideDismiss } from './Dismiss';
 import DropMenu, { type DropMenuProps } from './Dropmenu';
@@ -12,7 +10,6 @@ interface Props extends Omit<DropMenuProps, 'onCloseMenu'> {
   canUndo?: boolean;
   canReset?: boolean;
   isDraggingTile?: boolean;
-  hoverZone?: DropZoneAction;
   uploadingPct?: number | null;
   zipPct?: number | null;
   onBack: () => void;
@@ -138,7 +135,7 @@ export default function TopBar(props: Props) {
         <button
           type="button"
           className="btn-ghost album-top-sq is-confirm"
-          disabled={props.savingOrder}
+          disabled={!props.canReset || props.savingOrder}
           onClick={props.onConfirmEdit}
           aria-label="Сохранить"
         >
@@ -150,29 +147,17 @@ export default function TopBar(props: Props) {
 
   return (
     <div className="album-top-bar">
-      {props.isDraggingTile ? (
-        <div
-          data-drop-zone="avatar"
-          className={`btn-ghost album-top-back album-drop-zone ${
-            props.hoverZone === 'avatar' ? 'is-hover-avatar' : ''
-          }`}
-          aria-label="Сделать аватаркой"
-        >
-          <IconAvatar />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="btn-ghost album-top-back"
-          onClick={props.onBack}
-          aria-label="Назад"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-        </button>
-      )}
+      <button
+        type="button"
+        className="btn-ghost album-top-back"
+        onClick={props.onBack}
+        aria-label="Назад"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+      </button>
 
       <div
         className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
@@ -194,43 +179,31 @@ export default function TopBar(props: Props) {
         )}
       </div>
 
-      {props.isDraggingTile ? (
-        <div
-          data-drop-zone="delete"
-          className={`btn-ghost album-top-trash album-drop-zone ${
-            props.hoverZone === 'delete' ? 'is-hover-delete' : ''
-          }`}
-          aria-label="Удалить"
-        >
-          <IconTrash />
-        </div>
-      ) : (
-        showRightAction && (
-          <div ref={menuRef} className="album-menu-anchor">
-            <button
-              type="button"
-              className="btn-ghost album-top-trash"
-              disabled={props.savingOrder}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Меню"
-            >
-              {props.viewMode === 'grid' && props.uploadingPct !== null ? (
-                <span className="album-pct-label">{props.uploadingPct}%</span>
-              ) : props.viewMode === 'grid' && props.zipPct !== null ? (
-                <span className="album-pct-label">{props.zipPct}%</span>
-              ) : (
-                <IconListMenu />
-              )}
-            </button>
-
-            {menuOpen && (
-              <DropMenu
-                {...props}
-                onCloseMenu={() => setMenuOpen(false)}
-              />
+      {showRightAction && (
+        <div ref={menuRef} className="album-menu-anchor">
+          <button
+            type="button"
+            className="btn-ghost album-top-trash"
+            disabled={props.savingOrder}
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Меню"
+          >
+            {props.viewMode === 'grid' && props.uploadingPct !== null ? (
+              <span className="album-pct-label">{props.uploadingPct}%</span>
+            ) : props.viewMode === 'grid' && props.zipPct !== null ? (
+              <span className="album-pct-label">{props.zipPct}%</span>
+            ) : (
+              <IconListMenu />
             )}
-          </div>
-        )
+          </button>
+
+          {menuOpen && (
+            <DropMenu
+              {...props}
+              onCloseMenu={() => setMenuOpen(false)}
+            />
+          )}
+        </div>
       )}
     </div>
   );
