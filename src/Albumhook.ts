@@ -426,7 +426,11 @@ export function useProfilePhotos(
     if (!silent && !confirm('Удалить эту фотографию?')) return;
 
     setDeletingId(photo.id);
-    const { error } = await supabase.from('user_photos').delete().eq('id', photo.id);
+    const fadeDelay = silent ? Promise.resolve() : new Promise((r) => window.setTimeout(r, 240));
+    const [{ error }] = await Promise.all([
+      supabase.from('user_photos').delete().eq('id', photo.id),
+      fadeDelay,
+    ]);
 
     if (error) {
       alert('Ошибка удаления: ' + error.message);

@@ -24,7 +24,7 @@ interface Props {
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
   onSetAvatar: (photo: UserPhoto) => void;
-  onDelete: (photo: UserPhoto) => void;
+  onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onDragStateChange?: (isDragging: boolean) => void;
 }
@@ -351,8 +351,10 @@ export default function Grid({
   };
 
   const handleMenuDelete = (photo: UserPhoto) => {
+    if (savingOrder || deletingId) return;
+    if (!confirm('Удалить эту фотографию?')) return;
     closePhotoMenu();
-    onDelete(photo);
+    onDelete(photo, true);
   };
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;

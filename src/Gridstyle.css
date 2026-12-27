@@ -196,6 +196,8 @@
   background: var(--t-card);
   border: 1px solid var(--t-border);
   cursor: pointer;
+  opacity: 1;
+  transition: opacity 230ms ease;
   will-change: transform, opacity;
   box-sizing: border-box;
 }
@@ -213,10 +215,9 @@
 }
 
 .photo-grid-item.is-removing-tile {
-  transform: scale(0.62);
-  opacity: 0;
+  opacity: 0 !important;
   pointer-events: none;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  transition: opacity 230ms ease !important;
 }
 
 .photo-corner-btn {
@@ -379,10 +380,6 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-}
-
-.photo-modal-actions .album-dropdown-item + .album-dropdown-item {
-  border-top: 1px solid var(--t-border);
 }
 
 @keyframes photoModalFade {

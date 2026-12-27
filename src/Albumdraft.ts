@@ -107,7 +107,7 @@ export function useAlbumDraft({ isOwner, photos, onCommit }: UseAlbumDraftParams
           return [...base, next];
         });
         setPendingDeleteId(null);
-      }, 185);
+      }, 250);
     },
     [editMode, applying, pendingDeleteId, photos]
   );
