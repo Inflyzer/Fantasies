@@ -46,8 +46,8 @@ export default function Grid({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const copyImgTimerRef = useRef<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const lastRectsRef = useRef<Map<string, DOMRect>>(new Map());
-  const prevOrderSigRef = useRef<string>('');
+  const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
+  const prevSigRef = useRef<string>('');
   const { copiedKey, triggerShare } = useShareCopy();
 
   useEffect(() => {
@@ -59,6 +59,20 @@ export default function Grid({
       if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current);
     };
   }, []);
+
+  const captureCurrentRects = () => {
+    const gridEl = gridRef.current;
+    if (!gridEl) return;
+    const map = new Map<string, DOMRect>();
+    gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
+      const id = el.getAttribute('data-photo-id');
+      if (!id) return;
+      el.style.transition = 'none';
+      el.style.transform = '';
+      map.set(id, el.getBoundingClientRect());
+    });
+    rectsSnapshotRef.current = map;
+  };
 
   const canLongPress = isOwner && !savingOrder && !deletingId;
 
@@ -108,38 +122,55 @@ export default function Grid({
     const gridEl = gridRef.current;
     if (!gridEl) return;
 
-    const prevSig = prevOrderSigRef.current;
-    prevOrderSigRef.current = orderSig;
+    const prevSig = prevSigRef.current;
+    prevSigRef.current = orderSig;
 
-    if (prevSig && prevSig !== orderSig && !draggingId && lastRectsRef.current.size > 0) {
+    const prevIds = prevSig ? prevSig.split('|') : [];
+    const curIds = orderSig ? orderSig.split('|') : [];
+    const countChanged = prevIds.length !== curIds.length;
+
+    if (
+      prevSig &&
+      prevSig !== orderSig &&
+      countChanged &&
+      !draggingId &&
+      rectsSnapshotRef.current.size > 0
+    ) {
+      const moving: { el: HTMLElement; dx: number; dy: number }[] = [];
+
       gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
         const id = el.getAttribute('data-photo-id');
         if (!id) return;
-        const oldRect = lastRectsRef.current.get(id);
+        const oldRect = rectsSnapshotRef.current.get(id);
         if (!oldRect) return;
 
+        el.style.transition = 'none';
+        el.style.transform = '';
         const newRect = el.getBoundingClientRect();
         const dx = oldRect.left - newRect.left;
         const dy = oldRect.top - newRect.top;
 
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-
-        el.style.transition = 'none';
-        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-
-        window.requestAnimationFrame(() => {
-          el.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
-          el.style.transform = '';
-        });
+        if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
+          el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+          moving.push({ el, dx, dy });
+        }
       });
+
+      if (moving.length > 0) {
+        void gridEl.offsetHeight;
+        for (const item of moving) {
+          item.el.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+          item.el.style.transform = 'translate3d(0px, 0px, 0)';
+        }
+      }
     }
 
-    const nextRects = new Map<string, DOMRect>();
+    const nextMap = new Map<string, DOMRect>();
     gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
       const id = el.getAttribute('data-photo-id');
-      if (id) nextRects.set(id, el.getBoundingClientRect());
+      if (id) nextMap.set(id, el.getBoundingClientRect());
     });
-    lastRectsRef.current = nextRects;
+    rectsSnapshotRef.current = nextMap;
   }, [orderSig, draggingId]);
 
   const handleQuickCopy = async (photo: UserPhoto) => {
@@ -197,6 +228,7 @@ export default function Grid({
             onClick={() => {
               if (suppressClickRef.current || draggingId) return;
               if (editMode) {
+                captureCurrentRects();
                 onEditTapPhoto?.(photo);
               } else {
                 onSelectPhoto(idx);
