@@ -72,6 +72,7 @@ export default function Tile({
             className={`photo-corner-btn pos-tl ${isAvatar ? 'is-avatar-active' : ''} ${
               !canMakeFirst ? 'is-readonly' : ''
             }`}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation();
               if (!canMakeFirst || isDragging) return;
@@ -85,6 +86,7 @@ export default function Tile({
           <button
             type="button"
             className="photo-corner-btn pos-tr"
+            onContextMenu={(e) => e.preventDefault()}
             onClick={(e) => handleActionClick(e, onQuickCopy)}
             aria-label="Копировать фото"
           >
@@ -95,6 +97,7 @@ export default function Tile({
             type="button"
             className="photo-corner-btn pos-bl"
             disabled={isDownloading}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={(e) => handleActionClick(e, onQuickDownload)}
             aria-label="Скачать фото"
           >
@@ -104,6 +107,7 @@ export default function Tile({
           <button
             type="button"
             className="photo-corner-btn pos-br"
+            onContextMenu={(e) => e.preventDefault()}
             onClick={(e) => handleActionClick(e, onQuickShare)}
             aria-label="Поделиться фото"
           >

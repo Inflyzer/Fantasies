@@ -7,26 +7,22 @@ import { useHistoryGuard } from './History';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
+import { isPhotoAvatarSource, parseCropFromAvatarUrl, type AvatarCropMeta } from './Avacrop';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
-import AvaCrop, {
-  type CropMeta,
-  isPhotoAvatarSource,
-  parseAvatarCropMeta,
-} from './Avacrop';
+import AvaCrop from './Avacrop';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
-  focusPhotoId?: string | null;
-  onFocusHandled?: () => void;
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
   showQuickActions: boolean;
   editMode?: boolean;
+  initialFocusIndex?: number;
   onSelectPhoto: (idx: number) => void;
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
@@ -34,7 +30,7 @@ interface Props {
     photo: UserPhoto,
     silent?: boolean,
     croppedFile?: File,
-    cropMeta?: CropMeta
+    cropMeta?: AvatarCropMeta
   ) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -46,13 +42,12 @@ export default function Grid({
   profileAuthor,
   photos,
   avatarUrl,
-  focusPhotoId = null,
-  onFocusHandled,
   deletingId,
   savingOrder,
   settingAvatar,
   showQuickActions,
   editMode = false,
+  initialFocusIndex = 0,
   onSelectPhoto,
   onEditTapPhoto,
   onEditCommitOrder,
@@ -67,12 +62,13 @@ export default function Grid({
   const [menuPhotoId, setMenuPhotoId] = useState<string | null>(null);
   const [cropState, setCropState] = useState<{
     photo: UserPhoto;
-    initialCrop: CropMeta | null;
+    initialCrop: AvatarCropMeta | null;
   } | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const didInitialScrollRef = useRef(false);
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
   const dropHoldIdRef = useRef<string | null>(null);
@@ -85,33 +81,12 @@ export default function Grid({
 
   const { copiedKey, triggerShare } = useShareCopy();
 
-  useLayoutEffect(() => {
-    if (!focusPhotoId) return;
-    const scroller = scrollerRef.current;
-    const gridEl = gridRef.current;
-    if (!scroller || !gridEl) return;
-
-    const targetEl = gridEl.querySelector<HTMLElement>(`[data-photo-id="${focusPhotoId}"]`);
-    if (targetEl) {
-      const scrollerRect = scroller.getBoundingClientRect();
-      const tileRect = targetEl.getBoundingClientRect();
-      const tileCenterInScroll =
-        scroller.scrollTop + (tileRect.top - scrollerRect.top) + tileRect.height / 2;
-      const nextScrollTop = Math.max(0, tileCenterInScroll - scroller.clientHeight / 2);
-      scroller.scrollTop = nextScrollTop;
-    }
-    onFocusHandled?.();
-  }, [focusPhotoId, photos.length, onFocusHandled]);
-
   useEffect(() => {
     setLocalOrderedPhotos(null);
   }, [photos]);
 
   useEffect(() => {
-    if (editMode) {
-      setMenuPhotoId(null);
-      setCropState(null);
-    }
+    if (editMode) setMenuPhotoId(null);
   }, [editMode]);
 
   useEffect(() => {
@@ -121,6 +96,30 @@ export default function Grid({
       if (menuSuppressTimerRef.current !== null) window.clearTimeout(menuSuppressTimerRef.current);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (didInitialScrollRef.current) return;
+    if (photos.length === 0) return;
+    didInitialScrollRef.current = true;
+
+    if (initialFocusIndex <= 0) return;
+    const clampedIdx = Math.min(initialFocusIndex, photos.length - 1);
+    const targetPhoto = photos[clampedIdx];
+    const scroller = scrollerRef.current;
+    const gridEl = gridRef.current;
+    if (!targetPhoto || !scroller || !gridEl) return;
+
+    const tileEl = gridEl.querySelector<HTMLElement>(
+      `[data-photo-id="${targetPhoto.id}"]`
+    );
+    if (!tileEl) return;
+
+    const tileTop = tileEl.offsetTop;
+    const tileHeight = tileEl.offsetHeight;
+    const viewHeight = scroller.clientHeight;
+    const centeredScroll = tileTop - viewHeight / 2 + tileHeight / 2;
+    scroller.scrollTop = Math.max(0, centeredScroll);
+  }, [photos, initialFocusIndex]);
 
   const menuPhotoIndex = menuPhotoId ? photos.findIndex((p) => p.id === menuPhotoId) : -1;
   const menuPhoto = menuPhotoIndex !== -1 ? photos[menuPhotoIndex] : null;
@@ -134,6 +133,12 @@ export default function Grid({
     return true;
   });
 
+  useHistoryGuard(Boolean(cropState), '__avaCropModal', () => {
+    if (settingAvatar) return false;
+    setCropState(null);
+    return true;
+  });
+
   const closePhotoMenu = () => {
     if (window.history.state?.__photoActionModal) {
       window.history.back();
@@ -142,16 +147,13 @@ export default function Grid({
     setMenuPhotoId(null);
   };
 
-  const openCropFromMenu = (target: UserPhoto, initialCrop: CropMeta | null) => {
-    if (window.history.state?.__photoActionModal) {
-      window.history.replaceState(
-        { __inApp: true, __avaCropModal: true },
-        '',
-        window.location.href
-      );
+  const closeCropModal = () => {
+    if (settingAvatar) return;
+    if (window.history.state?.__avaCropModal) {
+      window.history.back();
+      return;
     }
-    setMenuPhotoId(null);
-    setCropState({ photo: target, initialCrop });
+    setCropState(null);
   };
 
   const captureCurrentRects = () => {
@@ -335,7 +337,16 @@ export default function Grid({
 
   const handleQuickMakeFirst = async (idx: number) => {
     if (isClickBlocked()) return;
-    if (!isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
+    if (!isOwner || savingOrder || displayedPhotos.length <= 1 || idx <= 0) return;
+
+    if (editMode) {
+      captureCurrentRects();
+      const nextList = moveArrayItem(displayedPhotos, idx, 0);
+      setLocalOrderedPhotos(nextList);
+      onEditCommitOrder?.(nextList);
+      return;
+    }
+
     if (!confirm('Сделать это фото первым?')) return;
     captureCurrentRects();
     await onQuickSaveOrder(moveArrayItem(photos, idx, 0));
@@ -461,20 +472,39 @@ export default function Grid({
             captureCurrentRects();
             await onQuickSaveOrder(moveArrayItem(photos, menuPhotoIndex, 0));
           }}
-          onEditAvatarCrop={() => {
-            if (!isOwner || savingOrder) return;
-            openCropFromMenu(menuPhoto, parseAvatarCropMeta(avatarUrl));
-          }}
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
             const isAlready = isPhotoAvatarSource(avatarUrl, menuPhoto);
-            if (isAlready) {
-              if (!confirm('Удалить аватарку?')) return;
-              closePhotoMenu();
-              onSetAvatar(menuPhoto, true);
+            if (!isAlready) {
+              const targetPhoto = menuPhoto;
+              if (window.history.state?.__photoActionModal) {
+                window.history.replaceState(
+                  { __inApp: true, __avaCropModal: true },
+                  '',
+                  window.location.href
+                );
+              }
+              setMenuPhotoId(null);
+              setCropState({ photo: targetPhoto, initialCrop: null });
               return;
             }
-            openCropFromMenu(menuPhoto, null);
+            if (!confirm('Удалить аватарку?')) return;
+            closePhotoMenu();
+            onSetAvatar(menuPhoto, true);
+          }}
+          onEditAvatarArea={() => {
+            if (!isOwner || savingOrder) return;
+            const targetPhoto = menuPhoto;
+            const savedCrop = parseCropFromAvatarUrl(avatarUrl, targetPhoto.id);
+            if (window.history.state?.__photoActionModal) {
+              window.history.replaceState(
+                { __inApp: true, __avaCropModal: true },
+                '',
+                window.location.href
+              );
+            }
+            setMenuPhotoId(null);
+            setCropState({ photo: targetPhoto, initialCrop: savedCrop });
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
@@ -488,16 +518,18 @@ export default function Grid({
         />
       )}
 
-      <AvaCrop
-        photo={cropState?.photo || null}
-        initialCrop={cropState?.initialCrop || null}
-        saving={settingAvatar}
-        onCancel={() => setCropState(null)}
-        onConfirm={(targetPhoto, croppedFile, cropMeta) => {
-          setCropState(null);
-          onSetAvatar(targetPhoto, true, croppedFile, cropMeta);
-        }}
-      />
+      {cropState && (
+        <AvaCrop
+          photo={cropState.photo}
+          initialCrop={cropState.initialCrop}
+          saving={settingAvatar}
+          onCancel={closeCropModal}
+          onConfirm={async (file, cropMeta) => {
+            await onSetAvatar(cropState.photo, true, file, cropMeta);
+            closeCropModal();
+          }}
+        />
+      )}
     </div>
   );
 }
