@@ -60,7 +60,6 @@ export default function Tile({
       } ${isDragging ? 'is-dragging-tile' : ''} ${isDeleting ? 'is-removing-tile' : ''}`}
       onTouchStart={onTouchStart}
       onMouseDown={onMouseDown}
-      onContextMenu={(e) => e.preventDefault()}
       onClick={onClick}
     >
       <img src={photo.url} alt="" loading="lazy" decoding="async" draggable={false} />

@@ -25,6 +25,21 @@ if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
   };
 }
 
+document.addEventListener(
+  'contextmenu',
+  (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) {
+        return;
+      }
+    }
+    e.preventDefault();
+  },
+  true
+);
+
 const blurActiveControl = () => {
   const el = document.activeElement as HTMLElement | null;
   if (!el || el === document.body) return;

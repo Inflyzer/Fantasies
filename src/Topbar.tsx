@@ -175,7 +175,6 @@ export default function TopBar(props: Props) {
         onMouseDown={handleCounterStart}
         onMouseUp={handleCounterEnd}
         onMouseLeave={handleCounterEnd}
-        onContextMenu={(e) => e.preventDefault()}
         onClick={handleCounterClick}
       >
         {props.displayedCount === 0 ? (
