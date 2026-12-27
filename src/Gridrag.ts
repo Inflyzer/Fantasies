@@ -33,7 +33,8 @@ export function triggerPhotoDragHaptic() {
 function findSlotIndexAtPoint(
   clientX: number,
   clientY: number,
-  totalCount: number
+  totalCount: number,
+  prevFromIdx: number
 ): number {
   const gridEl = document.querySelector<HTMLElement>('.photo-grid');
   if (!gridEl || totalCount <= 0) return -1;
@@ -49,7 +50,7 @@ function findSlotIndexAtPoint(
   const relX = clientX - gridRect.left;
   const relY = clientY - gridRect.top;
 
-  if (relX < -12 || relX > gridRect.width + 12 || relY < -12) return -1;
+  if (relX < -24 || relX > gridRect.width + 24 || relY < -24) return -1;
 
   const clampedX = Math.max(0, Math.min(gridRect.width - 1, relX));
   const clampedY = Math.max(0, relY);
@@ -60,18 +61,19 @@ function findSlotIndexAtPoint(
 
   if (idx < 0 || idx >= totalCount) return -1;
 
-  const cellLeft = col * colW;
-  const cellTop = row * rowH;
-  const insetX = colW * 0.14;
-  const insetY = rowH * 0.14;
-
-  if (
-    clampedX < cellLeft + insetX ||
-    clampedX > cellLeft + colW - insetX ||
-    clampedY < cellTop + insetY ||
-    clampedY > cellTop + rowH - insetY
-  ) {
-    return -1;
+  if (idx === prevFromIdx) {
+    const cellLeft = col * colW;
+    const cellTop = row * rowH;
+    const marginX = colW * 0.18;
+    const marginY = rowH * 0.18;
+    if (
+      clampedX < cellLeft + marginX ||
+      clampedX > cellLeft + colW - marginX ||
+      clampedY < cellTop + marginY ||
+      clampedY > cellTop + rowH - marginY
+    ) {
+      return -1;
+    }
   }
 
   return idx;
@@ -97,8 +99,7 @@ export function useGridDrag({
   const draggingIdRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
-  const lastTargetIdxRef = useRef<number>(-1);
-  const lastSwapAtRef = useRef<number>(0);
+  const prevSlotIdxRef = useRef<number>(-1);
   const holdTimerRef = useRef<number | null>(null);
   const initialOrderRef = useRef<string>('');
   const latestOrderRef = useRef<UserPhoto[] | null>(null);
@@ -140,20 +141,13 @@ export function useGridDrag({
       latestOrderRef.current ||
       (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
 
-    const toIdx = findSlotIndexAtPoint(clientX, clientY, list.length);
-    if (toIdx === -1) {
-      lastTargetIdxRef.current = -1;
-      return;
-    }
-
     const fromIdx = list.findIndex((p) => p.id === activeId);
-    if (fromIdx === -1 || fromIdx === toIdx) return;
+    if (fromIdx === -1) return;
 
-    const now = performance.now();
-    if (toIdx === lastTargetIdxRef.current && now - lastSwapAtRef.current < 90) return;
+    const toIdx = findSlotIndexAtPoint(clientX, clientY, list.length, prevSlotIdxRef.current);
+    if (toIdx === -1 || fromIdx === toIdx) return;
 
-    lastTargetIdxRef.current = toIdx;
-    lastSwapAtRef.current = now;
+    prevSlotIdxRef.current = fromIdx;
 
     const nextList = moveArrayItem(list, fromIdx, toIdx);
     latestOrderRef.current = nextList;
@@ -194,6 +188,7 @@ export function useGridDrag({
         draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
       initialOrderRef.current = baseList.map((p) => p.id).join('|');
       latestOrderRef.current = baseList;
+      prevSlotIdxRef.current = -1;
 
       pendingPhotoRef.current = null;
       suppressClickRef.current = true;
@@ -265,7 +260,7 @@ export function useGridDrag({
       startPosRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
-      lastTargetIdxRef.current = -1;
+      prevSlotIdxRef.current = -1;
 
       if (draggingIdRef.current) {
         const finalList =
@@ -346,6 +341,7 @@ export function useGridDrag({
           draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
         initialOrderRef.current = baseList.map((p) => p.id).join('|');
         latestOrderRef.current = baseList;
+        prevSlotIdxRef.current = -1;
 
         pendingPhotoRef.current = null;
         suppressClickRef.current = true;

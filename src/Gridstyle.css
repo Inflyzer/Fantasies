@@ -180,8 +180,7 @@
 }
 
 .album-grid-scroll.is-dragging .photo-corner-btn {
-  opacity: 0 !important;
-  pointer-events: none !important;
+  display: none !important;
 }
 
 .photo-grid {
@@ -247,7 +246,12 @@
   justify-content: center;
   cursor: pointer;
   box-sizing: border-box;
+  touch-action: manipulation;
   -webkit-touch-callout: none;
+}
+
+.photo-grid-item.is-long-press-draggable .photo-corner-btn {
+  touch-action: none;
 }
 
 .photo-corner-btn svg {
