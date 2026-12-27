@@ -2,12 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
-import { useHistoryGuard } from './History';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { parseCropFromAvatarUrl, type AvatarCropMeta } from './Avacrop';
+import { useHistoryGuard } from './History';
+import AvaCrop, { parseCropFromAvatarUrl, type AvatarCropMeta } from './Avacrop';
 import TopBar from './Topbar';
 import Deck from './Deck';
-import AvaCrop from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -42,10 +41,7 @@ export default function Pane(props: Props) {
   const [downloadingSingle, setDownloadingSingle] = useState(false);
   const [copyingImage, setCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
-  const [cropState, setCropState] = useState<{
-    photo: UserPhoto;
-    initialCrop: AvatarCropMeta | null;
-  } | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -54,23 +50,23 @@ export default function Pane(props: Props) {
     };
   }, []);
 
-  useHistoryGuard(Boolean(cropState), '__avaCropModal', () => {
+  useHistoryGuard(cropOpen, '__avaCropCarousel', () => {
     if (props.settingAvatar) return false;
-    setCropState(null);
+    setCropOpen(false);
     return true;
   });
 
-  const closeCropModal = () => {
+  if (!props.activePhoto) return null;
+  const activePhoto = props.activePhoto;
+
+  const closeCrop = () => {
     if (props.settingAvatar) return;
-    if (window.history.state?.__avaCropModal) {
+    if (window.history.state?.__avaCropCarousel) {
       window.history.back();
       return;
     }
-    setCropState(null);
+    setCropOpen(false);
   };
-
-  if (!props.activePhoto) return null;
-  const activePhoto = props.activePhoto;
 
   const handleDownloadSingle = async () => {
     if (downloadingSingle) return;
@@ -91,19 +87,6 @@ export default function Pane(props: Props) {
     } else {
       alert('Браузер не разрешил скопировать картинку в буфер обмена');
     }
-  };
-
-  const handleSetAvatarAction = () => {
-    if (!props.isActiveAvatar) {
-      setCropState({ photo: activePhoto, initialCrop: null });
-      return;
-    }
-    props.onSetAvatar(activePhoto, false);
-  };
-
-  const handleEditAvatarAreaAction = () => {
-    const savedCrop = parseCropFromAvatarUrl(props.avatarUrl, activePhoto.id);
-    setCropState({ photo: activePhoto, initialCrop: savedCrop });
   };
 
   return (
@@ -130,8 +113,18 @@ export default function Pane(props: Props) {
           onBack={() => window.history.back()}
           onCounterClick={props.onShowGrid}
           onMakeFirst={props.onMakeFirst}
-          onSetAvatar={handleSetAvatarAction}
-          onEditAvatarArea={handleEditAvatarAreaAction}
+          onSetAvatar={() => {
+            if (props.isActiveAvatar) {
+              props.onSetAvatar(activePhoto, false);
+            } else {
+              setCropOpen(true);
+            }
+          }}
+          onEditAvatarArea={() => {
+            if (props.isActiveAvatar) {
+              setCropOpen(true);
+            }
+          }}
           onGoFirst={props.onGoFirst}
           onDownloadSingle={handleDownloadSingle}
           onSharePhoto={() =>
@@ -151,20 +144,24 @@ export default function Pane(props: Props) {
           onPrev={props.onPrev}
           onNext={props.onNext}
         />
-      </div>
 
-      {cropState && (
-        <AvaCrop
-          photo={cropState.photo}
-          initialCrop={cropState.initialCrop}
-          saving={props.settingAvatar}
-          onCancel={closeCropModal}
-          onConfirm={async (file, cropMeta) => {
-            await props.onSetAvatar(cropState.photo, true, file, cropMeta);
-            closeCropModal();
-          }}
-        />
-      )}
+        {cropOpen && (
+          <AvaCrop
+            photo={activePhoto}
+            initialCrop={parseCropFromAvatarUrl(props.avatarUrl, activePhoto.id)}
+            saving={props.settingAvatar}
+            onCancel={closeCrop}
+            onConfirm={async (croppedFile, cropMeta) => {
+              await props.onSetAvatar(activePhoto, true, croppedFile, cropMeta);
+              if (window.history.state?.__avaCropCarousel) {
+                window.history.back();
+              } else {
+                setCropOpen(false);
+              }
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

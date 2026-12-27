@@ -7,22 +7,25 @@ import { useHistoryGuard } from './History';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { isPhotoAvatarSource, parseCropFromAvatarUrl, type AvatarCropMeta } from './Avacrop';
+import AvaCrop, {
+  isPhotoAvatarSource,
+  parseCropFromAvatarUrl,
+  type AvatarCropMeta,
+} from './Avacrop';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
-import AvaCrop from './Avacrop';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  focusPhotoIndex?: number | null;
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
   showQuickActions: boolean;
   editMode?: boolean;
-  initialFocusIndex?: number;
   onSelectPhoto: (idx: number) => void;
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
@@ -42,12 +45,12 @@ export default function Grid({
   profileAuthor,
   photos,
   avatarUrl,
+  focusPhotoIndex = null,
   deletingId,
   savingOrder,
   settingAvatar,
   showQuickActions,
   editMode = false,
-  initialFocusIndex = 0,
   onSelectPhoto,
   onEditTapPhoto,
   onEditCommitOrder,
@@ -60,19 +63,16 @@ export default function Grid({
   const [copiedImgId, setCopiedImgId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [menuPhotoId, setMenuPhotoId] = useState<string | null>(null);
-  const [cropState, setCropState] = useState<{
-    photo: UserPhoto;
-    initialCrop: AvatarCropMeta | null;
-  } | null>(null);
+  const [cropPhotoId, setCropPhotoId] = useState<string | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const didInitialScrollRef = useRef(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
   const dropHoldIdRef = useRef<string | null>(null);
   const prevDraggingIdRef = useRef<string | null>(null);
+  const centeredOnceRef = useRef(false);
 
   const menuHoldTimerRef = useRef<number | null>(null);
   const menuStartPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -98,44 +98,46 @@ export default function Grid({
   }, []);
 
   useLayoutEffect(() => {
-    if (didInitialScrollRef.current) return;
-    if (photos.length === 0) return;
-    didInitialScrollRef.current = true;
+    if (centeredOnceRef.current) return;
+    if (focusPhotoIndex === null || focusPhotoIndex < 0 || photos.length === 0) return;
 
-    if (initialFocusIndex <= 0) return;
-    const clampedIdx = Math.min(initialFocusIndex, photos.length - 1);
-    const targetPhoto = photos[clampedIdx];
+    const targetPhoto = photos[focusPhotoIndex];
     const scroller = scrollerRef.current;
     const gridEl = gridRef.current;
     if (!targetPhoto || !scroller || !gridEl) return;
 
-    const tileEl = gridEl.querySelector<HTMLElement>(
-      `[data-photo-id="${targetPhoto.id}"]`
-    );
+    const tileEl = gridEl.querySelector<HTMLElement>(`[data-photo-id="${targetPhoto.id}"]`);
     if (!tileEl) return;
 
-    const tileTop = tileEl.offsetTop;
-    const tileHeight = tileEl.offsetHeight;
-    const viewHeight = scroller.clientHeight;
-    const centeredScroll = tileTop - viewHeight / 2 + tileHeight / 2;
-    scroller.scrollTop = Math.max(0, centeredScroll);
-  }, [photos, initialFocusIndex]);
+    centeredOnceRef.current = true;
+    const sRect = scroller.getBoundingClientRect();
+    const tRect = tileEl.getBoundingClientRect();
+    const desiredScrollTop =
+      scroller.scrollTop + (tRect.top - sRect.top) - (sRect.height - tRect.height) / 2;
+
+    scroller.scrollTop = Math.max(0, desiredScrollTop);
+  }, [focusPhotoIndex, photos]);
 
   const menuPhotoIndex = menuPhotoId ? photos.findIndex((p) => p.id === menuPhotoId) : -1;
   const menuPhoto = menuPhotoIndex !== -1 ? photos[menuPhotoIndex] : null;
+  const cropPhoto = cropPhotoId ? photos.find((p) => p.id === cropPhotoId) || null : null;
 
   useEffect(() => {
     if (menuPhotoId && !menuPhoto) setMenuPhotoId(null);
   }, [menuPhotoId, menuPhoto]);
+
+  useEffect(() => {
+    if (cropPhotoId && !cropPhoto) setCropPhotoId(null);
+  }, [cropPhotoId, cropPhoto]);
 
   useHistoryGuard(Boolean(menuPhoto), '__photoActionModal', () => {
     setMenuPhotoId(null);
     return true;
   });
 
-  useHistoryGuard(Boolean(cropState), '__avaCropModal', () => {
+  useHistoryGuard(Boolean(cropPhoto), '__avaCropModal', () => {
     if (settingAvatar) return false;
-    setCropState(null);
+    setCropPhotoId(null);
     return true;
   });
 
@@ -153,7 +155,19 @@ export default function Grid({
       window.history.back();
       return;
     }
-    setCropState(null);
+    setCropPhotoId(null);
+  };
+
+  const openCropFromMenu = (targetId: string) => {
+    setMenuPhotoId(null);
+    if (window.history.state?.__photoActionModal) {
+      window.history.replaceState(
+        { __inApp: true, __avaCropModal: true },
+        '',
+        window.location.href
+      );
+    }
+    setCropPhotoId(targetId);
   };
 
   const captureCurrentRects = () => {
@@ -337,16 +351,7 @@ export default function Grid({
 
   const handleQuickMakeFirst = async (idx: number) => {
     if (isClickBlocked()) return;
-    if (!isOwner || savingOrder || displayedPhotos.length <= 1 || idx <= 0) return;
-
-    if (editMode) {
-      captureCurrentRects();
-      const nextList = moveArrayItem(displayedPhotos, idx, 0);
-      setLocalOrderedPhotos(nextList);
-      onEditCommitOrder?.(nextList);
-      return;
-    }
-
+    if (!isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
     if (!confirm('Сделать это фото первым?')) return;
     captureCurrentRects();
     await onQuickSaveOrder(moveArrayItem(photos, idx, 0));
@@ -475,36 +480,17 @@ export default function Grid({
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
             const isAlready = isPhotoAvatarSource(avatarUrl, menuPhoto);
-            if (!isAlready) {
-              const targetPhoto = menuPhoto;
-              if (window.history.state?.__photoActionModal) {
-                window.history.replaceState(
-                  { __inApp: true, __avaCropModal: true },
-                  '',
-                  window.location.href
-                );
-              }
-              setMenuPhotoId(null);
-              setCropState({ photo: targetPhoto, initialCrop: null });
-              return;
+            if (isAlready) {
+              if (!confirm('Удалить аватарку?')) return;
+              closePhotoMenu();
+              onSetAvatar(menuPhoto, true);
+            } else {
+              openCropFromMenu(menuPhoto.id);
             }
-            if (!confirm('Удалить аватарку?')) return;
-            closePhotoMenu();
-            onSetAvatar(menuPhoto, true);
           }}
           onEditAvatarArea={() => {
             if (!isOwner || savingOrder) return;
-            const targetPhoto = menuPhoto;
-            const savedCrop = parseCropFromAvatarUrl(avatarUrl, targetPhoto.id);
-            if (window.history.state?.__photoActionModal) {
-              window.history.replaceState(
-                { __inApp: true, __avaCropModal: true },
-                '',
-                window.location.href
-              );
-            }
-            setMenuPhotoId(null);
-            setCropState({ photo: targetPhoto, initialCrop: savedCrop });
+            openCropFromMenu(menuPhoto.id);
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
@@ -518,15 +504,19 @@ export default function Grid({
         />
       )}
 
-      {cropState && (
+      {cropPhoto && (
         <AvaCrop
-          photo={cropState.photo}
-          initialCrop={cropState.initialCrop}
+          photo={cropPhoto}
+          initialCrop={parseCropFromAvatarUrl(avatarUrl, cropPhoto.id)}
           saving={settingAvatar}
           onCancel={closeCropModal}
-          onConfirm={async (file, cropMeta) => {
-            await onSetAvatar(cropState.photo, true, file, cropMeta);
-            closeCropModal();
+          onConfirm={async (croppedFile, cropMeta) => {
+            await onSetAvatar(cropPhoto, true, croppedFile, cropMeta);
+            if (window.history.state?.__avaCropModal) {
+              window.history.back();
+            } else {
+              setCropPhotoId(null);
+            }
           }}
         />
       )}
