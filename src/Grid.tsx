@@ -10,6 +10,7 @@ import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import { IconCheck, IconTop } from './Navicons';
 import { IconAvatar, IconCopy, IconDownload, IconShare, IconTrash } from './Acticons';
 import Tile from './Tile';
+import PhotoModal from './Photomodal';
 
 interface Props {
   isOwner: boolean;
@@ -55,6 +56,7 @@ export default function Grid({
   const gridRef = useRef<HTMLDivElement>(null);
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
+  const dropHoldIdRef = useRef<string | null>(null);
 
   const menuHoldTimerRef = useRef<number | null>(null);
   const menuStartPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -68,9 +70,7 @@ export default function Grid({
   }, [photos]);
 
   useEffect(() => {
-    if (editMode) {
-      setMenuPhotoId(null);
-    }
+    if (editMode) setMenuPhotoId(null);
   }, [editMode]);
 
   useEffect(() => {
@@ -85,9 +85,7 @@ export default function Grid({
   const menuPhoto = menuPhotoIndex !== -1 ? photos[menuPhotoIndex] : null;
 
   useEffect(() => {
-    if (menuPhotoId && !menuPhoto) {
-      setMenuPhotoId(null);
-    }
+    if (menuPhotoId && !menuPhoto) setMenuPhotoId(null);
   }, [menuPhotoId, menuPhoto]);
 
   useHistoryGuard(Boolean(menuPhoto), '__photoActionModal', () => {
@@ -130,16 +128,15 @@ export default function Grid({
     longPressDelay: 320,
     photos,
     draftPhotos: localOrderedPhotos || photos,
-    onDragStart: () => {
-      setLocalOrderedPhotos([...photos]);
-    },
-    onDraftChange: (next) => {
-      setLocalOrderedPhotos(next);
-    },
-    onDragCommit: async (finalList, changed) => {
-      setLocalOrderedPhotos(null);
+    onDragStart: () => setLocalOrderedPhotos([...photos]),
+    onDraftChange: (next) => setLocalOrderedPhotos(next),
+    onDragCommit: (finalList, changed) => {
       if (changed) {
+        dropHoldIdRef.current = draggingId;
+        setLocalOrderedPhotos(finalList);
         onEditCommitOrder?.(finalList);
+      } else {
+        setLocalOrderedPhotos(null);
       }
     },
   });
@@ -175,10 +172,7 @@ export default function Grid({
     };
 
     const handleMouseMove = (e: MouseEvent) => onMove(e.clientX, e.clientY);
-
-    const handleEnd = () => {
-      clearMenuHold();
-    };
+    const handleEnd = () => clearMenuHold();
 
     document.addEventListener('touchmove', handleTouchMove, { passive: true });
     document.addEventListener('touchend', handleEnd);
@@ -204,9 +198,7 @@ export default function Grid({
       menuHoldTimerRef.current = null;
       menuStartPosRef.current = null;
       menuSuppressClickRef.current = true;
-      if (menuSuppressTimerRef.current !== null) {
-        window.clearTimeout(menuSuppressTimerRef.current);
-      }
+      if (menuSuppressTimerRef.current !== null) window.clearTimeout(menuSuppressTimerRef.current);
       menuSuppressTimerRef.current = window.setTimeout(() => {
         menuSuppressClickRef.current = false;
       }, 360);
@@ -225,22 +217,12 @@ export default function Grid({
     const prevSig = prevSigRef.current;
     prevSigRef.current = orderSig;
 
-    const prevIds = prevSig ? prevSig.split('|') : [];
-    const curIds = orderSig ? orderSig.split('|') : [];
-    const countChanged = prevIds.length !== curIds.length;
-
-    if (
-      prevSig &&
-      prevSig !== orderSig &&
-      countChanged &&
-      !draggingId &&
-      rectsSnapshotRef.current.size > 0
-    ) {
+    if (prevSig && prevSig !== orderSig && rectsSnapshotRef.current.size > 0) {
       const moving: { el: HTMLElement; dx: number; dy: number }[] = [];
 
       gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
         const id = el.getAttribute('data-photo-id');
-        if (!id) return;
+        if (!id || id === draggingId) return;
         const oldRect = rectsSnapshotRef.current.get(id);
         if (!oldRect) return;
 
@@ -265,6 +247,20 @@ export default function Grid({
       }
     }
 
+    if (dropHoldIdRef.current && !draggingId) {
+      const droppedEl = gridEl.querySelector<HTMLElement>(
+        `[data-photo-id="${dropHoldIdRef.current}"]`
+      );
+      dropHoldIdRef.current = null;
+      if (droppedEl) {
+        droppedEl.style.transition = 'none';
+        droppedEl.style.opacity = '1';
+        void droppedEl.offsetHeight;
+        droppedEl.style.transition = '';
+        droppedEl.style.opacity = '';
+      }
+    }
+
     const nextMap = new Map<string, DOMRect>();
     gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
       const id = el.getAttribute('data-photo-id');
@@ -276,8 +272,10 @@ export default function Grid({
   const isClickBlocked = () =>
     suppressClickRef.current || menuSuppressClickRef.current || Boolean(draggingId);
 
-  const handleQuickCopy = async (photo: UserPhoto) => {
-    if (isClickBlocked()) return;
+  const handleCopy = async (photo: UserPhoto, closeFirst = false) => {
+    if (closeFirst) closePhotoMenu();
+    else if (isClickBlocked()) return;
+
     const ok = await copyPhotoToClipboard(photo.url);
     if (ok) {
       setCopiedImgId(photo.id);
@@ -290,76 +288,29 @@ export default function Grid({
     }
   };
 
-  const handleQuickDownload = async (photo: UserPhoto) => {
-    if (isClickBlocked() || downloadingId) return;
-    setDownloadingId(photo.id);
-    await downloadPhotoFile(photo.url);
-    setDownloadingId((prev) => (prev === photo.id ? null : prev));
-  };
-
-  const handleQuickShare = (photo: UserPhoto, idx: number) => {
-    if (isClickBlocked()) return;
-    triggerShare(
-      buildAlbumShareUrl(profileAuthor, 'carousel', idx),
-      `Фото пользователя ${profileAuthor}`,
-      `photo_${photo.id}`
-    );
-  };
-
-  const handleMenuMakeFirst = async (photo: UserPhoto, idx: number) => {
-    if (!isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
-    closePhotoMenu();
-    if (!confirm('Сделать это фото первым?')) return;
-    const next = moveArrayItem(photos, idx, 0);
-    await onQuickSaveOrder(next);
-  };
-
-  const handleMenuSetAvatar = (photo: UserPhoto) => {
-    closePhotoMenu();
-    onSetAvatar(photo);
-  };
-
-  const handleMenuDownload = async (photo: UserPhoto) => {
+  const handleDownload = async (photo: UserPhoto, closeFirst = false) => {
     if (downloadingId) return;
-    closePhotoMenu();
+    if (closeFirst) closePhotoMenu();
+    else if (isClickBlocked()) return;
+
     setDownloadingId(photo.id);
     await downloadPhotoFile(photo.url);
     setDownloadingId((prev) => (prev === photo.id ? null : prev));
   };
 
-  const handleMenuShare = (photo: UserPhoto, idx: number) => {
-    closePhotoMenu();
+  const handleShare = (photo: UserPhoto, idx: number, closeFirst = false) => {
+    if (closeFirst) closePhotoMenu();
+    else if (isClickBlocked()) return;
+
     triggerShare(
       buildAlbumShareUrl(profileAuthor, 'carousel', idx),
       `Фото пользователя ${profileAuthor}`,
       `photo_${photo.id}`
     );
-  };
-
-  const handleMenuCopy = async (photo: UserPhoto) => {
-    closePhotoMenu();
-    const ok = await copyPhotoToClipboard(photo.url);
-    if (ok) {
-      setCopiedImgId(photo.id);
-      if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current);
-      copyImgTimerRef.current = window.setTimeout(() => {
-        setCopiedImgId((prev) => (prev === photo.id ? null : prev));
-      }, 1500);
-    } else {
-      alert('Браузер не разрешил скопировать картинку в буфер обмена');
-    }
-  };
-
-  const handleMenuDelete = (photo: UserPhoto) => {
-    if (savingOrder || deletingId) return;
-    if (!confirm('Удалить эту фотографию?')) return;
-    closePhotoMenu();
-    onDelete(photo, true);
   };
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const portalTarget = document.querySelector('.album-overlay') || document.body;
-  const themeTarget = document.querySelector('.page-app') || portalTarget;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -379,19 +330,12 @@ export default function Grid({
             canLongPressDrag={canDragInEdit}
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => {
-              if (editMode) {
-                handleTileTouchStart(e, photo);
-              } else {
-                const t = e.touches[0];
-                if (t) beginMenuHold(t.clientX, t.clientY, photo);
-              }
+              if (editMode) handleTileTouchStart(e, photo);
+              else if (e.touches[0]) beginMenuHold(e.touches[0].clientX, e.touches[0].clientY, photo);
             }}
             onMouseDown={(e) => {
-              if (editMode) {
-                handleTileMouseDown(e, photo);
-              } else if (e.button === 0) {
-                beginMenuHold(e.clientX, e.clientY, photo);
-              }
+              if (editMode) handleTileMouseDown(e, photo);
+              else if (e.button === 0) beginMenuHold(e.clientX, e.clientY, photo);
             }}
             onClick={() => {
               if (isClickBlocked()) return;
@@ -403,12 +347,11 @@ export default function Grid({
               }
             }}
             onQuickAvatar={() => {
-              if (isClickBlocked()) return;
-              onSetAvatar(photo);
+              if (!isClickBlocked()) onSetAvatar(photo);
             }}
-            onQuickCopy={() => handleQuickCopy(photo)}
-            onQuickDownload={() => handleQuickDownload(photo)}
-            onQuickShare={() => handleQuickShare(photo, idx)}
+            onQuickCopy={() => handleCopy(photo, false)}
+            onQuickDownload={() => handleDownload(photo, false)}
+            onQuickShare={() => handleShare(photo, idx, false)}
           />
         ))}
       </div>
@@ -430,102 +373,40 @@ export default function Grid({
           portalTarget
         )}
 
-      {menuPhoto &&
-        createPortal(
-          <div className="photo-modal-backdrop" onClick={closePhotoMenu}>
-            <div className="photo-modal-card" onClick={(e) => e.stopPropagation()}>
-              <div
-                className="photo-modal-square"
-                onClick={closePhotoMenu}
-                role="button"
-                tabIndex={0}
-                aria-label="Закрыть предпросмотр"
-              >
-                <img src={menuPhoto.url} alt="" draggable={false} />
-              </div>
-
-              <div className="photo-modal-actions">
-                {isOwner && photos.length > 1 && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={savingOrder || menuPhotoIndex <= 0}
-                    onClick={() => handleMenuMakeFirst(menuPhoto, menuPhotoIndex)}
-                  >
-                    <IconTop />
-                    <span>Сделать первой</span>
-                  </button>
-                )}
-
-                {isOwner && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item"
-                    disabled={savingOrder}
-                    onClick={() => handleMenuSetAvatar(menuPhoto)}
-                  >
-                    <IconAvatar />
-                    <span>
-                      {avatarUrl === menuPhoto.url ? 'Убрать с аватарки' : 'Сделать аватаркой'}
-                    </span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  disabled={downloadingId === menuPhoto.id}
-                  onClick={() => handleMenuDownload(menuPhoto)}
-                >
-                  <IconDownload />
-                  <span>
-                    {downloadingId === menuPhoto.id ? 'Скачиваем...' : 'Скачать'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  onClick={() => handleMenuShare(menuPhoto, menuPhotoIndex)}
-                >
-                  {copiedKey === `photo_${menuPhoto.id}` ? <IconCheck /> : <IconShare />}
-                  <span>
-                    {copiedKey === `photo_${menuPhoto.id}`
-                      ? 'Ссылка скопирована'
-                      : 'Поделиться'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="album-dropdown-item"
-                  onClick={() => handleMenuCopy(menuPhoto)}
-                >
-                  {copiedImgId === menuPhoto.id ? <IconCheck /> : <IconCopy />}
-                  <span>
-                    {copiedImgId === menuPhoto.id ? 'Скопировано в буфер' : 'Копировать'}
-                  </span>
-                </button>
-
-                {isOwner && (
-                  <>
-                    <div className="album-dropdown-divider" />
-                    <button
-                      type="button"
-                      className="album-dropdown-item is-danger"
-                      disabled={savingOrder || deletingId === menuPhoto.id}
-                      onClick={() => handleMenuDelete(menuPhoto)}
-                    >
-                      <IconTrash />
-                      <span>Удалить</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>,
-          themeTarget
-        )}
+      {menuPhoto && (
+        <PhotoModal
+          photo={menuPhoto}
+          index={menuPhotoIndex}
+          total={photos.length}
+          isOwner={isOwner}
+          isAvatar={avatarUrl === menuPhoto.url}
+          savingOrder={savingOrder}
+          isDeleting={deletingId === menuPhoto.id}
+          isDownloading={downloadingId === menuPhoto.id}
+          isCopiedImg={copiedImgId === menuPhoto.id}
+          isCopiedLink={copiedKey === `photo_${menuPhoto.id}`}
+          onClose={closePhotoMenu}
+          onMakeFirst={async () => {
+            if (!isOwner || savingOrder || photos.length <= 1 || menuPhotoIndex <= 0) return;
+            closePhotoMenu();
+            if (!confirm('Сделать это фото первым?')) return;
+            await onQuickSaveOrder(moveArrayItem(photos, menuPhotoIndex, 0));
+          }}
+          onSetAvatar={() => {
+            closePhotoMenu();
+            onSetAvatar(menuPhoto);
+          }}
+          onDownload={() => handleDownload(menuPhoto, true)}
+          onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
+          onCopy={() => handleCopy(menuPhoto, true)}
+          onDelete={() => {
+            if (savingOrder || deletingId) return;
+            if (!confirm('Удалить эту фотографию?')) return;
+            closePhotoMenu();
+            onDelete(menuPhoto, true);
+          }}
+        />
+      )}
     </div>
   );
 }
