@@ -9,6 +9,12 @@ export interface TransformState {
   y: number;
 }
 
+export interface NormalizedCrop {
+  scale: number;
+  rx: number;
+  ry: number;
+}
+
 export function isPhotoAvatarSource(
   avatarUrl: string | null | undefined,
   photo: UserPhoto | null | undefined
@@ -19,6 +25,51 @@ export function isPhotoAvatarSource(
   if (hashIdx === -1) return false;
   const srcId = decodeURIComponent(avatarUrl.slice(hashIdx + 5).split('&')[0]);
   return srcId === photo.id;
+}
+
+export function parseAvatarCropFromUrl(
+  avatarUrl: string | null | undefined,
+  photo: UserPhoto | null | undefined
+): NormalizedCrop | null {
+  if (!avatarUrl || !photo || !isPhotoAvatarSource(avatarUrl, photo)) return null;
+  const hashIdx = avatarUrl.indexOf('#');
+  if (hashIdx === -1) return null;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  const scale = Number(params.get('s'));
+  const rx = Number(params.get('rx'));
+  const ry = Number(params.get('ry'));
+  if (!Number.isFinite(scale) || scale < 1 || !Number.isFinite(rx) || !Number.isFinite(ry)) {
+    return null;
+  }
+  return { scale, rx, ry };
+}
+
+export function normalizeTransform(t: TransformState, frameSize: number): NormalizedCrop {
+  if (frameSize <= 0) return { scale: 1, rx: 0, ry: 0 };
+  return {
+    scale: Math.min(MAX_ZOOM, Math.max(1, Number(t.scale.toFixed(4)))),
+    rx: Number((t.x / frameSize).toFixed(5)),
+    ry: Number((t.y / frameSize).toFixed(5)),
+  };
+}
+
+export function denormalizeTransform(
+  crop: NormalizedCrop | null | undefined,
+  natW: number,
+  natH: number,
+  frameSize: number
+): TransformState {
+  if (!crop || frameSize <= 0) return { scale: 1, x: 0, y: 0 };
+  return clampTransform(
+    {
+      scale: crop.scale,
+      x: crop.rx * frameSize,
+      y: crop.ry * frameSize,
+    },
+    natW,
+    natH,
+    frameSize
+  );
 }
 
 export function extractAvatarCropStoragePath(

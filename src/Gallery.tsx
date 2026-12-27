@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
+import { type NormalizedCrop } from './Avacrop';
 import { useAlbumDraft } from './Albumdraft';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -25,7 +26,12 @@ interface Props {
   quickActionsEnabled: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
+  onSetAvatar: (
+    photo: UserPhoto,
+    silent?: boolean,
+    croppedFile?: File,
+    cropMeta?: NormalizedCrop
+  ) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;

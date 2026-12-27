@@ -6,23 +6,34 @@ import { useHistoryGuard } from './History';
 import {
   MAX_ZOOM,
   type TransformState,
+  type NormalizedCrop,
   isPhotoAvatarSource,
   extractAvatarCropStoragePath,
+  parseAvatarCropFromUrl,
   clampTransform,
+  normalizeTransform,
+  denormalizeTransform,
   renderSquareFile,
 } from './Cropmath';
 
-export { isPhotoAvatarSource, extractAvatarCropStoragePath };
+export {
+  isPhotoAvatarSource,
+  extractAvatarCropStoragePath,
+  parseAvatarCropFromUrl,
+  type NormalizedCrop,
+};
 
 interface Props {
   photo: UserPhoto | null;
+  initialCrop?: NormalizedCrop | null;
   saving?: boolean;
   onCancel: () => void;
-  onConfirm: (photo: UserPhoto, croppedFile: File) => void;
+  onConfirm: (photo: UserPhoto, croppedFile: File, cropMeta: NormalizedCrop) => void;
 }
 
 export default function AvaCrop({
   photo,
+  initialCrop = null,
   saving = false,
   onCancel,
   onConfirm,
@@ -41,6 +52,7 @@ export default function AvaCrop({
   natRef.current = naturalSize;
   const frameSizeRef = useRef(frameSize);
   frameSizeRef.current = frameSize;
+  const appliedInitialRef = useRef(false);
 
   const gestureRef = useRef({
     mode: 'none' as 'none' | 'pan' | 'pinch',
@@ -66,6 +78,7 @@ export default function AvaCrop({
     setNaturalSize(null);
     setTransform({ scale: 1, x: 0, y: 0 });
     setCropping(false);
+    appliedInitialRef.current = false;
     gestureRef.current.mode = 'none';
   }, [photo?.id]);
 
@@ -86,13 +99,26 @@ export default function AvaCrop({
       setFrameSize(nextSize);
       const nat = natRef.current;
       if (nat && nextSize > 0) {
-        setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
+        if (!appliedInitialRef.current && initialCrop) {
+          appliedInitialRef.current = true;
+          setTransform(denormalizeTransform(initialCrop, nat.w, nat.h, nextSize));
+        } else {
+          setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
+        }
       }
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [photo]);
+  }, [photo, initialCrop]);
+
+  useLayoutEffect(() => {
+    if (!naturalSize || frameSize <= 0 || appliedInitialRef.current) return;
+    appliedInitialRef.current = true;
+    if (initialCrop) {
+      setTransform(denormalizeTransform(initialCrop, naturalSize.w, naturalSize.h, frameSize));
+    }
+  }, [naturalSize, frameSize, initialCrop]);
 
   if (!photo) return null;
 
@@ -246,17 +272,19 @@ export default function AvaCrop({
     if (busy || !naturalSize || frameSize <= 0) return;
     setCropping(true);
     try {
+      const curTransform = transformRef.current;
+      const cropMeta = normalizeTransform(curTransform, frameSize);
       const file = await renderSquareFile(
         photo.url,
         naturalSize.w,
         naturalSize.h,
         frameSize,
-        transformRef.current
+        curTransform
       );
       if (window.history.state?.__avaCropModal) {
         window.history.back();
       }
-      onConfirm(photo, file);
+      onConfirm(photo, file, cropMeta);
     } catch (err: any) {
       alert(err?.message || 'Не удалось подготовить аватарку');
     } finally {

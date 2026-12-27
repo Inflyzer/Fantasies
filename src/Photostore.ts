@@ -1,7 +1,11 @@
 import { supabase } from './Client';
 import { type UserPhoto } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
-import { isPhotoAvatarSource, extractAvatarCropStoragePath } from './Avacrop';
+import {
+  isPhotoAvatarSource,
+  extractAvatarCropStoragePath,
+  type NormalizedCrop,
+} from './Cropmath';
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 
@@ -72,13 +76,14 @@ export async function prepareNextAvatarUrl(params: {
   photo: UserPhoto;
   currentAvatarUrl: string | null;
   croppedFile?: File;
+  cropMeta?: NormalizedCrop;
 }): Promise<{
   ok: boolean;
   nextAvatarUrl: string | null;
   oldCropPath: string | null;
   newlyUploadedPath: string | null;
 }> {
-  const { photo, currentAvatarUrl, croppedFile } = params;
+  const { photo, currentAvatarUrl, croppedFile, cropMeta } = params;
   const isAlready = isPhotoAvatarSource(currentAvatarUrl, photo);
   const oldCropPath = extractAvatarCropStoragePath(currentAvatarUrl);
 
@@ -107,7 +112,14 @@ export async function prepareNextAvatarUrl(params: {
       };
     }
     newlyUploadedPath = attachment.storagePath;
-    nextAvatarUrl = `${attachment.url}#src=${encodeURIComponent(photo.id)}`;
+    const hashParams = new URLSearchParams();
+    hashParams.set('src', photo.id);
+    if (cropMeta) {
+      hashParams.set('s', String(cropMeta.scale));
+      hashParams.set('rx', String(cropMeta.rx));
+      hashParams.set('ry', String(cropMeta.ry));
+    }
+    nextAvatarUrl = `${attachment.url}#${hashParams.toString()}`;
   }
 
   return {

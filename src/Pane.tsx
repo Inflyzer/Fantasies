@@ -5,12 +5,13 @@ import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import TopBar from './Topbar';
 import Deck from './Deck';
-import AvaCrop from './Avacrop';
+import AvaCrop, { parseAvatarCropFromUrl, type NormalizedCrop } from './Avacrop';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
+  avatarUrl: string | null;
   currentIndex: number;
   displayedCount: number;
   activePhoto: UserPhoto | null;
@@ -25,7 +26,12 @@ interface Props {
   onGoFirst: () => void;
   onMakeFirst: () => void;
   onShowGrid: () => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => void;
+  onSetAvatar: (
+    photo: UserPhoto,
+    silent?: boolean,
+    croppedFile?: File,
+    cropMeta?: NormalizedCrop
+  ) => void;
   onDelete: (photo: UserPhoto) => void;
 }
 
@@ -34,11 +40,14 @@ export default function Pane(props: Props) {
   const [downloadingSingle, setDownloadingSingle] = useState(false);
   const [copyingImage, setCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
-  const [cropOpen, setCropOpen] = useState(false);
+  const [cropState, setCropState] = useState<{
+    open: boolean;
+    initialCrop: NormalizedCrop | null;
+  }>({ open: false, initialCrop: null });
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setCropOpen(false);
+    setCropState({ open: false, initialCrop: null });
   }, [props.activePhoto?.id]);
 
   useEffect(() => {
@@ -99,8 +108,15 @@ export default function Pane(props: Props) {
             if (props.isActiveAvatar) {
               props.onSetAvatar(activePhoto, false);
             } else {
-              setCropOpen(true);
+              setCropState({ open: true, initialCrop: null });
             }
+          }}
+          onEditAvatarArea={() => {
+            if (!props.isActiveAvatar) return;
+            setCropState({
+              open: true,
+              initialCrop: parseAvatarCropFromUrl(props.avatarUrl, activePhoto),
+            });
           }}
           onGoFirst={props.onGoFirst}
           onDownloadSingle={handleDownloadSingle}
@@ -123,12 +139,13 @@ export default function Pane(props: Props) {
         />
 
         <AvaCrop
-          photo={cropOpen ? activePhoto : null}
+          photo={cropState.open ? activePhoto : null}
+          initialCrop={cropState.initialCrop}
           saving={props.settingAvatar}
-          onCancel={() => setCropOpen(false)}
-          onConfirm={(targetPhoto, croppedFile) => {
-            setCropOpen(false);
-            props.onSetAvatar(targetPhoto, true, croppedFile);
+          onCancel={() => setCropState({ open: false, initialCrop: null })}
+          onConfirm={(targetPhoto, croppedFile, cropMeta) => {
+            setCropState({ open: false, initialCrop: null });
+            props.onSetAvatar(targetPhoto, true, croppedFile, cropMeta);
           }}
         />
       </div>

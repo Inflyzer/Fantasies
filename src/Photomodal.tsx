@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { IconCheck, IconTop } from './Navicons';
-import { IconAvatar, IconCopy, IconDownload, IconShare, IconTrash } from './Acticons';
+import { IconAvatar, IconCopy, IconDownload, IconEdit, IconShare, IconTrash } from './Acticons';
 
 interface Props {
   photo: UserPhoto;
@@ -18,6 +18,7 @@ interface Props {
   onClose: () => void;
   onMakeFirst: () => void;
   onSetAvatar: () => void;
+  onEditAvatarArea: () => void;
   onDownload: () => void;
   onShare: () => void;
   onCopy: () => void;
@@ -38,6 +39,7 @@ export default function PhotoModal({
   onClose,
   onMakeFirst,
   onSetAvatar,
+  onEditAvatarArea,
   onDownload,
   onShare,
   onCopy,
@@ -80,6 +82,18 @@ export default function PhotoModal({
             >
               <IconAvatar />
               <span>{isAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой'}</span>
+            </button>
+          )}
+
+          {isOwner && isAvatar && (
+            <button
+              type="button"
+              className="album-dropdown-item"
+              disabled={savingOrder}
+              onClick={onEditAvatarArea}
+            >
+              <IconEdit />
+              <span>Изменить область</span>
             </button>
           )}
 

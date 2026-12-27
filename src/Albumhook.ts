@@ -6,7 +6,11 @@ import {
   type UserPhoto,
 } from './Types';
 import { deleteChatFiles } from './Upload';
-import { isPhotoAvatarSource, extractAvatarCropStoragePath } from './Avacrop';
+import {
+  isPhotoAvatarSource,
+  extractAvatarCropStoragePath,
+  type NormalizedCrop,
+} from './Avacrop';
 import {
   type CachedProfileData,
   readProfileCache,
@@ -202,7 +206,12 @@ export function useProfilePhotos(
     return true;
   };
 
-  const setAsAvatar = async (photo: UserPhoto, silent = false, croppedFile?: File) => {
+  const setAsAvatar = async (
+    photo: UserPhoto,
+    silent = false,
+    croppedFile?: File,
+    cropMeta?: NormalizedCrop
+  ) => {
     if (!isOwner || (settingAvatar && !silent)) return;
 
     const isAlready = isPhotoAvatarSource(avatarUrl, photo);
@@ -213,6 +222,7 @@ export function useProfilePhotos(
       photo,
       currentAvatarUrl: avatarUrl,
       croppedFile,
+      cropMeta,
     });
 
     if (!prep.ok) {
