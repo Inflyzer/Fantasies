@@ -1,159 +1,77 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { IconCheck, IconClose } from './Navicons';
-import { useHistoryGuard } from './History';
 
-export interface CropMeta {
+export interface AvatarCropMeta {
   scale: number;
-  rx: number;
-  ry: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+export function getAvatarSourcePhotoId(avatarUrl: string | null): string | null {
+  if (!avatarUrl) return null;
+  const hashIdx = avatarUrl.indexOf('#');
+  if (hashIdx === -1) return null;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  return params.get('src');
+}
+
+export function isPhotoAvatarSource(avatarUrl: string | null, photo: UserPhoto): boolean {
+  if (!avatarUrl) return false;
+  const baseAvatar = avatarUrl.split('#')[0];
+  const basePhoto = photo.url.split('#')[0];
+  if (baseAvatar === basePhoto) return true;
+  const srcId = getAvatarSourcePhotoId(avatarUrl);
+  return Boolean(srcId && srcId === photo.id);
+}
+
+export function parseCropFromAvatarUrl(
+  avatarUrl: string | null,
+  photoId: string
+): AvatarCropMeta | null {
+  if (!avatarUrl) return null;
+  const hashIdx = avatarUrl.indexOf('#');
+  if (hashIdx === -1) return null;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  if (params.get('src') !== photoId) return null;
+
+  const scale = Number(params.get('s'));
+  const offsetX = Number(params.get('x'));
+  const offsetY = Number(params.get('y'));
+
+  if (!Number.isFinite(scale) || scale < 1) return null;
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) return null;
+
+  return { scale, offsetX, offsetY };
 }
 
 interface Props {
-  photo: UserPhoto | null;
-  initialCrop?: CropMeta | null;
+  photo: UserPhoto;
+  initialCrop?: AvatarCropMeta | null;
   saving?: boolean;
   onCancel: () => void;
-  onConfirm: (photo: UserPhoto, croppedFile: File, cropMeta: CropMeta) => void;
+  onConfirm: (croppedFile: File, cropMeta: AvatarCropMeta) => void;
 }
-
-const MAX_ZOOM = 4;
-const OUT_SIZE = 640;
 
 interface TransformState {
   scale: number;
-  x: number;
-  y: number;
+  tx: number;
+  ty: number;
 }
 
-export function isPhotoAvatarSource(avatarUrl: string | null | undefined, photo: UserPhoto | null | undefined): boolean {
-  if (!avatarUrl || !photo) return false;
-  if (avatarUrl === photo.url) return true;
-  const hashIdx = avatarUrl.indexOf('#');
-  if (hashIdx === -1) return false;
-  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
-  return params.get('src') === photo.id;
+const MAX_ZOOM_MULT = 4;
+const OUTPUT_SIZE = 640;
+
+function getTouchDist(t1: React.Touch, t2: React.Touch): number {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
 
-export function parseAvatarCropMeta(avatarUrl: string | null | undefined): CropMeta | null {
-  if (!avatarUrl) return null;
-  const hashIdx = avatarUrl.indexOf('#');
-  if (hashIdx === -1) return null;
-  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
-  const s = Number(params.get('s'));
-  const rx = Number(params.get('x'));
-  const ry = Number(params.get('y'));
-  if (!Number.isFinite(s) || s < 1 || !Number.isFinite(rx) || !Number.isFinite(ry)) {
-    return null;
-  }
-  return { scale: Math.min(MAX_ZOOM, Math.max(1, s)), rx, ry };
-}
-
-export function buildAvatarUrlWithMeta(baseUrl: string, photoId: string, meta: CropMeta): string {
-  const cleanBase = baseUrl.split('#')[0];
-  const params = new URLSearchParams();
-  params.set('src', photoId);
-  params.set('s', meta.scale.toFixed(4));
-  params.set('x', meta.rx.toFixed(5));
-  params.set('y', meta.ry.toFixed(5));
-  return `${cleanBase}#${params.toString()}`;
-}
-
-export function extractAvatarCropStoragePath(avatarUrl: string | null | undefined): string | null {
-  if (!avatarUrl) return null;
-  const hashIdx = avatarUrl.indexOf('#');
-  if (hashIdx === -1) return null;
-  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
-  if (!params.get('src')) return null;
-  const cleanUrl = avatarUrl.slice(0, hashIdx);
-  const marker = '/chat-files/';
-  const idx = cleanUrl.indexOf(marker);
-  if (idx === -1) return null;
-  const path = cleanUrl.slice(idx + marker.length).split('?')[0];
-  return path ? decodeURIComponent(path) : null;
-}
-
-function clampTransform(
-  t: TransformState,
-  natW: number,
-  natH: number,
-  frameSize: number
-): TransformState {
-  if (natW <= 0 || natH <= 0 || frameSize <= 0) {
-    return { scale: 1, x: 0, y: 0 };
-  }
-  const scale = Math.min(MAX_ZOOM, Math.max(1, t.scale));
-  const baseScale = frameSize / Math.min(natW, natH);
-  const dispW = natW * baseScale * scale;
-  const dispH = natH * baseScale * scale;
-  const maxX = Math.max(0, (dispW - frameSize) / 2);
-  const maxY = Math.max(0, (dispH - frameSize) / 2);
-
+function getTouchMid(t1: React.Touch, t2: React.Touch): { x: number; y: number } {
   return {
-    scale,
-    x: Math.min(maxX, Math.max(-maxX, t.x)),
-    y: Math.min(maxY, Math.max(-maxY, t.y)),
+    x: (t1.clientX + t2.clientX) / 2,
+    y: (t1.clientY + t2.clientY) / 2,
   };
-}
-
-async function renderSquareFile(
-  photoUrl: string,
-  natW: number,
-  natH: number,
-  frameSize: number,
-  transform: TransformState
-): Promise<File> {
-  const res = await fetch(photoUrl);
-  const blob = await res.blob();
-  const objUrl = URL.createObjectURL(blob);
-
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Не удалось загрузить изображение для обрезки'));
-      el.src = objUrl;
-    });
-
-    const realW = img.naturalWidth || natW;
-    const realH = img.naturalHeight || natH;
-    const baseScale = frameSize / Math.min(realW, realH);
-    const totalScale = baseScale * transform.scale;
-
-    const cropSide = frameSize / totalScale;
-    const centerX = realW / 2 - transform.x / totalScale;
-    const centerY = realH / 2 - transform.y / totalScale;
-
-    let sx = centerX - cropSide / 2;
-    let sy = centerY - cropSide / 2;
-    sx = Math.max(0, Math.min(realW - cropSide, sx));
-    sy = Math.max(0, Math.min(realH - cropSide, sy));
-
-    const targetSide = Math.min(OUT_SIZE, Math.max(120, Math.round(cropSide)));
-    const canvas = document.createElement('canvas');
-    canvas.width = targetSide;
-    canvas.height = targetSide;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas недоступен');
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, targetSide, targetSide);
-
-    const outBlob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error('Ошибка кодирования JPEG'))),
-        'image/jpeg',
-        0.86
-      );
-    });
-
-    return new File([outBlob], `avatar_${Date.now()}.jpg`, { type: 'image/jpeg' });
-  } finally {
-    URL.revokeObjectURL(objUrl);
-  }
 }
 
 export default function AvaCrop({
@@ -163,310 +81,377 @@ export default function AvaCrop({
   onCancel,
   onConfirm,
 }: Props) {
-  const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const [frameSize, setFrameSize] = useState(0);
-  const [transform, setTransform] = useState<TransformState>({ scale: 1, x: 0, y: 0 });
-  const [cropping, setCropping] = useState(false);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const [transform, setTransform] = useState<TransformState>({ scale: 1, tx: 0, ty: 0 });
+  const [processing, setProcessing] = useState(false);
 
   const transformRef = useRef<TransformState>(transform);
   transformRef.current = transform;
-
-  const natRef = useRef(naturalSize);
-  natRef.current = naturalSize;
-
-  const frameSizeRef = useRef(frameSize);
-  frameSizeRef.current = frameSize;
-
-  const initialCropRef = useRef<CropMeta | null>(initialCrop);
-  initialCropRef.current = initialCrop;
-
-  const userTouchedRef = useRef(false);
 
   const gestureRef = useRef<{
     mode: 'none' | 'pan' | 'pinch';
     startX: number;
     startY: number;
-    origX: number;
-    origY: number;
-    origScale: number;
+    startTx: number;
+    startTy: number;
     startDist: number;
-    midOffsetX: number;
-    midOffsetY: number;
+    startScale: number;
+    midX: number;
+    midY: number;
   }>({
     mode: 'none',
     startX: 0,
     startY: 0,
-    origX: 0,
-    origY: 0,
-    origScale: 1,
+    startTx: 0,
+    startTy: 0,
     startDist: 1,
-    midOffsetX: 0,
-    midOffsetY: 0,
+    startScale: 1,
+    midX: 0,
+    midY: 0,
   });
-
-  const busy = saving || cropping;
-
-  useHistoryGuard(Boolean(photo), '__avaCropModal', () => {
-    if (busy) return false;
-    onCancel();
-    return true;
-  });
-
-  useLayoutEffect(() => {
-    userTouchedRef.current = false;
-    setNaturalSize(null);
-    setTransform({ scale: 1, x: 0, y: 0 });
-    setCropping(false);
-    gestureRef.current.mode = 'none';
-  }, [photo?.id]);
 
   useEffect(() => {
-    if (!photo) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [photo]);
+    setNaturalSize(null);
+    setTransform({ scale: 1, tx: 0, ty: 0 });
+  }, [photo.id]);
+
+  const baseScale =
+    frameSize > 0 && naturalSize
+      ? frameSize / Math.min(naturalSize.w, naturalSize.h)
+      : 1;
+  const minScale = baseScale;
+  const maxScale = baseScale * MAX_ZOOM_MULT;
+
+  const clampTransform = useCallback(
+    (scale: number, tx: number, ty: number): TransformState => {
+      if (!naturalSize || frameSize <= 0) {
+        return { scale, tx, ty };
+      }
+      const bScale = frameSize / Math.min(naturalSize.w, naturalSize.h);
+      const clampedScale = Math.max(bScale, Math.min(bScale * MAX_ZOOM_MULT, scale));
+
+      const dispW = naturalSize.w * clampedScale;
+      const dispH = naturalSize.h * clampedScale;
+
+      const maxTx = Math.max(0, (dispW - frameSize) / 2);
+      const maxTy = Math.max(0, (dispH - frameSize) / 2);
+
+      return {
+        scale: clampedScale,
+        tx: Math.max(-maxTx, Math.min(maxTx, tx)),
+        ty: Math.max(-maxTy, Math.min(maxTy, ty)),
+      };
+    },
+    [naturalSize, frameSize]
+  );
 
   useLayoutEffect(() => {
-    if (!photo) return;
-
-    const syncLayout = () => {
-      if (!frameRef.current) return;
-      const nextSize = frameRef.current.clientWidth;
+    const measure = () => {
+      const el = frameRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const nextSize = Math.round(Math.min(rect.width, rect.height));
       if (nextSize <= 0) return;
+
       setFrameSize(nextSize);
-
-      const nat = natRef.current;
-      if (!nat) return;
-
-      const init = initialCropRef.current;
-      if (init && !userTouchedRef.current) {
-        setTransform(
-          clampTransform(
-            {
-              scale: init.scale,
-              x: init.rx * nextSize,
-              y: init.ry * nextSize,
-            },
-            nat.w,
-            nat.h,
-            nextSize
-          )
-        );
-      } else {
-        setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
+      if (naturalSize) {
+        const bScale = nextSize / Math.min(naturalSize.w, naturalSize.h);
+        if (initialCrop) {
+          const targetScale = bScale * initialCrop.scale;
+          const targetTx = initialCrop.offsetX * nextSize;
+          const targetTy = initialCrop.offsetY * nextSize;
+          setTransform(clampTransform(targetScale, targetTx, targetTy));
+        } else {
+          setTransform((prev) => clampTransform(Math.max(prev.scale, bScale), prev.tx, prev.ty));
+        }
       }
     };
 
-    syncLayout();
-    window.addEventListener('resize', syncLayout);
-    return () => window.removeEventListener('resize', syncLayout);
-  }, [photo, naturalSize, initialCrop]);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [naturalSize, initialCrop, clampTransform]);
 
-  if (!photo) return null;
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (!img.naturalWidth || !img.naturalHeight) return;
 
-  const updateClamped = (raw: TransformState) => {
-    const nat = natRef.current;
-    const fs = frameSizeRef.current;
-    if (!nat || fs <= 0) return;
-    userTouchedRef.current = true;
-    setTransform(clampTransform(raw, nat.w, nat.h, fs));
+    const nat = { w: img.naturalWidth, h: img.naturalHeight };
+    setNaturalSize(nat);
+
+    const el = frameRef.current;
+    const rect = el?.getBoundingClientRect();
+    const curSize = rect ? Math.round(Math.min(rect.width, rect.height)) : frameSize;
+
+    if (curSize > 0) {
+      const bScale = curSize / Math.min(nat.w, nat.h);
+      if (initialCrop) {
+        const targetScale = bScale * initialCrop.scale;
+        const targetTx = initialCrop.offsetX * curSize;
+        const targetTy = initialCrop.offsetY * curSize;
+
+        const clampedScale = Math.max(bScale, Math.min(bScale * MAX_ZOOM_MULT, targetScale));
+        const maxTx = Math.max(0, (nat.w * clampedScale - curSize) / 2);
+        const maxTy = Math.max(0, (nat.h * clampedScale - curSize) / 2);
+
+        setTransform({
+          scale: clampedScale,
+          tx: Math.max(-maxTx, Math.min(maxTx, targetTx)),
+          ty: Math.max(-maxTy, Math.min(maxTy, targetTy)),
+        });
+      } else {
+        setTransform({ scale: bScale, tx: 0, ty: 0 });
+      }
+    }
   };
 
   const getStageCenter = () => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return { cx: window.innerWidth / 2, cy: window.innerHeight / 2 };
-    return { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+    const stage = stageRef.current;
+    if (!stage) return { cx: window.innerWidth / 2, cy: window.innerHeight / 2 };
+    const r = stage.getBoundingClientRect();
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (busy || !natRef.current || frameSizeRef.current <= 0) return;
-    const touches = e.touches;
-    const cur = transformRef.current;
-
-    if (touches.length === 1) {
+    if (saving || processing || !naturalSize) return;
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
       gestureRef.current = {
         ...gestureRef.current,
         mode: 'pan',
-        startX: touches[0].clientX,
-        startY: touches[0].clientY,
-        origX: cur.x,
-        origY: cur.y,
+        startX: t.clientX,
+        startY: t.clientY,
+        startTx: transformRef.current.tx,
+        startTy: transformRef.current.ty,
       };
-    } else if (touches.length >= 2) {
-      const t1 = touches[0];
-      const t2 = touches[1];
-      const dist = Math.max(1, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
-      const { cx, cy } = getStageCenter();
-      const midX = (t1.clientX + t2.clientX) / 2 - cx;
-      const midY = (t1.clientY + t2.clientY) / 2 - cy;
-
+    } else if (e.touches.length >= 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.max(10, getTouchDist(t1, t2));
+      const mid = getTouchMid(t1, t2);
       gestureRef.current = {
         ...gestureRef.current,
         mode: 'pinch',
-        origX: cur.x,
-        origY: cur.y,
-        origScale: cur.scale,
         startDist: dist,
-        midOffsetX: midX,
-        midOffsetY: midY,
+        startScale: transformRef.current.scale,
+        startTx: transformRef.current.tx,
+        startTy: transformRef.current.ty,
+        midX: mid.x,
+        midY: mid.y,
       };
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (busy || !natRef.current || frameSizeRef.current <= 0) return;
-    const touches = e.touches;
+    if (saving || processing || !naturalSize) return;
     const g = gestureRef.current;
 
-    if (g.mode === 'pan' && touches.length === 1) {
-      const dx = touches[0].clientX - g.startX;
-      const dy = touches[0].clientY - g.startY;
-      updateClamped({
-        scale: transformRef.current.scale,
-        x: g.origX + dx,
-        y: g.origY + dy,
-      });
-    } else if (g.mode === 'pinch' && touches.length >= 2) {
-      const t1 = touches[0];
-      const t2 = touches[1];
-      const dist = Math.max(1, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
-      const nextScale = Math.min(MAX_ZOOM, Math.max(1, g.origScale * (dist / g.startDist)));
-      const ratio = nextScale / g.origScale;
+    if (e.touches.length === 1 && g.mode === 'pan') {
+      const t = e.touches[0];
+      const nextTx = g.startTx + (t.clientX - g.startX);
+      const nextTy = g.startTy + (t.clientY - g.startY);
+      setTransform(clampTransform(transformRef.current.scale, nextTx, nextTy));
+    } else if (e.touches.length >= 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.max(10, getTouchDist(t1, t2));
+      const mid = getTouchMid(t1, t2);
+
+      if (g.mode !== 'pinch') {
+        gestureRef.current = {
+          ...g,
+          mode: 'pinch',
+          startDist: dist,
+          startScale: transformRef.current.scale,
+          startTx: transformRef.current.tx,
+          startTy: transformRef.current.ty,
+          midX: mid.x,
+          midY: mid.y,
+        };
+        return;
+      }
+
+      const ratio = dist / g.startDist;
+      const rawScale = g.startScale * ratio;
+      const clampedScale = Math.max(minScale, Math.min(maxScale, rawScale));
+      const effectiveRatio = clampedScale / g.startScale;
 
       const { cx, cy } = getStageCenter();
-      const curMidX = (t1.clientX + t2.clientX) / 2 - cx;
-      const curMidY = (t1.clientY + t2.clientY) / 2 - cy;
+      const focalX = g.midX - cx;
+      const focalY = g.midY - cy;
 
-      const nextX = curMidX - (g.midOffsetX - g.origX) * ratio;
-      const nextY = curMidY - (g.midOffsetY - g.origY) * ratio;
+      const nextTx =
+        focalX - (focalX - g.startTx) * effectiveRatio + (mid.x - g.midX);
+      const nextTy =
+        focalY - (focalY - g.startTy) * effectiveRatio + (mid.y - g.midY);
 
-      updateClamped({ scale: nextScale, x: nextX, y: nextY });
+      setTransform(clampTransform(clampedScale, nextTx, nextTy));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    const touches = e.touches;
-    const cur = transformRef.current;
-
-    if (touches.length === 1) {
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
       gestureRef.current = {
         ...gestureRef.current,
         mode: 'pan',
-        startX: touches[0].clientX,
-        startY: touches[0].clientY,
-        origX: cur.x,
-        origY: cur.y,
+        startX: t.clientX,
+        startY: t.clientY,
+        startTx: transformRef.current.tx,
+        startTy: transformRef.current.ty,
       };
-    } else if (touches.length === 0) {
+    } else if (e.touches.length === 0) {
       gestureRef.current.mode = 'none';
     }
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (busy || e.button !== 0 || !natRef.current || frameSizeRef.current <= 0) return;
-    const cur = transformRef.current;
+    if (e.button !== 0 || saving || processing || !naturalSize) return;
+    e.preventDefault();
     gestureRef.current = {
       ...gestureRef.current,
       mode: 'pan',
       startX: e.clientX,
       startY: e.clientY,
-      origX: cur.x,
-      origY: cur.y,
+      startTx: transformRef.current.tx,
+      startTy: transformRef.current.ty,
     };
 
-    const onMouseMove = (ev: MouseEvent) => {
+    const onMove = (ev: MouseEvent) => {
       if (gestureRef.current.mode !== 'pan') return;
-      const dx = ev.clientX - gestureRef.current.startX;
-      const dy = ev.clientY - gestureRef.current.startY;
-      updateClamped({
-        scale: transformRef.current.scale,
-        x: gestureRef.current.origX + dx,
-        y: gestureRef.current.origY + dy,
-      });
+      const nextTx = gestureRef.current.startTx + (ev.clientX - gestureRef.current.startX);
+      const nextTy = gestureRef.current.startTy + (ev.clientY - gestureRef.current.startY);
+      setTransform(clampTransform(transformRef.current.scale, nextTx, nextTy));
     };
 
-    const onMouseUp = () => {
+    const onUp = () => {
       gestureRef.current.mode = 'none';
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (busy || !natRef.current || frameSizeRef.current <= 0) return;
-    const cur = transformRef.current;
+    if (saving || processing || !naturalSize) return;
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextScale = Math.min(MAX_ZOOM, Math.max(1, cur.scale * factor));
+    const cur = transformRef.current;
+    const nextScale = Math.max(minScale, Math.min(maxScale, cur.scale * factor));
     const ratio = nextScale / cur.scale;
-    updateClamped({
-      scale: nextScale,
-      x: cur.x * ratio,
-      y: cur.y * ratio,
-    });
+    setTransform(clampTransform(nextScale, cur.tx * ratio, cur.ty * ratio));
   };
 
-  let imgStyle: React.CSSProperties | undefined;
-  if (naturalSize && naturalSize.w > 0 && naturalSize.h > 0 && frameSize > 0) {
-    const baseScale = frameSize / Math.min(naturalSize.w, naturalSize.h);
-    const dispW = naturalSize.w * baseScale * transform.scale;
-    const dispH = naturalSize.h * baseScale * transform.scale;
-    imgStyle = {
-      width: `${dispW}px`,
-      height: `${dispH}px`,
-      transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-    };
-  }
+  const handleConfirmCrop = async () => {
+    if (saving || processing || !naturalSize || frameSize <= 0) return;
+    setProcessing(true);
 
-  const handleClose = () => {
-    if (busy) return;
-    if (window.history.state?.__avaCropModal) {
-      window.history.back();
-      return;
-    }
-    onCancel();
-  };
-
-  const handleApply = async () => {
-    if (busy || !naturalSize || frameSize <= 0) return;
-    setCropping(true);
     try {
       const cur = transformRef.current;
-      const file = await renderSquareFile(
-        photo.url,
-        naturalSize.w,
-        naturalSize.h,
-        frameSize,
-        cur
-      );
-      const cropMeta: CropMeta = {
-        scale: cur.scale,
-        rx: cur.x / frameSize,
-        ry: cur.y / frameSize,
+      const bScale = frameSize / Math.min(naturalSize.w, naturalSize.h);
+      const cropMeta: AvatarCropMeta = {
+        scale: Number((cur.scale / bScale).toFixed(4)),
+        offsetX: Number((cur.tx / frameSize).toFixed(4)),
+        offsetY: Number((cur.ty / frameSize).toFixed(4)),
       };
-      if (window.history.state?.__avaCropModal) {
-        window.history.back();
+
+      const dispW = naturalSize.w * cur.scale;
+      const dispH = naturalSize.h * cur.scale;
+
+      const imgLeft = -dispW / 2 + cur.tx;
+      const imgTop = -dispH / 2 + cur.ty;
+
+      const cropLeftInDisp = -frameSize / 2 - imgLeft;
+      const cropTopInDisp = -frameSize / 2 - imgTop;
+
+      const sx = Math.max(0, cropLeftInDisp / cur.scale);
+      const sy = Math.max(0, cropTopInDisp / cur.scale);
+      const sSize = Math.min(
+        frameSize / cur.scale,
+        naturalSize.w - sx,
+        naturalSize.h - sy
+      );
+
+      let sourceImg: HTMLImageElement | null = null;
+
+      try {
+        const res = await fetch(photo.url);
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        sourceImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => {
+            URL.revokeObjectURL(objUrl);
+            resolve(im);
+          };
+          im.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('blob load failed'));
+          };
+          im.src = objUrl;
+        });
+      } catch {
+        sourceImg = imgRef.current;
       }
-      onConfirm(photo, file, cropMeta);
-    } catch (err: any) {
-      alert(err?.message || 'Не удалось подготовить аватарку');
-    } finally {
-      setCropping(false);
+
+      if (!sourceImg) {
+        setProcessing(false);
+        alert('Не удалось подготовить изображение');
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = OUTPUT_SIZE;
+      canvas.height = OUTPUT_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setProcessing(false);
+        return;
+      }
+
+      ctx.drawImage(sourceImg, sx, sy, sSize, sSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+
+      const outBlob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.86);
+      });
+
+      if (!outBlob) {
+        setProcessing(false);
+        alert('Не удалось сохранить область аватарки');
+        return;
+      }
+
+      const file = new File([outBlob], `ava_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setProcessing(false);
+      onConfirm(file, cropMeta);
+    } catch {
+      setProcessing(false);
+      alert('Ошибка при обработке аватарки');
     }
   };
 
-  const themeTarget = document.querySelector('.page-app') || document.body;
+  const portalTarget = document.querySelector('.page-app') || document.body;
+  const busy = saving || processing;
+
+  const imgStyle: React.CSSProperties | undefined = naturalSize
+    ? {
+        width: `${naturalSize.w}px`,
+        height: `${naturalSize.h}px`,
+        transform: `translate3d(calc(-50% + ${transform.tx}px), calc(-50% + ${transform.ty}px), 0) scale(${transform.scale})`,
+      }
+    : undefined;
 
   return createPortal(
-    <div className="avacrop-overlay">
+    <div
+      className="avacrop-overlay"
+      onClick={(e) => e.stopPropagation()}
+    >
       <div
         ref={stageRef}
         className="avacrop-stage"
@@ -478,49 +463,26 @@ export default function AvaCrop({
         onWheel={handleWheel}
       >
         <img
+          ref={imgRef}
           src={photo.url}
           alt=""
-          className="avacrop-img"
+          className={`avacrop-img ${naturalSize ? 'is-ready' : ''}`}
           style={imgStyle}
-          onLoad={(e) => {
-            const el = e.currentTarget;
-            if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-              const nat = { w: el.naturalWidth, h: el.naturalHeight };
-              natRef.current = nat;
-              setNaturalSize(nat);
-
-              const fs = frameRef.current?.clientWidth || frameSizeRef.current;
-              const init = initialCropRef.current;
-              if (fs > 0 && init && !userTouchedRef.current) {
-                setFrameSize(fs);
-                setTransform(
-                  clampTransform(
-                    {
-                      scale: init.scale,
-                      x: init.rx * fs,
-                      y: init.ry * fs,
-                    },
-                    nat.w,
-                    nat.h,
-                    fs
-                  )
-                );
-              }
-            }
-          }}
+          onLoad={handleImageLoad}
           draggable={false}
         />
-        <div className="avacrop-mask" aria-hidden="true">
-          <div ref={frameRef} className="avacrop-frame" />
+
+        <div className="avacrop-mask-layer" aria-hidden="true">
+          <div ref={frameRef} className="avacrop-square-frame" />
         </div>
       </div>
 
-      <div className="avacrop-bar">
+      <div className="avacrop-bottom-bar">
         <button
           type="button"
-          className="avacrop-btn avacrop-btn-cancel"
+          className="avacrop-btn is-cancel"
           disabled={busy}
-          onClick={handleClose}
+          onClick={onCancel}
           aria-label="Отменить"
         >
           <IconClose />
@@ -528,15 +490,15 @@ export default function AvaCrop({
 
         <button
           type="button"
-          className="avacrop-btn avacrop-btn-confirm"
+          className="avacrop-btn is-confirm"
           disabled={busy || !naturalSize}
-          onClick={handleApply}
-          aria-label="Сохранить аватарку"
+          onClick={handleConfirmCrop}
+          aria-label="Подтвердить"
         >
-          {busy ? <span className="avacrop-wait">...</span> : <IconCheck />}
+          {busy ? <span className="avacrop-busy-dots">...</span> : <IconCheck />}
         </button>
       </div>
     </div>,
-    themeTarget
+    portalTarget
   );
 }
