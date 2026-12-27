@@ -47,21 +47,13 @@ body.kb-open .chat-overlay {
   margin: 0;
   overflow-y: auto;
   padding: 12px;
-  border-radius: 12px;
-  background: var(--t-card);
-  border: 1px solid var(--t-border);
+  border-radius: 12px !important;
+  background: var(--t-card) !important;
+  border: 1px solid var(--t-border) !important;
   display: flex;
   flex-direction: column;
   gap: 8px;
   box-sizing: border-box;
-}
-
-.chat-messages::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
 }
 
 .chat-empty {
