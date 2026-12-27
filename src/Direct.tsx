@@ -11,6 +11,8 @@ import { useHistoryGuard } from './History';
 import { useOutsideDismiss } from './Dismiss';
 import { readCache, writeCache } from './Cache';
 import { SparkArt } from './Arts';
+import { parseAvatarUrlAndCrop } from './Albumhook';
+import CropImg from './Cropimg';
 import DirectChat from './Dmchat';
 
 interface Props {
@@ -441,15 +443,16 @@ export default function DirectRooms({
                 hit.sender.toLowerCase() === currentAuthor.toLowerCase()
                   ? 'Ты: '
                   : `${hit.sender}: `;
+              const parsed = parseAvatarUrlAndCrop(hit.peerAvatar);
               return (
                 <div
                   key={hit.id}
                   className="direct-room-card"
                   onClick={() => handleOpenRoom(hit.peerAuthor, hit.id)}
                 >
-                  <div className={`direct-room-avatar ${!hit.peerAvatar ? 'is-placeholder' : ''}`}>
-                    {hit.peerAvatar ? (
-                      <img src={hit.peerAvatar} alt={hit.peerAuthor} />
+                  <div className={`direct-room-avatar ${!parsed.url ? 'is-placeholder' : ''}`}>
+                    {parsed.url ? (
+                      <CropImg src={parsed.url} alt={hit.peerAuthor} crop={parsed.crop} />
                     ) : (
                       <SparkArt />
                     )}
@@ -483,42 +486,45 @@ export default function DirectRooms({
         </div>
       ) : (
         <div className="direct-rooms-list">
-          {filteredRooms.map((r) => (
-            <div
-              key={r.roomKey}
-              className="direct-room-card"
-              onClick={() => handleOpenRoom(r.peerAuthor)}
-            >
-              <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
-                {r.peerAvatar ? (
-                  <img src={r.peerAvatar} alt={r.peerAuthor} />
-                ) : (
-                  <SparkArt />
-                )}
-              </div>
-
-              <div className="direct-room-body">
-                <div className="direct-room-row">
-                  <span className="direct-room-name">{r.peerAuthor}</span>
-                  {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
-                </div>
-
-                <div className="direct-room-row">
-                  {r.draftText ? (
-                    <span className="direct-room-last">
-                      <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
-                        Черновик:{' '}
-                      </span>
-                      {r.draftText}
-                    </span>
+          {filteredRooms.map((r) => {
+            const parsed = parseAvatarUrlAndCrop(r.peerAvatar);
+            return (
+              <div
+                key={r.roomKey}
+                className="direct-room-card"
+                onClick={() => handleOpenRoom(r.peerAuthor)}
+              >
+                <div className={`direct-room-avatar ${!parsed.url ? 'is-placeholder' : ''}`}>
+                  {parsed.url ? (
+                    <CropImg src={parsed.url} alt={r.peerAuthor} crop={parsed.crop} />
                   ) : (
-                    <span className="direct-room-last">{r.lastText}</span>
+                    <SparkArt />
                   )}
-                  {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
+                </div>
+
+                <div className="direct-room-body">
+                  <div className="direct-room-row">
+                    <span className="direct-room-name">{r.peerAuthor}</span>
+                    {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+                  </div>
+
+                  <div className="direct-room-row">
+                    {r.draftText ? (
+                      <span className="direct-room-last">
+                        <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
+                          Черновик:{' '}
+                        </span>
+                        {r.draftText}
+                      </span>
+                    ) : (
+                      <span className="direct-room-last">{r.lastText}</span>
+                    )}
+                    {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

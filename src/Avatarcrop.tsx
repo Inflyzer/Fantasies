@@ -1,157 +1,154 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { type UserPhoto } from './Types';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type AvatarCropData, type UserPhoto } from './Types';
 import { useHistoryGuard } from './History';
 
 interface Props {
-  photo: UserPhoto | null;
-  saving: boolean;
+  photo: UserPhoto;
+  initialCrop?: AvatarCropData | null;
+  saving?: boolean;
   onCancel: () => void;
-  onSave: (croppedFile: File, photo: UserPhoto) => Promise<void> | void;
+  onConfirm: (crop: AvatarCropData) => void;
 }
 
-const OUTPUT_SIZE = 720;
-
-export default function AvatarCrop({ photo, saving, onCancel, onSave }: Props) {
-  const boxRef = useRef<HTMLDivElement>(null);
+export default function AvatarCrop({ photo, initialCrop, saving = false, onCancel, onConfirm }: Props) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  const [boxSize, setBoxSize] = useState(300);
-  const [natSize, setNatSize] = useState<{ w: number; h: number } | null>(null);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [frameSize, setFrameSize] = useState<number>(0);
+
   const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [rendering, setRendering] = useState(false);
+  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
+  const appliedInitialRef = useRef(false);
   const scaleRef = useRef(1);
-  scaleRef.current = scale;
   const offsetRef = useRef({ x: 0, y: 0 });
+  const minScaleRef = useRef(1);
+  const maxScaleRef = useRef(4);
+  const naturalRef = useRef({ w: 0, h: 0 });
+  const frameSizeRef = useRef(0);
+
+  scaleRef.current = scale;
   offsetRef.current = offset;
-  const natRef = useRef<{ w: number; h: number } | null>(null);
-  natRef.current = natSize;
-  const boxRefSize = useRef(300);
-  boxRefSize.current = boxSize;
+  naturalRef.current = naturalSize;
+  frameSizeRef.current = frameSize;
 
-  const gestureRef = useRef<
-    | { mode: 'pan'; startX: number; startY: number; origX: number; origY: number }
-    | {
-        mode: 'pinch';
-        startDist: number;
-        startScale: number;
-        origX: number;
-        origY: number;
-        midX: number;
-        midY: number;
-      }
-    | null
-  >(null);
-
-  useHistoryGuard(Boolean(photo), '__avatarCrop', () => {
-    if (saving || rendering) return false;
+  useHistoryGuard(true, '__avatarCrop', () => {
+    if (saving) return false;
     onCancel();
     return true;
   });
 
   useEffect(() => {
-    if (!photo) {
-      setNatSize(null);
-      setScale(1);
-      setOffset({ x: 0, y: 0 });
-      gestureRef.current = null;
-    }
-  }, [photo]);
+    setImgLoaded(false);
+    appliedInitialRef.current = false;
+  }, [photo.id]);
 
   useLayoutEffect(() => {
-    if (!photo) return;
-    const measure = () => {
-      const el = boxRef.current;
-      if (el) {
-        const w = el.clientWidth;
-        if (w > 0) setBoxSize(w);
-      }
+    const updateFrame = () => {
+      const el = frameRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) setFrameSize(rect.width);
     };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [photo]);
-
-  const getBaseDims = useCallback((nat: { w: number; h: number }, side: number) => {
-    const ratio = nat.w / nat.h;
-    if (ratio >= 1) {
-      return { baseW: side * ratio, baseH: side };
-    }
-    return { baseW: side, baseH: side / ratio };
+    updateFrame();
+    window.addEventListener('resize', updateFrame);
+    return () => window.removeEventListener('resize', updateFrame);
   }, []);
 
-  const clampOffset = useCallback(
-    (nx: number, ny: number, sc: number, nat: { w: number; h: number }, side: number) => {
-      const { baseW, baseH } = getBaseDims(nat, side);
-      const maxX = Math.max(0, (baseW * sc - side) / 2);
-      const maxY = Math.max(0, (baseH * sc - side) / 2);
-      return {
-        x: Math.min(maxX, Math.max(-maxX, nx)),
-        y: Math.min(maxY, Math.max(-maxY, ny)),
-      };
-    },
-    [getBaseDims]
-  );
+  const getMinScale = (nw: number, nh: number, fs: number) => {
+    if (!nw || !nh || !fs) return 1;
+    return Math.max(fs / nw, fs / nh);
+  };
 
-  useEffect(() => {
-    if (!natSize) return;
-    setOffset((prev) => clampOffset(prev.x, prev.y, scale, natSize, boxSize));
-  }, [boxSize, natSize, scale, clampOffset]);
+  const clampOffset = (x: number, y: number, sc: number, nw: number, nh: number, fs: number) => {
+    if (!nw || !nh || !fs) return { x: 0, y: 0 };
+    const maxX = Math.max(0, (nw * sc - fs) / 2);
+    const maxY = Math.max(0, (nh * sc - fs) / 2);
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    };
+  };
 
-  if (!photo) return null;
+  useLayoutEffect(() => {
+    if (!imgLoaded || !naturalSize.w || !naturalSize.h || !frameSize) return;
+    const minS = getMinScale(naturalSize.w, naturalSize.h, frameSize);
+    minScaleRef.current = minS;
+    maxScaleRef.current = minS * 4.5;
 
-  const busy = saving || rendering;
-  const minScale = 1;
-  const maxScale = 4;
-
-  const handleImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-      setNatSize({ w: img.naturalWidth, h: img.naturalHeight });
-      setScale(1);
+    if (!appliedInitialRef.current) {
+      appliedInitialRef.current = true;
+      if (initialCrop && initialCrop.z >= 1) {
+        const nextS = Math.min(maxScaleRef.current, Math.max(minS, minS * initialCrop.z));
+        const rawX = -initialCrop.x * naturalSize.w * nextS;
+        const rawY = -initialCrop.y * naturalSize.h * nextS;
+        const clamped = clampOffset(rawX, rawY, nextS, naturalSize.w, naturalSize.h, frameSize);
+        setScale(nextS);
+        setOffset(clamped);
+        return;
+      }
+      setScale(minS);
       setOffset({ x: 0, y: 0 });
+      return;
     }
-  };
 
-  const applyZoom = (nextScaleRaw: number, focalX = 0, focalY = 0) => {
-    const nat = natRef.current;
-    if (!nat) return;
-    const side = boxRefSize.current;
-    const prevScale = scaleRef.current;
-    const nextScale = Math.min(maxScale, Math.max(minScale, nextScaleRaw));
-    const ratio = nextScale / prevScale;
-    const prevOff = offsetRef.current;
-    const rawX = focalX - ratio * (focalX - prevOff.x);
-    const rawY = focalY - ratio * (focalY - prevOff.y);
-    setScale(nextScale);
-    setOffset(clampOffset(rawX, rawY, nextScale, nat, side));
-  };
+    setScale((prev) => {
+      const nextS = Math.min(maxScaleRef.current, Math.max(minS, prev));
+      setOffset((o) => clampOffset(o.x, o.y, nextS, naturalSize.w, naturalSize.h, frameSize));
+      return nextS;
+    });
+  }, [imgLoaded, naturalSize.w, naturalSize.h, frameSize, initialCrop]);
+
+  const dragRef = useRef<{
+    mode: 'none' | 'pan' | 'pinch';
+    startX: number;
+    startY: number;
+    startOffX: number;
+    startOffY: number;
+    startDist: number;
+    startScale: number;
+    midX: number;
+    midY: number;
+  }>({
+    mode: 'none',
+    startX: 0,
+    startY: 0,
+    startOffX: 0,
+    startOffY: 0,
+    startDist: 0,
+    startScale: 1,
+    midX: 0,
+    midY: 0,
+  });
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (busy || !natRef.current) return;
+    if (saving || !imgLoaded) return;
     if (e.touches.length === 1) {
       const t = e.touches[0];
-      gestureRef.current = {
+      dragRef.current = {
+        ...dragRef.current,
         mode: 'pan',
         startX: t.clientX,
         startY: t.clientY,
-        origX: offsetRef.current.x,
-        origY: offsetRef.current.y,
+        startOffX: offsetRef.current.x,
+        startOffY: offsetRef.current.y,
       };
     } else if (e.touches.length >= 2) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const rect = boxRef.current?.getBoundingClientRect();
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+      const rect = frameRef.current?.getBoundingClientRect();
       const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
       const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
-      gestureRef.current = {
+      dragRef.current = {
+        ...dragRef.current,
         mode: 'pinch',
-        startDist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1,
+        startDist: dist,
         startScale: scaleRef.current,
-        origX: offsetRef.current.x,
-        origY: offsetRef.current.y,
+        startOffX: offsetRef.current.x,
+        startOffY: offsetRef.current.y,
         midX: (t1.clientX + t2.clientX) / 2 - cx,
         midY: (t1.clientY + t2.clientY) / 2 - cy,
       };
@@ -159,70 +156,77 @@ export default function AvatarCrop({ photo, saving, onCancel, onSave }: Props) {
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    const g = gestureRef.current;
-    const nat = natRef.current;
-    if (!g || !nat || busy) return;
-    if (e.cancelable) e.preventDefault();
-    const side = boxRefSize.current;
+    if (saving || !imgLoaded) return;
+    const d = dragRef.current;
+    const { w, h } = naturalRef.current;
+    const fs = frameSizeRef.current;
 
-    if (g.mode === 'pan' && e.touches.length === 1) {
+    if (d.mode === 'pan' && e.touches.length === 1) {
       const t = e.touches[0];
-      const nx = g.origX + (t.clientX - g.startX);
-      const ny = g.origY + (t.clientY - g.startY);
-      setOffset(clampOffset(nx, ny, scaleRef.current, nat, side));
-    } else if (g.mode === 'pinch' && e.touches.length >= 2) {
+      const nx = d.startOffX + (t.clientX - d.startX);
+      const ny = d.startOffY + (t.clientY - d.startY);
+      setOffset(clampOffset(nx, ny, scaleRef.current, w, h, fs));
+    } else if (d.mode === 'pinch' && e.touches.length >= 2) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      const nextScale = Math.min(maxScale, Math.max(minScale, g.startScale * (dist / g.startDist)));
-      const ratio = nextScale / g.startScale;
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+      const ratio = dist / d.startDist;
+      const nextScale = Math.min(maxScaleRef.current, Math.max(minScaleRef.current, d.startScale * ratio));
+      const actualRatio = nextScale / d.startScale;
 
-      const rect = boxRef.current?.getBoundingClientRect();
+      const rect = frameRef.current?.getBoundingClientRect();
       const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
       const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
       const curMidX = (t1.clientX + t2.clientX) / 2 - cx;
       const curMidY = (t1.clientY + t2.clientY) / 2 - cy;
 
-      const rawX = curMidX - ratio * (g.midX - g.origX);
-      const rawY = curMidY - ratio * (g.midY - g.origY);
+      const nx = curMidX - (d.midX - d.startOffX) * actualRatio;
+      const ny = curMidY - (d.midY - d.startOffY) * actualRatio;
 
       setScale(nextScale);
-      setOffset(clampOffset(rawX, rawY, nextScale, nat, side));
+      setOffset(clampOffset(nx, ny, nextScale, w, h, fs));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (e.touches.length === 1 && natRef.current) {
+    if (e.touches.length === 0) {
+      dragRef.current.mode = 'none';
+    } else if (e.touches.length === 1) {
       const t = e.touches[0];
-      gestureRef.current = {
+      dragRef.current = {
+        ...dragRef.current,
         mode: 'pan',
         startX: t.clientX,
         startY: t.clientY,
-        origX: offsetRef.current.x,
-        origY: offsetRef.current.y,
+        startOffX: offsetRef.current.x,
+        startOffY: offsetRef.current.y,
       };
-    } else {
-      gestureRef.current = null;
     }
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0 || busy || !natRef.current) return;
+    if (e.button !== 0 || saving || !imgLoaded) return;
     e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origX = offsetRef.current.x;
-    const origY = offsetRef.current.y;
+    dragRef.current = {
+      ...dragRef.current,
+      mode: 'pan',
+      startX: e.clientX,
+      startY: e.clientY,
+      startOffX: offsetRef.current.x,
+      startOffY: offsetRef.current.y,
+    };
 
     const onMove = (ev: MouseEvent) => {
-      const nat = natRef.current;
-      if (!nat) return;
-      const nx = origX + (ev.clientX - startX);
-      const ny = origY + (ev.clientY - startY);
-      setOffset(clampOffset(nx, ny, scaleRef.current, nat, boxRefSize.current));
+      if (dragRef.current.mode !== 'pan') return;
+      const nx = dragRef.current.startOffX + (ev.clientX - dragRef.current.startX);
+      const ny = dragRef.current.startOffY + (ev.clientY - dragRef.current.startY);
+      setOffset(
+        clampOffset(nx, ny, scaleRef.current, naturalRef.current.w, naturalRef.current.h, frameSizeRef.current)
+      );
     };
 
     const onUp = () => {
+      dragRef.current.mode = 'none';
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
@@ -232,108 +236,45 @@ export default function AvatarCrop({ photo, saving, onCancel, onSave }: Props) {
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (busy || !natRef.current) return;
-    e.preventDefault();
-    const step = e.deltaY < 0 ? 0.16 : -0.16;
-    applyZoom(scaleRef.current + step);
+    if (saving || !imgLoaded) return;
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    const nextScale = Math.min(maxScaleRef.current, Math.max(minScaleRef.current, scaleRef.current * factor));
+    setScale(nextScale);
+    setOffset((o) =>
+      clampOffset(o.x, o.y, nextScale, naturalRef.current.w, naturalRef.current.h, frameSizeRef.current)
+    );
   };
 
-  const handleCloseBtn = () => {
-    if (busy) return;
-    if (window.history.state?.__avatarCrop) {
-      window.history.back();
-      return;
-    }
-    onCancel();
+  const handleSave = () => {
+    if (saving || !imgLoaded || !naturalSize.w || !naturalSize.h || !frameSize) return;
+    const minS = minScaleRef.current || 1;
+    const z = Math.max(1, Number((scale / minS).toFixed(4)));
+    const x = Number((-offset.x / (naturalSize.w * scale)).toFixed(4));
+    const y = Number((-offset.y / (naturalSize.h * scale)).toFixed(4));
+    onConfirm({ x, y, z });
   };
 
-  const handleConfirm = async () => {
-    if (busy || !natSize) return;
-    setRendering(true);
-
-    try {
-      const res = await fetch(photo.url);
-      const blob = await res.blob();
-      const objUrl = URL.createObjectURL(blob);
-
-      const loadedImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const im = new Image();
-        im.onload = () => resolve(im);
-        im.onerror = () => reject(new Error('Не удалось загрузить изображение'));
-        im.src = objUrl;
-      });
-
-      const nw = loadedImg.naturalWidth || natSize.w;
-      const nh = loadedImg.naturalHeight || natSize.h;
-      const { baseW, baseH } = getBaseDims({ w: nw, h: nh }, boxSize);
-      const dispW = baseW * scale;
-      const dispH = baseH * scale;
-
-      const imgLeft = (boxSize - dispW) / 2 + offset.x;
-      const imgTop = (boxSize - dispH) / 2 + offset.y;
-
-      const ratioX = nw / dispW;
-      const ratioY = nh / dispH;
-
-      let sx = Math.max(0, -imgLeft * ratioX);
-      let sy = Math.max(0, -imgTop * ratioY);
-      let sSize = Math.min(boxSize * ratioX, nw - sx, nh - sy);
-      sSize = Math.max(1, sSize);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = OUTPUT_SIZE;
-      canvas.height = OUTPUT_SIZE;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        URL.revokeObjectURL(objUrl);
-        throw new Error('Ошибка обработки изображения');
-      }
-
-      ctx.drawImage(loadedImg, sx, sy, sSize, sSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-      URL.revokeObjectURL(objUrl);
-
-      const outBlob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.88)
-      );
-
-      if (!outBlob) throw new Error('Не удалось сохранить область');
-
-      const croppedFile = new File([outBlob], `avatar_${Date.now()}.jpg`, {
-        type: 'image/jpeg',
-      });
-
-      await onSave(croppedFile, photo);
-    } catch (err: any) {
-      alert(err?.message || 'Не удалось обрезать аватарку');
-    } finally {
-      setRendering(false);
-    }
-  };
-
-  const dims = natSize ? getBaseDims(natSize, boxSize) : null;
-  const portalTarget = document.querySelector('.page-app') || document.body;
-
-  return createPortal(
+  return (
     <div className="avatar-crop-backdrop">
       <div className="avatar-crop-top">
         <button
           type="button"
           className="btn-ghost avatar-crop-cancel"
-          disabled={busy}
-          onClick={handleCloseBtn}
+          disabled={saving}
+          onClick={onCancel}
         >
           Отмена
         </button>
 
-        <span className="avatar-crop-title">Область аватарки</span>
+        <div className="avatar-crop-title">Область аватарки</div>
 
         <button
           type="button"
           className="btn-pink avatar-crop-save"
-          disabled={busy || !natSize}
-          onClick={handleConfirm}
+          disabled={saving || !imgLoaded}
+          onClick={handleSave}
         >
-          {busy ? '...' : 'Сохранить'}
+          {saving ? '...' : 'Сохранить'}
         </button>
       </div>
 
@@ -346,23 +287,24 @@ export default function AvatarCrop({ photo, saving, onCancel, onSave }: Props) {
         onMouseDown={handleMouseDown}
         onWheel={handleWheel}
       >
-        <div ref={boxRef} className="avatar-crop-frame">
+        <div ref={frameRef} className="avatar-crop-frame">
           <img
             ref={imgRef}
             src={photo.url}
             alt=""
             draggable={false}
-            onLoad={handleImgLoad}
             className="avatar-crop-img"
-            style={
-              dims
-                ? {
-                    width: dims.baseW,
-                    height: dims.baseH,
-                    transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
-                  }
-                : undefined
-            }
+            style={{
+              width: naturalSize.w ? `${naturalSize.w}px` : 'auto',
+              height: naturalSize.h ? `${naturalSize.h}px` : 'auto',
+              opacity: imgLoaded ? 1 : 0,
+              transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
+            }}
+            onLoad={(e) => {
+              const el = e.currentTarget;
+              setNaturalSize({ w: el.naturalWidth || 1, h: el.naturalHeight || 1 });
+              setImgLoaded(true);
+            }}
           />
           <div className="avatar-crop-border" />
         </div>
@@ -371,7 +313,6 @@ export default function AvatarCrop({ photo, saving, onCancel, onSave }: Props) {
       <div className="avatar-crop-footer">
         <span className="avatar-crop-hint">Двигай и приближай фото пальцами</span>
       </div>
-    </div>,
-    portalTarget
+    </div>
   );
 }

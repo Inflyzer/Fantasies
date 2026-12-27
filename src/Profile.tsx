@@ -58,7 +58,7 @@ interface Props {
   onSignOut: () => void;
   onDeleteAccount: () => void;
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
-  onAvatarUpdated?: (url: string | null) => void;
+  onAvatarUpdated?: (rawUrl: string | null) => void;
   onGoFeed: () => void;
 }
 
@@ -138,7 +138,7 @@ export default function Profile({
     isOwner,
     photos,
     avatarUrl,
-    avatarSourceUrl,
+    avatarCrop,
     city,
     gender,
     birthDate,
@@ -500,7 +500,7 @@ export default function Profile({
         profileAuthor={profileAuthor}
         photos={photos}
         avatarUrl={avatarUrl}
-        avatarSourceUrl={avatarSourceUrl}
+        avatarCrop={avatarCrop}
         city={city}
         gender={gender}
         birthDate={birthDate}
@@ -781,7 +781,7 @@ export default function Profile({
           profileAuthor={profileAuthor}
           photos={photos}
           avatarUrl={avatarUrl}
-          avatarSourceUrl={avatarSourceUrl}
+          avatarCrop={avatarCrop}
           viewMode={albumMode}
           currentIndex={albumIndex}
           cameFromGrid={albumFromGrid}

@@ -5,6 +5,8 @@ import { SparkArt } from './Arts';
 import { MsgFile } from './Attach';
 import { IconCopy, IconEdit, IconTrash } from './Acticons';
 import { useOutsideDismiss } from './Dismiss';
+import { parseAvatarUrlAndCrop } from './Albumhook';
+import CropImg from './Cropimg';
 
 interface Props {
   messages: ChatMessage[];
@@ -259,7 +261,7 @@ export default function ChatList({
         ) : (
           listMatches.map((m) => {
             const isMine = m.author === currentAuthor;
-            const avatarUrl = avatarsMap[m.author.toLowerCase()];
+            const parsed = parseAvatarUrlAndCrop(avatarsMap[m.author.toLowerCase()]);
             const senderLabel = isMine ? 'Ты' : m.author;
             return (
               <div
@@ -267,8 +269,8 @@ export default function ChatList({
                 className="chat-search-item"
                 onClick={() => (onSelectSearchResult || onSelectSearchMatch)?.(m.id)}
               >
-                <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
-                  {avatarUrl ? <img src={avatarUrl} alt={senderLabel} /> : <SparkArt />}
+                <div className={`chat-search-item-avatar ${!parsed.url ? 'is-placeholder' : ''}`}>
+                  {parsed.url ? <CropImg src={parsed.url} alt={senderLabel} crop={parsed.crop} /> : <SparkArt />}
                 </div>
                 <div className="chat-search-item-body">
                   <div className="chat-search-item-head">
@@ -360,17 +362,17 @@ export default function ChatList({
             );
           }
 
-          const avatarUrl = avatarsMap[m.author.toLowerCase()];
+          const parsed = parseAvatarUrlAndCrop(avatarsMap[m.author.toLowerCase()]);
 
           return (
             <div key={m.id} className="chat-msg-row">
               <button
                 type="button"
-                className={`chat-msg-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}
+                className={`chat-msg-avatar ${!parsed.url ? 'is-placeholder' : ''}`}
                 onClick={() => openAuthorProfile(m.author)}
                 aria-label={`Страница ${m.author}`}
               >
-                {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
+                {parsed.url ? <CropImg src={parsed.url} alt={m.author} crop={parsed.crop} /> : <SparkArt />}
               </button>
 
               <div

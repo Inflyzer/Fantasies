@@ -1,6 +1,8 @@
 import React from 'react';
 import { type RouteView } from './Types';
 import { SparkArt } from './Arts';
+import { parseAvatarUrlAndCrop } from './Albumhook';
+import CropImg from './Cropimg';
 
 interface Props {
   displayName: string;
@@ -13,13 +15,15 @@ export default function AppHeader({
   avatarUrl,
   onGoTo,
 }: Props) {
+  const parsed = parseAvatarUrlAndCrop(avatarUrl);
+
   return (
     <div className="header">
       <div className="profile-trigger" onClick={() => onGoTo('profile')}>
         <div className="avatar-wrap">
-          <div className={`avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={displayName} className="avatar-img" />
+          <div className={`avatar ${!parsed.url ? 'is-placeholder' : ''}`}>
+            {parsed.url ? (
+              <CropImg src={parsed.url} alt={displayName} crop={parsed.crop} className="avatar-img" />
             ) : (
               <SparkArt />
             )}

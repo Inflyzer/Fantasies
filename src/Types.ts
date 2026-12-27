@@ -6,6 +6,12 @@ export type ProfileBios = Partial<Record<ProfileThemeId, string>>;
 
 export type UserGender = 'male' | 'female';
 
+export interface AvatarCropData {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export type RouteView =
   | 'hub'
   | 'feed'

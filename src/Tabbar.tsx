@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { type RouteView } from './Types';
 import { SparkArt } from './Arts';
+import { parseAvatarUrlAndCrop } from './Albumhook';
+import CropImg from './Cropimg';
 
 interface Props {
   view: RouteView;
@@ -68,6 +70,8 @@ export default function TabBar({
   const isChats = view === 'chats' && !isRoomChatOpen;
   const isBookmarks = view === 'bookmarks';
 
+  const parsedAvatar = parseAvatarUrlAndCrop(myAvatarUrl);
+
   const navigateWithGuard = (next: RouteView) => {
     const proceed = () => onSelect(next);
     const ev = new CustomEvent('app:before-tab-change', {
@@ -101,9 +105,9 @@ export default function TabBar({
         onClick={() => navigateWithGuard('profile')}
         aria-label="Моя страница"
       >
-        <span className={`tabbar-avatar ${!myAvatarUrl ? 'is-placeholder' : ''} ${isMyProfile ? 'is-active' : ''}`}>
-          {myAvatarUrl ? (
-            <img src={myAvatarUrl} alt="Моя страница" />
+        <span className={`tabbar-avatar ${!parsedAvatar.url ? 'is-placeholder' : ''} ${isMyProfile ? 'is-active' : ''}`}>
+          {parsedAvatar.url ? (
+            <CropImg src={parsedAvatar.url} alt="Моя страница" crop={parsedAvatar.crop} />
           ) : (
             <SparkArt />
           )}

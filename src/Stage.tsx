@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { type UserGender, type UserPhoto } from './Types';
+import { type AvatarCropData, type UserGender, type UserPhoto } from './Types';
 import { SparkArt } from './Arts';
+import CropImg from './Cropimg';
 
 interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
-  avatarSourceUrl?: string | null;
+  avatarCrop?: AvatarCropData | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
@@ -109,7 +110,7 @@ export default function Stage({
   profileAuthor,
   photos,
   avatarUrl,
-  avatarSourceUrl,
+  avatarCrop,
   city,
   gender,
   birthDate,
@@ -143,8 +144,7 @@ export default function Stage({
     return () => window.clearInterval(timer);
   }, [isOwner]);
 
-  const targetAvatarUrl = avatarSourceUrl || avatarUrl;
-  const avatarIdx = targetAvatarUrl ? photos.findIndex((p) => p.url === targetAvatarUrl) : -1;
+  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
 
@@ -181,7 +181,12 @@ export default function Stage({
         onClick={handleOpenAvatar}
       >
         {avatarUrl ? (
-          <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
+          <CropImg
+            src={avatarUrl}
+            alt={profileAuthor}
+            crop={avatarCrop}
+            className="profile-big-avatar-img"
+          />
         ) : (
           <SparkArt />
         )}

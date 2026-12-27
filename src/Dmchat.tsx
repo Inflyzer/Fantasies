@@ -4,6 +4,8 @@ import { useDirectChatController } from './Dmhook';
 import { useHistoryGuard } from './History';
 import { useOutsideDismiss } from './Dismiss';
 import { SparkArt } from './Arts';
+import { parseAvatarUrlAndCrop } from './Albumhook';
+import CropImg from './Cropimg';
 import ChatList from './Msgs';
 import ChatInputBar from './Input';
 import ChatSearchBar from './Chatsearch';
@@ -143,6 +145,8 @@ export default function DirectChat({
       : null
     : focusedMsgId;
 
+  const parsedPeerAvatar = parseAvatarUrlAndCrop(peerAvatar);
+
   return (
     <div className={`chat-overlay ${searchOpen ? 'is-searching' : ''} ${themeClass}`}>
       <div className="chat-inner">
@@ -187,7 +191,7 @@ export default function DirectChat({
               }}
             >
               <div
-                className={`chat-top-peer-avatar ${!peerAvatar ? 'is-placeholder' : ''}`}
+                className={`chat-top-peer-avatar ${!parsedPeerAvatar.url ? 'is-placeholder' : ''}`}
                 style={{
                   flex: '0 0 44px',
                   width: 44,
@@ -198,11 +202,12 @@ export default function DirectChat({
                   maxHeight: 44,
                 }}
               >
-                {peerAvatar ? (
-                  <img
-                    src={peerAvatar}
+                {parsedPeerAvatar.url ? (
+                  <CropImg
+                    src={parsedPeerAvatar.url}
                     alt={peerAuthor}
-                    style={{ width: 44, height: 44, objectFit: 'cover', display: 'block' }}
+                    crop={parsedPeerAvatar.crop}
+                    style={{ width: 44, height: 44 }}
                   />
                 ) : (
                   <div style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
