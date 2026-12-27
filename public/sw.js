@@ -1,5 +1,5 @@
-const MEDIA_CACHE = 'app-media-cache-v3';
-const APP_CACHE = 'app-shell-cache-v3';
+const MEDIA_CACHE = 'app-media-cache-v4';
+const APP_CACHE = 'app-shell-cache-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
