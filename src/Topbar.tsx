@@ -1,18 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type DropZoneAction } from './Gridrag';
 import { IconAvatar, IconTrash } from './Acticons';
+import { IconCheck, IconClose, IconReset, IconUndo } from './Navicons';
 import { useOutsideDismiss } from './Dismiss';
 import DropMenu, { type DropMenuProps } from './Dropmenu';
 
 interface Props extends Omit<DropMenuProps, 'onCloseMenu'> {
   loading: boolean;
   displayedCount: number;
+  editMode?: boolean;
+  canUndo?: boolean;
+  canReset?: boolean;
   isDraggingTile?: boolean;
   hoverZone?: DropZoneAction;
   uploadingPct?: number | null;
   zipPct?: number | null;
   onBack: () => void;
   onCounterClick?: () => void;
+  onCounterLongPress?: () => void;
+  onCancelEdit?: () => void;
+  onResetEdit?: () => void;
+  onUndoEdit?: () => void;
+  onConfirmEdit?: () => void;
 }
 
 const IconListMenu = () => (
@@ -30,13 +39,114 @@ export default function TopBar(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
 
+  const holdTimerRef = useRef<number | null>(null);
+  const longPressedRef = useRef(false);
+
   useEffect(() => {
-    if (props.isDraggingTile) setMenuOpen(false);
-  }, [props.isDraggingTile]);
+    if (props.isDraggingTile || props.editMode) setMenuOpen(false);
+  }, [props.isDraggingTile, props.editMode]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+    };
+  }, []);
 
   const showRightAction = !props.loading && (props.viewMode === 'grid' || props.viewMode === 'carousel');
   const canClickCounter =
-    !props.isDraggingTile && !props.loading && props.photosCount > 0 && Boolean(props.onCounterClick);
+    !props.isDraggingTile && !props.loading && props.displayedCount > 0 && Boolean(props.onCounterClick);
+  const canLongPressCounter =
+    props.viewMode === 'grid' &&
+    !props.editMode &&
+    !props.isDraggingTile &&
+    !props.loading &&
+    props.isOwner &&
+    props.displayedCount > 0 &&
+    Boolean(props.onCounterLongPress);
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const handleCounterStart = () => {
+    longPressedRef.current = false;
+    clearHoldTimer();
+    if (!canLongPressCounter) return;
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      longPressedRef.current = true;
+      props.onCounterLongPress?.();
+    }, 340);
+  };
+
+  const handleCounterEnd = () => {
+    clearHoldTimer();
+  };
+
+  const handleCounterClick = () => {
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
+    if (!canClickCounter) return;
+    props.onCounterClick?.();
+  };
+
+  if (props.viewMode === 'grid' && props.editMode) {
+    return (
+      <div className="album-top-bar">
+        <button
+          type="button"
+          className="btn-ghost album-top-sq"
+          disabled={props.savingOrder}
+          onClick={props.onCancelEdit}
+          aria-label="Отменить"
+        >
+          <IconClose />
+        </button>
+
+        <button
+          type="button"
+          className="btn-ghost album-top-sq"
+          disabled={!props.canReset || props.savingOrder}
+          onClick={props.onResetEdit}
+          aria-label="Сбросить"
+        >
+          <IconReset />
+        </button>
+
+        <div
+          className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
+          onClick={handleCounterClick}
+        >
+          {props.displayedCount}
+        </div>
+
+        <button
+          type="button"
+          className="btn-ghost album-top-sq"
+          disabled={!props.canUndo || props.savingOrder}
+          onClick={props.onUndoEdit}
+          aria-label="Шаг назад"
+        >
+          <IconUndo />
+        </button>
+
+        <button
+          type="button"
+          className="btn-ghost album-top-sq is-confirm"
+          disabled={props.savingOrder}
+          onClick={props.onConfirmEdit}
+          aria-label="Сохранить"
+        >
+          <IconCheck />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="album-top-bar">
@@ -66,10 +176,14 @@ export default function TopBar(props: Props) {
 
       <div
         className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
-        onClick={() => {
-          if (!canClickCounter) return;
-          props.onCounterClick?.();
-        }}
+        onTouchStart={handleCounterStart}
+        onTouchEnd={handleCounterEnd}
+        onTouchCancel={handleCounterEnd}
+        onMouseDown={handleCounterStart}
+        onMouseUp={handleCounterEnd}
+        onMouseLeave={handleCounterEnd}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={handleCounterClick}
       >
         {props.displayedCount === 0 ? (
           props.isOwner ? 'Мои фото' : 'Фото'

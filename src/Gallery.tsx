@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { type DropZoneAction } from './Gridrag';
+import { useAlbumDraft } from './Albumdraft';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { downloadPhotosZip } from './Zip';
@@ -25,6 +26,7 @@ interface Props {
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
+  onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;
   onUploadFiles: (files: File[]) => void;
   onDeleteAll: () => void;
 }
@@ -35,6 +37,12 @@ export default function Gallery(props: Props) {
   const [zipPct, setZipPct] = useState<number | null>(null);
   const [isDraggingTile, setIsDraggingTile] = useState(false);
   const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
+
+  const draft = useAlbumDraft({
+    isOwner: props.isOwner,
+    photos: props.photos,
+    onCommit: props.onCommitDraft,
+  });
 
   const handleFilesPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -63,6 +71,8 @@ export default function Gallery(props: Props) {
     setZipPct(null);
   };
 
+  const activePhotos = draft.editMode ? draft.draftPhotos : props.photos;
+  const activeCount = activePhotos.length;
   const showQuickActions = props.quickActionsEnabled && !isDraggingTile;
 
   return (
@@ -70,11 +80,14 @@ export default function Gallery(props: Props) {
       <TopBar
         isOwner={props.isOwner}
         loading={props.loading}
-        photosCount={props.photos.length}
-        displayedCount={props.displayedCount}
+        photosCount={activeCount}
+        displayedCount={activeCount}
         viewMode="grid"
         currentIndex={props.currentIndex}
-        savingOrder={props.savingOrder || props.deletingAll}
+        savingOrder={props.savingOrder || props.deletingAll || draft.applying}
+        editMode={draft.editMode}
+        canUndo={draft.canUndo}
+        canReset={draft.canReset}
         isDraggingTile={isDraggingTile}
         hoverZone={hoverZone}
         uploadingPct={props.uploadingPct}
@@ -83,6 +96,11 @@ export default function Gallery(props: Props) {
         albumCopied={copiedKey === 'album'}
         onBack={() => window.history.back()}
         onCounterClick={props.onToggleQuickActions}
+        onCounterLongPress={draft.enterEditMode}
+        onCancelEdit={draft.cancelEditMode}
+        onResetEdit={draft.resetDraft}
+        onUndoEdit={draft.undoStep}
+        onConfirmEdit={draft.applyDraft}
         onAddPhotos={() => fileInputRef.current?.click()}
         onDownloadZip={handleDownloadZip}
         onShareAlbum={handleShareAlbum}
@@ -93,22 +111,29 @@ export default function Gallery(props: Props) {
         <div className="album-empty-box">
           <p className="empty-text">Загружаем...</p>
         </div>
-      ) : props.photos.length === 0 ? (
+      ) : activePhotos.length === 0 ? (
         <div className="album-empty-box">
           <p className="empty-text">
-            {props.isOwner ? 'Нажми на меню сверху, чтобы добавить фото' : 'Фотографий пока нет'}
+            {draft.editMode
+              ? 'Все фото убраны. Нажми галочку для сохранения или отмени.'
+              : props.isOwner
+              ? 'Нажми на меню сверху, чтобы добавить фото'
+              : 'Фотографий пока нет'}
           </p>
         </div>
       ) : (
         <Grid
           isOwner={props.isOwner}
           profileAuthor={props.profileAuthor}
-          photos={props.photos}
+          photos={activePhotos}
           avatarUrl={props.avatarUrl}
-          deletingId={props.deletingId}
-          savingOrder={props.savingOrder}
+          deletingId={draft.editMode ? draft.pendingDeleteId : props.deletingId}
+          savingOrder={props.savingOrder || draft.applying}
           showQuickActions={showQuickActions}
+          editMode={draft.editMode}
           onSelectPhoto={props.onSelectPhoto}
+          onEditTapPhoto={draft.removePhotoFromDraft}
+          onEditCommitOrder={draft.recordOrder}
           onSetAvatar={props.onSetAvatar}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
@@ -117,6 +142,42 @@ export default function Gallery(props: Props) {
             setHoverZone(zone);
           }}
         />
+      )}
+
+      {draft.promptOpen && (
+        <div className="exit-modal-backdrop" onClick={draft.handlePromptCancel}>
+          <div className="glass-box exit-modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3 className="box-title" style={{ marginBottom: 16, fontSize: 17 }}>
+              Сохранить изменения?
+            </h3>
+            <div className="draft-modal-actions">
+              <button
+                type="button"
+                className="btn-pink"
+                disabled={draft.applying}
+                onClick={draft.handlePromptSave}
+              >
+                {draft.applying ? 'Сохраняем...' : 'Да'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={draft.applying}
+                onClick={draft.handlePromptDiscard}
+              >
+                Нет
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={draft.applying}
+                onClick={draft.handlePromptCancel}
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <input

@@ -469,6 +469,56 @@ export function useProfilePhotos(
     return true;
   };
 
+  const commitDraftChanges = async (
+    nextPhotos: UserPhoto[],
+    deletedPhotos: UserPhoto[]
+  ): Promise<boolean> => {
+    if (!isOwner) return false;
+    setSavingOrder(true);
+
+    if (deletedPhotos.length > 0) {
+      const ids = deletedPhotos.map((p) => p.id);
+      const { error: delErr } = await supabase.from('user_photos').delete().in('id', ids);
+      if (delErr) {
+        setSavingOrder(false);
+        alert('Ошибка удаления: ' + delErr.message);
+        await loadPhotos();
+        return false;
+      }
+
+      if (avatarUrl && deletedPhotos.some((p) => p.url === avatarUrl)) {
+        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
+        setAvatarUrl(null);
+        onAvatarUpdated?.(null);
+      }
+
+      const paths = deletedPhotos.map((p) => p.storage_path).filter(Boolean);
+      if (paths.length > 0) await deleteChatFiles(paths);
+    }
+
+    const updated = nextPhotos.map((item, index) => ({ ...item, sort_order: index }));
+    setPhotos(updated);
+    persistProfileCache({ photos: updated });
+
+    if (updated.length > 0) {
+      const results = await Promise.all(
+        updated.map((item) =>
+          supabase.from('user_photos').update({ sort_order: item.sort_order }).eq('id', item.id)
+        )
+      );
+      const failed = results.find((r) => r.error);
+      if (failed?.error) {
+        setSavingOrder(false);
+        alert('Не удалось сохранить порядок: ' + failed.error.message);
+        await loadPhotos();
+        return false;
+      }
+    }
+
+    setSavingOrder(false);
+    return true;
+  };
+
   return {
     isOwner,
     photos,
@@ -496,5 +546,6 @@ export function useProfilePhotos(
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
+    commitDraftChanges,
   };
 }

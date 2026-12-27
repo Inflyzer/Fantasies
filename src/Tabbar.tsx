@@ -68,13 +68,24 @@ export default function TabBar({
   const isChats = view === 'chats' && !isRoomChatOpen;
   const isBookmarks = view === 'bookmarks';
 
+  const navigateWithGuard = (next: RouteView) => {
+    const proceed = () => onSelect(next);
+    const ev = new CustomEvent('app:before-tab-change', {
+      cancelable: true,
+      detail: { proceed },
+    });
+    if (window.dispatchEvent(ev)) {
+      proceed();
+    }
+  };
+
   return (
     <nav className="app-tabbar" aria-label="Нижняя навигация">
       <button
         type="button"
         className={`tabbar-btn ${isHub ? 'is-active' : ''}`}
         onClick={() => {
-          if (!isHub) onSelect('hub');
+          if (!isHub) navigateWithGuard('hub');
         }}
         aria-label="Главное меню"
       >
@@ -87,7 +98,7 @@ export default function TabBar({
       <button
         type="button"
         className={`tabbar-btn ${isMyProfile ? 'is-active' : ''}`}
-        onClick={() => onSelect('profile')}
+        onClick={() => navigateWithGuard('profile')}
         aria-label="Моя страница"
       >
         <span className={`tabbar-avatar ${!myAvatarUrl ? 'is-placeholder' : ''} ${isMyProfile ? 'is-active' : ''}`}>
@@ -102,7 +113,7 @@ export default function TabBar({
       <button
         type="button"
         className={`tabbar-btn ${isDirect ? 'is-active' : ''}`}
-        onClick={() => onSelect('direct')}
+        onClick={() => navigateWithGuard('direct')}
         aria-label="Личные сообщения"
       >
         <span className="tabbar-icon-wrap">
@@ -118,7 +129,7 @@ export default function TabBar({
       <button
         type="button"
         className={`tabbar-btn ${isChats ? 'is-active' : ''}`}
-        onClick={() => onSelect('chats')}
+        onClick={() => navigateWithGuard('chats')}
         aria-label="Мои чаты"
       >
         <span className="tabbar-icon-wrap">
@@ -137,7 +148,7 @@ export default function TabBar({
       <button
         type="button"
         className={`tabbar-btn ${isBookmarks ? 'is-active' : ''}`}
-        onClick={() => onSelect('bookmarks')}
+        onClick={() => navigateWithGuard('bookmarks')}
         aria-label="Мои закладки"
       >
         <svg width="23" height="23" viewBox="0 0 24 24" fill={isBookmarks ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">

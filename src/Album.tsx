@@ -21,6 +21,7 @@ interface Props {
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
+  onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;
   onStateChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
@@ -124,6 +125,7 @@ export default function Album(props: Props) {
           onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
           onDelete={(photo) => props.onDelete(photo, false)}
           onQuickSaveOrder={props.onSaveOrder}
+          onCommitDraft={props.onCommitDraft}
           onUploadFiles={handleUpload}
           onDeleteAll={handleDeleteAll}
         />

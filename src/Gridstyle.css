@@ -36,7 +36,8 @@
 }
 
 .album-top-back,
-.album-top-trash {
+.album-top-trash,
+.album-top-sq {
   position: relative;
   z-index: 1;
   width: 44px;
@@ -58,7 +59,8 @@
 }
 
 .album-top-back::before,
-.album-top-trash::before {
+.album-top-trash::before,
+.album-top-sq::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -68,6 +70,20 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
+}
+
+.album-top-sq.is-confirm::before {
+  background: var(--t-grad);
+  border-color: var(--t-border-hi);
+}
+
+.album-top-sq.is-confirm {
+  color: #ffffff;
+}
+
+.album-top-sq:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .album-top-counter {
@@ -104,6 +120,19 @@
 
 .album-top-counter.is-clickable {
   cursor: pointer;
+}
+
+.draft-modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.draft-modal-actions .btn-pink,
+.draft-modal-actions .btn-ghost {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 6px;
+  font-size: 14px;
 }
 
 .album-empty-box {

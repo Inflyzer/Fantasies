@@ -161,6 +161,7 @@ export default function Profile({
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
+    commitDraftChanges,
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated, handleOwnerThemeLoaded);
 
   useHistoryGuard(cityPickerOpen, '__cityPicker', () => {
@@ -789,6 +790,7 @@ export default function Profile({
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}
+          onCommitDraft={commitDraftChanges}
           onStateChange={onAlbumChange}
         />
       )}

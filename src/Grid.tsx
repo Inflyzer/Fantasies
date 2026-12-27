@@ -15,7 +15,10 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   showQuickActions: boolean;
+  editMode?: boolean;
   onSelectPhoto: (idx: number) => void;
+  onEditTapPhoto?: (photo: UserPhoto) => void;
+  onEditCommitOrder?: (ordered: UserPhoto[]) => void;
   onSetAvatar: (photo: UserPhoto) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -30,7 +33,10 @@ export default function Grid({
   deletingId,
   savingOrder,
   showQuickActions,
+  editMode = false,
   onSelectPhoto,
+  onEditTapPhoto,
+  onEditCommitOrder,
   onSetAvatar,
   onDelete,
   onQuickSaveOrder,
@@ -52,7 +58,7 @@ export default function Grid({
     };
   }, []);
 
-  const canLongPress = isOwner && !savingOrder;
+  const canLongPress = isOwner && !savingOrder && !deletingId;
 
   const {
     draggingId,
@@ -73,6 +79,14 @@ export default function Grid({
       setLocalOrderedPhotos(next);
     },
     onDragCommit: async (finalList, changed, dropAction, draggedPhoto) => {
+      if (editMode) {
+        setLocalOrderedPhotos(null);
+        if (changed) {
+          onEditCommitOrder?.(finalList);
+        }
+        return;
+      }
+
       if (dropAction === 'avatar' && draggedPhoto) {
         setLocalOrderedPhotos(null);
         window.setTimeout(() => onSetAvatar(draggedPhoto), 20);
@@ -94,9 +108,11 @@ export default function Grid({
     },
   });
 
+  const effectiveHoverZone = editMode ? null : hoverZone;
+
   useEffect(() => {
-    onDragStateChange?.(Boolean(draggingId), hoverZone);
-  }, [draggingId, hoverZone, onDragStateChange]);
+    onDragStateChange?.(Boolean(draggingId), effectiveHoverZone);
+  }, [draggingId, effectiveHoverZone, onDragStateChange]);
 
   const handleQuickCopy = async (photo: UserPhoto) => {
     if (suppressClickRef.current || draggingId) return;
@@ -153,7 +169,11 @@ export default function Grid({
             onMouseDown={(e) => handleTileMouseDown(e, photo)}
             onClick={() => {
               if (suppressClickRef.current || draggingId) return;
-              onSelectPhoto(idx);
+              if (editMode) {
+                onEditTapPhoto?.(photo);
+              } else {
+                onSelectPhoto(idx);
+              }
             }}
             onQuickAvatar={() => {
               if (suppressClickRef.current || draggingId) return;
@@ -170,7 +190,7 @@ export default function Grid({
         createPortal(
           <div
             className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''} ${
-              hoverZone ? `over-${hoverZone}` : ''
+              effectiveHoverZone ? `over-${effectiveHoverZone}` : ''
             }`}
             style={{
               width: floating.width,
