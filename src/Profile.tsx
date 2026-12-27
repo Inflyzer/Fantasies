@@ -138,6 +138,7 @@ export default function Profile({
     isOwner,
     photos,
     avatarUrl,
+    avatarSourceUrl,
     city,
     gender,
     birthDate,
@@ -157,7 +158,8 @@ export default function Profile({
     deletingId,
     savingOrder,
     settingAvatar,
-    setAsAvatar,
+    removeAvatar,
+    saveCroppedAvatar,
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,
@@ -498,6 +500,7 @@ export default function Profile({
         profileAuthor={profileAuthor}
         photos={photos}
         avatarUrl={avatarUrl}
+        avatarSourceUrl={avatarSourceUrl}
         city={city}
         gender={gender}
         birthDate={birthDate}
@@ -778,6 +781,7 @@ export default function Profile({
           profileAuthor={profileAuthor}
           photos={photos}
           avatarUrl={avatarUrl}
+          avatarSourceUrl={avatarSourceUrl}
           viewMode={albumMode}
           currentIndex={albumIndex}
           cameFromGrid={albumFromGrid}
@@ -786,7 +790,8 @@ export default function Profile({
           deletingId={deletingId}
           savingOrder={savingOrder}
           settingAvatar={settingAvatar}
-          onSetAvatar={setAsAvatar}
+          onRemoveAvatar={removeAvatar}
+          onSaveCroppedAvatar={saveCroppedAvatar}
           onUpload={uploadPhotos}
           onDelete={deletePhoto}
           onSaveOrder={savePhotosOrder}

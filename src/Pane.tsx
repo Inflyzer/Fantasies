@@ -24,7 +24,8 @@ interface Props {
   onGoFirst: () => void;
   onMakeFirst: () => void;
   onShowGrid: () => void;
-  onSetAvatar: (photo: UserPhoto) => void;
+  onOpenAvatarCrop: (photo: UserPhoto) => void;
+  onRemoveAvatar: () => void;
   onDelete: (photo: UserPhoto) => void;
 }
 
@@ -89,7 +90,9 @@ export default function Pane(props: Props) {
           onBack={() => window.history.back()}
           onCounterClick={props.onShowGrid}
           onMakeFirst={props.onMakeFirst}
-          onSetAvatar={() => props.onSetAvatar(activePhoto)}
+          onSetAvatar={() => props.onOpenAvatarCrop(activePhoto)}
+          onEditAvatarArea={() => props.onOpenAvatarCrop(activePhoto)}
+          onRemoveAvatar={props.onRemoveAvatar}
           onGoFirst={props.onGoFirst}
           onDownloadSingle={handleDownloadSingle}
           onSharePhoto={() =>

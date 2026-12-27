@@ -6,6 +6,7 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  avatarSourceUrl?: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
@@ -108,6 +109,7 @@ export default function Stage({
   profileAuthor,
   photos,
   avatarUrl,
+  avatarSourceUrl,
   city,
   gender,
   birthDate,
@@ -141,7 +143,8 @@ export default function Stage({
     return () => window.clearInterval(timer);
   }, [isOwner]);
 
-  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
+  const targetAvatarUrl = avatarSourceUrl || avatarUrl;
+  const avatarIdx = targetAvatarUrl ? photos.findIndex((p) => p.url === targetAvatarUrl) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
 

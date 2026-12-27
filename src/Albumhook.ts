@@ -15,6 +15,7 @@ const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stor
 interface CachedProfileData {
   photos: UserPhoto[];
   avatarUrl: string | null;
+  avatarSourceUrl: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
@@ -51,6 +52,16 @@ function parseBios(raw: unknown): ProfileBios {
   return out;
 }
 
+function extractChatFileStoragePath(url: string | null | undefined, photos: UserPhoto[]): string | null {
+  if (!url) return null;
+  if (photos.some((p) => p.url === url)) return null;
+  const marker = '/chat-files/';
+  const idx = url.indexOf(marker);
+  if (idx === -1) return null;
+  const raw = url.slice(idx + marker.length).split('?')[0];
+  return raw ? decodeURIComponent(raw) : null;
+}
+
 export function useProfilePhotos(
   profileAuthor: string,
   currentAuthor: string,
@@ -62,6 +73,10 @@ export function useProfilePhotos(
 
   const [photos, setPhotos] = useState<UserPhoto[]>(() => readCache<CachedProfileData>(profileCacheKey)?.photos || []);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.avatarUrl ?? null);
+  const [avatarSourceUrl, setAvatarSourceUrl] = useState<string | null>(() => {
+    const c = readCache<CachedProfileData>(profileCacheKey);
+    return c?.avatarSourceUrl ?? c?.avatarUrl ?? null;
+  });
   const [city, setCity] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.city ?? null);
   const [gender, setGender] = useState<UserGender | null>(() => readCache<CachedProfileData>(profileCacheKey)?.gender ?? null);
   const [birthDate, setBirthDate] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.birthDate ?? null);
@@ -84,6 +99,10 @@ export function useProfilePhotos(
       const next: CachedProfileData = {
         photos: patch.photos !== undefined ? patch.photos : prev?.photos || photos,
         avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : prev?.avatarUrl ?? avatarUrl,
+        avatarSourceUrl:
+          patch.avatarSourceUrl !== undefined
+            ? patch.avatarSourceUrl
+            : prev?.avatarSourceUrl ?? avatarSourceUrl,
         city: patch.city !== undefined ? patch.city : prev?.city ?? city,
         gender: patch.gender !== undefined ? patch.gender : prev?.gender ?? gender,
         birthDate: patch.birthDate !== undefined ? patch.birthDate : prev?.birthDate ?? birthDate,
@@ -93,7 +112,7 @@ export function useProfilePhotos(
       };
       writeCache(profileCacheKey, next);
     },
-    [profileCacheKey, photos, avatarUrl, city, gender, birthDate, lastSeenAt, bios, ownerTheme]
+    [profileCacheKey, photos, avatarUrl, avatarSourceUrl, city, gender, birthDate, lastSeenAt, bios, ownerTheme]
   );
 
   const loadPhotos = useCallback(async () => {
@@ -102,6 +121,7 @@ export function useProfilePhotos(
     if (cached) {
       setPhotos(cached.photos);
       setAvatarUrl(cached.avatarUrl);
+      setAvatarSourceUrl(cached.avatarSourceUrl ?? cached.avatarUrl);
       setCity(cached.city);
       setGender(cached.gender);
       setBirthDate(cached.birthDate);
@@ -123,7 +143,7 @@ export function useProfilePhotos(
         .order('created_at', { ascending: false }),
       supabase
         .from('user_avatars')
-        .select('url, city, gender, birth_date, last_seen_at, bios, profile_theme')
+        .select('url, source_url, city, gender, birth_date, last_seen_at, bios, profile_theme')
         .ilike('author', profileAuthor)
         .maybeSingle(),
     ]);
@@ -134,6 +154,9 @@ export function useProfilePhotos(
         : cached?.photos || [];
 
     const nextAvatar = avatarRes.data?.url || null;
+    const nextSource = nextAvatar
+      ? avatarRes.data?.source_url || nextAvatar
+      : null;
     const nextCity = avatarRes.data?.city || null;
     const nextGender = parseGender(avatarRes.data?.gender);
     const nextBirthDate = parseBirthDate(avatarRes.data?.birth_date);
@@ -143,6 +166,7 @@ export function useProfilePhotos(
 
     setPhotos(nextPhotos);
     setAvatarUrl(nextAvatar);
+    setAvatarSourceUrl(nextSource);
     setCity(nextCity);
     setGender(nextGender);
     setBirthDate(nextBirthDate);
@@ -154,6 +178,7 @@ export function useProfilePhotos(
     writeCache<CachedProfileData>(profileCacheKey, {
       photos: nextPhotos,
       avatarUrl: nextAvatar,
+      avatarSourceUrl: nextSource,
       city: nextCity,
       gender: nextGender,
       birthDate: nextBirthDate,
@@ -171,6 +196,7 @@ export function useProfilePhotos(
 
   const syncProfileRow = async (
     nextAvatar: string | null,
+    nextSourceUrl: string | null,
     nextCity: string | null,
     nextGender: UserGender | null,
     nextBirthDate: string | null,
@@ -178,23 +204,33 @@ export function useProfilePhotos(
     nextTheme: ProfileThemeId
   ) => {
     const nowIso = new Date().toISOString();
-    const { error } = await supabase.from('user_avatars').upsert([
-      {
-        author: currentAuthor,
-        url: nextAvatar || '',
-        city: nextCity || null,
-        gender: nextGender || null,
-        birth_date: nextBirthDate || null,
-        bios: nextBios,
-        profile_theme: nextTheme,
-        last_seen_at: nowIso,
-        updated_at: nowIso,
-      },
-    ]);
+    const resolvedSource = nextAvatar ? nextSourceUrl || nextAvatar : null;
+    const payloadWithSource = {
+      author: currentAuthor,
+      url: nextAvatar || '',
+      source_url: resolvedSource,
+      city: nextCity || null,
+      gender: nextGender || null,
+      birth_date: nextBirthDate || null,
+      bios: nextBios,
+      profile_theme: nextTheme,
+      last_seen_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    let { error } = await supabase.from('user_avatars').upsert([payloadWithSource]);
+
+    if (error && error.message && error.message.includes('source_url')) {
+      const { source_url: _omit, ...fallbackPayload } = payloadWithSource;
+      const retry = await supabase.from('user_avatars').upsert([fallbackPayload]);
+      error = retry.error;
+    }
+
     if (!error) {
       setLastSeenAt(nowIso);
       persistProfileCache({
         avatarUrl: nextAvatar,
+        avatarSourceUrl: resolvedSource,
         city: nextCity,
         gender: nextGender,
         birthDate: nextBirthDate,
@@ -212,6 +248,7 @@ export function useProfilePhotos(
     if (!isOwner) return true;
     const { error } = await syncProfileRow(
       avatarUrl,
+      avatarSourceUrl,
       city,
       gender,
       birthDate,
@@ -231,6 +268,7 @@ export function useProfilePhotos(
     setSavingBio(true);
     const { error } = await syncProfileRow(
       avatarUrl,
+      avatarSourceUrl,
       city,
       gender,
       birthDate,
@@ -254,6 +292,7 @@ export function useProfilePhotos(
 
     const { error } = await syncProfileRow(
       avatarUrl,
+      avatarSourceUrl,
       clean,
       gender,
       birthDate,
@@ -276,6 +315,7 @@ export function useProfilePhotos(
 
     const { error } = await syncProfileRow(
       avatarUrl,
+      avatarSourceUrl,
       city,
       nextGender,
       birthDate,
@@ -299,6 +339,7 @@ export function useProfilePhotos(
 
     const { error } = await syncProfileRow(
       avatarUrl,
+      avatarSourceUrl,
       city,
       gender,
       clean,
@@ -315,34 +356,16 @@ export function useProfilePhotos(
     return true;
   };
 
-  const setAsAvatar = async (photo: UserPhoto, silent = false) => {
+  const removeAvatar = async (silent = false) => {
     if (!isOwner || (settingAvatar && !silent)) return;
-
-    const isAlready = avatarUrl === photo.url;
-    if (!silent && !confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
+    if (!silent && !confirm('Убрать аватарку?')) return;
 
     setSettingAvatar(true);
-
-    if (isAlready) {
-      const { error } = await syncProfileRow(
-        null,
-        city,
-        gender,
-        birthDate,
-        bios,
-        ownerTheme
-      );
-      setSettingAvatar(false);
-      if (error) alert('Ошибка: ' + error.message);
-      else {
-        setAvatarUrl(null);
-        onAvatarUpdated?.(null);
-      }
-      return;
-    }
+    const oldCropPath = extractChatFileStoragePath(avatarUrl, photos);
 
     const { error } = await syncProfileRow(
-      photo.url,
+      null,
+      null,
       city,
       gender,
       birthDate,
@@ -352,10 +375,51 @@ export function useProfilePhotos(
 
     setSettingAvatar(false);
     if (error) {
+      alert('Ошибка: ' + error.message);
+    } else {
+      setAvatarUrl(null);
+      setAvatarSourceUrl(null);
+      onAvatarUpdated?.(null);
+      if (oldCropPath) await deleteChatFiles([oldCropPath]);
+    }
+  };
+
+  const saveCroppedAvatar = async (croppedFile: File, sourcePhoto: UserPhoto) => {
+    if (!isOwner || settingAvatar) return;
+    setSettingAvatar(true);
+
+    const { promise } = startChatFileUpload(croppedFile, () => {});
+    const { attachment, error: uploadErr } = await promise;
+
+    if (uploadErr || !attachment) {
+      setSettingAvatar(false);
+      alert('Не удалось загрузить аватарку: ' + (uploadErr || 'Ошибка сети'));
+      return;
+    }
+
+    const oldCropPath = extractChatFileStoragePath(avatarUrl, photos);
+
+    const { error } = await syncProfileRow(
+      attachment.url,
+      sourcePhoto.url,
+      city,
+      gender,
+      birthDate,
+      bios,
+      ownerTheme
+    );
+
+    setSettingAvatar(false);
+    if (error) {
+      await deleteChatFiles([attachment.storagePath]);
       alert('Не удалось установить аватар: ' + error.message);
     } else {
-      setAvatarUrl(photo.url);
-      onAvatarUpdated?.(photo.url);
+      setAvatarUrl(attachment.url);
+      setAvatarSourceUrl(sourcePhoto.url);
+      onAvatarUpdated?.(attachment.url);
+      if (oldCropPath && oldCropPath !== attachment.storagePath) {
+        await deleteChatFiles([oldCropPath]);
+      }
     }
   };
 
@@ -426,24 +490,30 @@ export function useProfilePhotos(
     if (!silent && !confirm('Удалить эту фотографию?')) return;
 
     setDeletingId(photo.id);
-    const fadeDelay = silent ? Promise.resolve() : new Promise((r) => window.setTimeout(r, 240));
+    const animDelay = silent
+      ? Promise.resolve()
+      : new Promise<void>((r) => window.setTimeout(r, 230));
     const [{ error }] = await Promise.all([
       supabase.from('user_photos').delete().eq('id', photo.id),
-      fadeDelay,
+      animDelay,
     ]);
 
     if (error) {
       alert('Ошибка удаления: ' + error.message);
     } else {
-      setPhotos((prev) => {
-        const next = prev.filter((p) => p.id !== photo.id);
-        persistProfileCache({ photos: next });
-        return next;
-      });
-      if (avatarUrl === photo.url) {
-        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
+      const remaining = photos.filter((p) => p.id !== photo.id);
+      setPhotos(remaining);
+      persistProfileCache({ photos: remaining });
+
+      const isThisAvatar =
+        avatarSourceUrl === photo.url || avatarUrl === photo.url;
+      if (isThisAvatar) {
+        const oldCropPath = extractChatFileStoragePath(avatarUrl, remaining);
+        await syncProfileRow(null, null, city, gender, birthDate, bios, ownerTheme);
         setAvatarUrl(null);
+        setAvatarSourceUrl(null);
         onAvatarUpdated?.(null);
+        if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
       if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
     }
@@ -490,10 +560,18 @@ export function useProfilePhotos(
         return false;
       }
 
-      if (avatarUrl && deletedPhotos.some((p) => p.url === avatarUrl)) {
-        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
+      const deletedUrls = new Set(deletedPhotos.map((p) => p.url));
+      const isAvatarDeleted =
+        (avatarSourceUrl && deletedUrls.has(avatarSourceUrl)) ||
+        (avatarUrl && deletedUrls.has(avatarUrl));
+
+      if (isAvatarDeleted) {
+        const oldCropPath = extractChatFileStoragePath(avatarUrl, nextPhotos);
+        await syncProfileRow(null, null, city, gender, birthDate, bios, ownerTheme);
         setAvatarUrl(null);
+        setAvatarSourceUrl(null);
         onAvatarUpdated?.(null);
+        if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
 
       const paths = deletedPhotos.map((p) => p.storage_path).filter(Boolean);
@@ -527,6 +605,7 @@ export function useProfilePhotos(
     isOwner,
     photos,
     avatarUrl,
+    avatarSourceUrl,
     city,
     gender,
     birthDate,
@@ -546,7 +625,8 @@ export function useProfilePhotos(
     deletingId,
     savingOrder,
     settingAvatar,
-    setAsAvatar,
+    removeAvatar,
+    saveCroppedAvatar,
     uploadPhotos,
     deletePhoto,
     savePhotosOrder,

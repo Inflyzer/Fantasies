@@ -11,7 +11,7 @@ interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
-  avatarUrl: string | null;
+  avatarSourceUrl: string | null;
   loading: boolean;
   currentIndex: number;
   displayedCount: number;
@@ -22,7 +22,9 @@ interface Props {
   quickActionsEnabled: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto) => void;
+  onOpenAvatarCrop: (photo: UserPhoto) => void;
+  onRemoveAvatar: () => void;
+  onMakeFirstAtIndex: (idx: number) => void;
   onDelete: (photo: UserPhoto) => void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;
@@ -123,7 +125,7 @@ export default function Gallery(props: Props) {
           isOwner={props.isOwner}
           profileAuthor={props.profileAuthor}
           photos={activePhotos}
-          avatarUrl={props.avatarUrl}
+          avatarSourceUrl={props.avatarSourceUrl}
           deletingId={draft.editMode ? draft.pendingDeleteId : props.deletingId}
           savingOrder={props.savingOrder || draft.applying}
           showQuickActions={showQuickActions}
@@ -131,7 +133,9 @@ export default function Gallery(props: Props) {
           onSelectPhoto={props.onSelectPhoto}
           onEditTapPhoto={draft.removePhotoFromDraft}
           onEditCommitOrder={draft.recordOrder}
-          onSetAvatar={props.onSetAvatar}
+          onOpenAvatarCrop={props.onOpenAvatarCrop}
+          onRemoveAvatar={props.onRemoveAvatar}
+          onMakeFirstAtIndex={props.onMakeFirstAtIndex}
           onDelete={props.onDelete}
           onQuickSaveOrder={props.onQuickSaveOrder}
           onDragStateChange={setIsDraggingTile}

@@ -23,6 +23,8 @@ export interface DropMenuProps {
   onDeleteAll?: () => void;
   onMakeFirst?: () => void;
   onSetAvatar?: () => void;
+  onEditAvatarArea?: () => void;
+  onRemoveAvatar?: () => void;
   onDeleteCurrent?: () => void;
   onGoFirst?: () => void;
   onDownloadSingle?: () => void;
@@ -51,7 +53,7 @@ export default function DropMenu(props: DropMenuProps) {
           </button>
         )}
 
-        {props.isOwner && (
+        {props.isOwner && !props.isActiveAvatar && (
           <button
             type="button"
             className="album-dropdown-item"
@@ -59,8 +61,32 @@ export default function DropMenu(props: DropMenuProps) {
             onClick={() => run(props.onSetAvatar)}
           >
             <IconAvatar />
-            <span>{props.isActiveAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой'}</span>
+            <span>Сделать аватаркой</span>
           </button>
+        )}
+
+        {props.isOwner && props.isActiveAvatar && (
+          <>
+            <button
+              type="button"
+              className="album-dropdown-item"
+              disabled={props.savingOrder}
+              onClick={() => run(props.onEditAvatarArea)}
+            >
+              <IconAvatar />
+              <span>Изменить область</span>
+            </button>
+
+            <button
+              type="button"
+              className="album-dropdown-item"
+              disabled={props.savingOrder}
+              onClick={() => run(props.onRemoveAvatar)}
+            >
+              <IconAvatar />
+              <span>Убрать с аватарки</span>
+            </button>
+          </>
         )}
 
         {props.photosCount > 1 && (

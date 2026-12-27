@@ -3,12 +3,14 @@ import { type UserPhoto } from './Types';
 import { moveArrayItem } from './Order';
 import Gallery from './Gallery';
 import Pane from './Pane';
+import AvatarCrop from './Avatarcrop';
 
 interface Props {
   isOwner: boolean;
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  avatarSourceUrl: string | null;
   viewMode: 'grid' | 'carousel';
   currentIndex: number;
   cameFromGrid: boolean;
@@ -17,7 +19,8 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onRemoveAvatar: (silent?: boolean) => Promise<void> | void;
+  onSaveCroppedAvatar: (croppedFile: File, sourcePhoto: UserPhoto) => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -29,6 +32,7 @@ export default function Album(props: Props) {
   const [deletingAll, setDeletingAll] = useState(false);
   const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
   const [quickActionsEnabled, setQuickActionsEnabled] = useState(false);
+  const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
 
   useEffect(() => {
     if (props.viewMode !== 'carousel') setSlideAnim('none');
@@ -44,7 +48,10 @@ export default function Album(props: Props) {
   }, [props.loading, props.photos.length, props.currentIndex, props.viewMode, props.cameFromGrid, props.onStateChange]);
 
   const activePhoto = props.photos[props.currentIndex] || null;
-  const isActiveAvatar = activePhoto ? props.avatarUrl === activePhoto.url : false;
+  const resolvedAvatarSource = props.avatarSourceUrl || props.avatarUrl;
+  const isActiveAvatar = activePhoto
+    ? resolvedAvatarSource === activePhoto.url || props.avatarUrl === activePhoto.url
+    : false;
   const displayedCount = props.photos.length;
   const isCarouselActive = props.viewMode === 'carousel' && Boolean(activePhoto);
 
@@ -53,17 +60,21 @@ export default function Album(props: Props) {
       props.onStateChange(props.viewMode, 0, props.cameFromGrid);
     });
 
-  const handleMakeFirst = async () => {
-    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || props.currentIndex === 0) return;
+  const makePhotoFirstByIndex = async (idx: number, fromCarousel = false) => {
+    if (!props.isOwner || props.savingOrder || props.photos.length <= 1 || idx <= 0 || idx >= props.photos.length) {
+      return;
+    }
     if (!confirm('Сделать это фото первым?')) return;
 
-    const next = moveArrayItem(props.photos, props.currentIndex, 0);
+    const next = moveArrayItem(props.photos, idx, 0);
     const ok = await props.onSaveOrder(next);
-    if (ok) {
+    if (ok && fromCarousel) {
       setSlideAnim('prev');
       props.onStateChange('carousel', 0, props.cameFromGrid);
     }
   };
+
+  const handleMakeFirst = () => makePhotoFirstByIndex(props.currentIndex, true);
 
   const handleDeleteAll = async () => {
     if (deletingAll || props.photos.length === 0) return;
@@ -101,6 +112,15 @@ export default function Album(props: Props) {
     props.onStateChange('carousel', 0, props.cameFromGrid);
   };
 
+  const handleSaveCropped = async (croppedFile: File, sourcePhoto: UserPhoto) => {
+    await props.onSaveCroppedAvatar(croppedFile, sourcePhoto);
+    if (window.history.state?.__avatarCrop) {
+      window.history.back();
+    } else {
+      setCropPhoto(null);
+    }
+  };
+
   return (
     <div className="album-overlay">
       {!isCarouselActive && (
@@ -108,21 +128,23 @@ export default function Album(props: Props) {
           isOwner={props.isOwner}
           profileAuthor={props.profileAuthor}
           photos={props.photos}
-          avatarUrl={props.avatarUrl}
+          avatarSourceUrl={resolvedAvatarSource}
           loading={props.loading}
           currentIndex={props.currentIndex}
           displayedCount={displayedCount}
           uploadingPct={props.uploadingPct}
           deletingId={props.deletingId}
           deletingAll={deletingAll}
-          savingOrder={props.savingOrder}
+          savingOrder={props.savingOrder || props.settingAvatar}
           quickActionsEnabled={quickActionsEnabled}
           onToggleQuickActions={() => setQuickActionsEnabled((prev) => !prev)}
           onSelectPhoto={(idx) => {
             setSlideAnim('none');
             props.onStateChange('carousel', idx, true);
           }}
-          onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
+          onOpenAvatarCrop={(photo) => setCropPhoto(photo)}
+          onRemoveAvatar={() => props.onRemoveAvatar(false)}
+          onMakeFirstAtIndex={(idx) => makePhotoFirstByIndex(idx, false)}
           onDelete={(photo) => props.onDelete(photo, false)}
           onQuickSaveOrder={props.onSaveOrder}
           onCommitDraft={props.onCommitDraft}
@@ -150,10 +172,18 @@ export default function Album(props: Props) {
           onGoFirst={goFirst}
           onMakeFirst={handleMakeFirst}
           onShowGrid={() => props.onStateChange('grid', 0, false)}
-          onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
+          onOpenAvatarCrop={(photo) => setCropPhoto(photo)}
+          onRemoveAvatar={() => props.onRemoveAvatar(false)}
           onDelete={props.onDelete}
         />
       )}
+
+      <AvatarCrop
+        photo={cropPhoto}
+        saving={props.settingAvatar}
+        onCancel={() => setCropPhoto(null)}
+        onSave={handleSaveCropped}
+      />
     </div>
   );
 }

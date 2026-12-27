@@ -18,7 +18,7 @@ interface Props {
   onTouchStart: (e: React.TouchEvent) => void;
   onMouseDown: (e: React.MouseEvent) => void;
   onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
-  onQuickAvatar: () => void;
+  onQuickMakeFirst: () => void;
   onQuickCopy: () => void;
   onQuickDownload: () => void;
   onQuickShare: () => void;
@@ -39,7 +39,7 @@ export default function Tile({
   onTouchStart,
   onMouseDown,
   onClick,
-  onQuickAvatar,
+  onQuickMakeFirst,
   onQuickCopy,
   onQuickDownload,
   onQuickShare,
@@ -49,6 +49,8 @@ export default function Tile({
     if (isDragging) return;
     fn();
   };
+
+  const canMakeFirst = isOwner && index > 0;
 
   return (
     <div
@@ -68,14 +70,14 @@ export default function Tile({
           <button
             type="button"
             className={`photo-corner-btn pos-tl ${isAvatar ? 'is-avatar-active' : ''} ${
-              !isOwner ? 'is-readonly' : ''
+              !canMakeFirst ? 'is-readonly' : ''
             }`}
             onClick={(e) => {
               e.stopPropagation();
-              if (!isOwner || isDragging) return;
-              onQuickAvatar();
+              if (!canMakeFirst || isDragging) return;
+              onQuickMakeFirst();
             }}
-            aria-label={isOwner ? (isAvatar ? 'Убрать с аватарки' : 'Сделать аватаркой') : `Фото №${index + 1}`}
+            aria-label={canMakeFirst ? 'Сделать первой' : `Фото №${index + 1}`}
           >
             {index + 1}
           </button>
