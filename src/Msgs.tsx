@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type AttachmentItem, type ChatMessage } from './Types';
+import { type ChatMessage } from './Types';
 import { supabase } from './Client';
-import { SparkArt } from './Arts';
-import { MsgFile } from './Attach';
 import { useHistoryGuard } from './History';
 import MsgModal from './Msgmodal';
+import Bubble from './Bubble';
+import Searchlist from './Searchlist';
 
 interface Props {
   messages: ChatMessage[];
@@ -15,9 +15,13 @@ interface Props {
   peerAuthor?: string;
   peerAvatar?: string | null;
   firstUnreadSeq?: number | null;
+  firstUnreadId?: string | null;
   hasMore?: boolean;
+  hasMoreOlder?: boolean;
   loadingMore?: boolean;
+  loadingOlder?: boolean;
   onLoadMore?: () => void;
+  onLoadOlder?: () => void;
   searchOpen?: boolean;
   searchMode?: 'chat' | 'list';
   searchQuery?: string;
@@ -50,13 +54,8 @@ function formatMsgTime(iso: string) {
   return `${d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}, ${time}`;
 }
 
-function openAuthorProfile(author: string) {
-  if (!author) return;
-  window.dispatchEvent(new CustomEvent('app:open-profile', { detail: author }));
-}
-
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
 }
 
 function renderHighlightedText(text: string, query: string) {
@@ -99,9 +98,13 @@ export default function ChatList({
   editingMsgId,
   isDirect = false,
   firstUnreadSeq = null,
+  firstUnreadId = null,
   hasMore = false,
+  hasMoreOlder = false,
   loadingMore = false,
+  loadingOlder = false,
   onLoadMore,
+  onLoadOlder,
   searchOpen = false,
   searchMode = 'chat',
   searchQuery = '',
@@ -126,6 +129,9 @@ export default function ChatList({
   const loadingMoreTriggerRef = useRef(false);
 
   const isListSearch = searchOpen && searchMode === 'list';
+  const effectiveHasMore = hasMore || hasMoreOlder;
+  const effectiveLoadingMore = loadingMore || loadingOlder;
+  const effectiveOnLoadMore = onLoadMore || onLoadOlder;
 
   useHistoryGuard(Boolean(activeMsg), '__msgActionModal', () => {
     setActiveMsg(null);
@@ -145,16 +151,17 @@ export default function ChatList({
   }, [searchOpen, isListSearch, editingMsgId]);
 
   useEffect(() => {
-    if (!loadingMore) loadingMoreTriggerRef.current = false;
-  }, [loadingMore]);
+    if (!effectiveLoadingMore) loadingMoreTriggerRef.current = false;
+  }, [effectiveLoadingMore]);
 
-  const firstUnreadMsgId = useMemo(() => {
+  const resolvedUnreadMsgId = useMemo(() => {
+    if (firstUnreadId) return firstUnreadId;
     if (firstUnreadSeq === null || firstUnreadSeq === undefined) return null;
     const found = messages.find(
       (m) => m.author !== currentAuthor && Number(m.seq_id || 0) >= firstUnreadSeq
     );
     return found ? found.id : null;
-  }, [messages, firstUnreadSeq, currentAuthor]);
+  }, [messages, firstUnreadId, firstUnreadSeq, currentAuthor]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -166,17 +173,15 @@ export default function ChatList({
 
     if (!initialPositionedRef.current) {
       if (len > 0) {
-        if (firstUnreadMsgId && unreadRef.current) {
+        if (resolvedUnreadMsgId && unreadRef.current) {
           const cRect = container.getBoundingClientRect();
           const uRect = unreadRef.current.getBoundingClientRect();
           const offsetTop = uRect.top - cRect.top + container.scrollTop;
           container.scrollTop = Math.max(0, offsetTop - 10);
           initialPositionedRef.current = true;
-        } else if (firstUnreadSeq !== undefined) {
+        } else {
           container.scrollTop = container.scrollHeight;
-          if (firstUnreadSeq === null || !firstUnreadMsgId) {
-            initialPositionedRef.current = true;
-          }
+          initialPositionedRef.current = true;
         }
       }
       prevLenRef.current = len;
@@ -218,8 +223,7 @@ export default function ChatList({
     messages,
     loading,
     isListSearch,
-    firstUnreadMsgId,
-    firstUnreadSeq,
+    resolvedUnreadMsgId,
     editingMsgId,
     searchOpen,
     activeMatchId,
@@ -241,13 +245,19 @@ export default function ChatList({
 
   const handleScroll = () => {
     const container = containerRef.current;
-    if (!container || !hasMore || loadingMore || loadingMoreTriggerRef.current || !onLoadMore) {
+    if (
+      !container ||
+      !effectiveHasMore ||
+      effectiveLoadingMore ||
+      loadingMoreTriggerRef.current ||
+      !effectiveOnLoadMore
+    ) {
       return;
     }
     if (container.scrollTop < 120) {
       loadingMoreTriggerRef.current = true;
       prevScrollHeightRef.current = container.scrollHeight;
-      onLoadMore();
+      effectiveOnLoadMore();
     }
   };
 
@@ -257,16 +267,14 @@ export default function ChatList({
   };
 
   const authorsKey = useMemo(() => {
-    const needSelf = isListSearch;
-    if (isDirect && !needSelf) return '';
+    if (isDirect) return '';
     const set = new Set<string>();
     for (const m of messages) {
-      if (!m.author) continue;
-      if (!needSelf && m.author === currentAuthor) continue;
+      if (!m.author || m.author === currentAuthor) continue;
       set.add(m.author);
     }
     return Array.from(set).sort().join('|');
-  }, [messages, currentAuthor, isDirect, isListSearch]);
+  }, [messages, currentAuthor, isDirect]);
 
   useEffect(() => {
     if (!authorsKey) return;
@@ -290,89 +298,22 @@ export default function ChatList({
     };
   }, [authorsKey]);
 
-  const listMatches = useMemo(() => {
-    if (!isListSearch) return [];
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return messages
-      .filter((m) => (m.text || '').toLowerCase().includes(q))
-      .slice()
-      .reverse();
-  }, [isListSearch, searchQuery, messages]);
-
-  const getFiles = (m: ChatMessage): AttachmentItem[] => {
-    if (Array.isArray(m.attachments) && m.attachments.length > 0) return m.attachments;
-    if (m.file_url) {
-      return [{ url: m.file_url, name: m.file_name || 'Файл', type: m.file_type || '' }];
-    }
-    return [];
-  };
-
-  const handleBubbleTap = (
-    e: React.MouseEvent<HTMLDivElement>,
-    m: ChatMessage,
-    isMine: boolean
-  ) => {
-    const target = e.target as HTMLElement;
-    if (target.closest('img, video, audio, a, button, input, .custom-audio')) return;
-
-    const sel = window.getSelection()?.toString();
-    if (sel && sel.length > 0) return;
-
-    const hasText = Boolean(m.text && m.text.trim());
-    if (!isMine && !hasText) return;
-
-    setActiveMsg({ msg: m, isMine });
-  };
-
   if (isListSearch) {
-    const q = searchQuery.trim();
     return (
-      <div className="chat-search-results">
-        {!q ? (
-          <p className="chat-empty">Введите текст для поиска</p>
-        ) : listMatches.length === 0 ? (
-          <p className="chat-empty">Ничего не найдено</p>
-        ) : (
-          listMatches.map((m) => {
-            const isMine = m.author === currentAuthor;
-            const avatarUrl = avatarsMap[m.author.toLowerCase()];
-            const senderLabel = isMine ? 'Ты' : m.author;
-            return (
-              <div
-                key={m.id}
-                className="chat-search-item"
-                onClick={() => (onSelectSearchResult || onSelectSearchMatch)?.(m.id)}
-              >
-                <div className={`chat-search-item-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}>
-                  {avatarUrl ? <img src={avatarUrl} alt={senderLabel} /> : <SparkArt />}
-                </div>
-                <div className="chat-search-item-body">
-                  <div className="chat-search-item-head">
-                    <span className={`chat-search-item-author ${isMine ? 'is-mine' : ''}`}>
-                      {senderLabel}
-                    </span>
-                    <span className="chat-search-item-time">{formatMsgTime(m.created_at)}</span>
-                  </div>
-                  <div className="chat-search-item-text">
-                    {renderHighlightedText(m.text, searchQuery)}
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+      <Searchlist
+        messages={messages}
+        currentAuthor={currentAuthor}
+        searchQuery={searchQuery}
+        formatMsgTime={formatMsgTime}
+        renderHighlighted={renderHighlightedText}
+        onSelectResult={(id) => (onSelectSearchResult || onSelectSearchMatch)?.(id)}
+      />
     );
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="chat-messages"
-      onScroll={handleScroll}
-    >
-      {loadingMore && (
+    <div ref={containerRef} className="chat-messages" onScroll={handleScroll}>
+      {effectiveLoadingMore && (
         <div className="chat-history-loader">Загрузка истории...</div>
       )}
 
@@ -383,12 +324,7 @@ export default function ChatList({
       ) : (
         messages.map((m) => {
           const isMine = m.author === currentAuthor;
-          const files = getFiles(m);
-          const isActiveMatch = activeMatchId === m.id;
-          const hasText = Boolean(m.text && m.text.trim());
-          const canOpenMenu = isMine || hasText;
-          const isMenuTarget = activeMsg?.msg.id === m.id;
-          const showUnreadBar = firstUnreadMsgId === m.id;
+          const showUnreadBar = resolvedUnreadMsgId === m.id;
 
           return (
             <React.Fragment key={m.id}>
@@ -398,83 +334,20 @@ export default function ChatList({
                 </div>
               )}
 
-              {isMine ? (
-                <div
-                  ref={(el) => setMsgNode(m.id, el)}
-                  onClick={(e) => handleBubbleTap(e, m, true)}
-                  className={`chat-msg mine is-tappable ${isActiveMatch ? 'is-search-focus' : ''} ${
-                    isMenuTarget ? 'is-menu-target' : ''
-                  }`}
-                >
-                  {files.map((f, i) => (
-                    <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                  ))}
-                  {m.text && (
-                    <div className="chat-msg-text">
-                      {renderHighlightedText(m.text, searchQuery)}
-                    </div>
-                  )}
-                  <div className="chat-msg-footer">
-                    <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                  </div>
-                </div>
-              ) : isDirect ? (
-                <div
-                  ref={(el) => setMsgNode(m.id, el)}
-                  onClick={(e) => handleBubbleTap(e, m, false)}
-                  className={`chat-msg is-peer-direct ${canOpenMenu ? 'is-tappable' : ''} ${
-                    isActiveMatch ? 'is-search-focus' : ''
-                  } ${isMenuTarget ? 'is-menu-target' : ''}`}
-                >
-                  {files.map((f, i) => (
-                    <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                  ))}
-                  {m.text && (
-                    <div className="chat-msg-text">
-                      {renderHighlightedText(m.text, searchQuery)}
-                    </div>
-                  )}
-                  <div className="chat-msg-footer">
-                    <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="chat-msg-row">
-                  <button
-                    type="button"
-                    className={`chat-msg-avatar ${!avatarsMap[m.author.toLowerCase()] ? 'is-placeholder' : ''}`}
-                    onClick={() => openAuthorProfile(m.author)}
-                    aria-label={`Страница ${m.author}`}
-                  >
-                    {avatarsMap[m.author.toLowerCase()] ? (
-                      <img src={avatarsMap[m.author.toLowerCase()]} alt={m.author} />
-                    ) : (
-                      <SparkArt />
-                    )}
-                  </button>
-
-                  <div
-                    ref={(el) => setMsgNode(m.id, el)}
-                    onClick={(e) => handleBubbleTap(e, m, false)}
-                    className={`chat-msg ${canOpenMenu ? 'is-tappable' : ''} ${
-                      isActiveMatch ? 'is-search-focus' : ''
-                    } ${isMenuTarget ? 'is-menu-target' : ''}`}
-                  >
-                    <div className="chat-msg-author">{m.author}</div>
-                    {files.map((f, i) => (
-                      <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                    ))}
-                    {m.text && (
-                      <div className="chat-msg-text">
-                        {renderHighlightedText(m.text, searchQuery)}
-                      </div>
-                    )}
-                    <div className="chat-msg-footer">
-                      <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
+              <Bubble
+                msg={m}
+                isMine={isMine}
+                isDirect={isDirect}
+                avatarUrl={avatarsMap[m.author.toLowerCase()]}
+                isActiveMatch={activeMatchId === m.id}
+                isMenuTarget={activeMsg?.msg.id === m.id}
+                searchQuery={searchQuery}
+                nodeRef={(el) => setMsgNode(m.id, el)}
+                formatMsgTime={formatMsgTime}
+                renderHighlighted={renderHighlightedText}
+                onPreviewImg={setPreviewImg}
+                onOpenMenu={(msg, mine) => setActiveMsg({ msg, isMine: mine })}
+              />
             </React.Fragment>
           );
         })
