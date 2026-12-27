@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { moveArrayItem } from './Order';
-import { isPhotoAvatarSource } from './Avacrop';
+import { type CropMeta, isPhotoAvatarSource } from './Avacrop';
 import Gallery from './Gallery';
 import Pane from './Pane';
 
@@ -18,7 +18,12 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
+  onSetAvatar: (
+    photo: UserPhoto,
+    silent?: boolean,
+    croppedFile?: File,
+    cropMeta?: CropMeta
+  ) => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -148,6 +153,7 @@ export default function Album(props: Props) {
           isOwner={props.isOwner}
           profileAuthor={props.profileAuthor}
           photos={props.photos}
+          avatarUrl={props.avatarUrl}
           currentIndex={props.currentIndex}
           displayedCount={displayedCount}
           activePhoto={activePhoto}
@@ -165,8 +171,8 @@ export default function Album(props: Props) {
             if (activePhoto) setFocusPhotoId(activePhoto.id);
             props.onStateChange('grid', props.currentIndex, false);
           }}
-          onSetAvatar={(photo, silent = false, croppedFile) =>
-            props.onSetAvatar(photo, silent, croppedFile)
+          onSetAvatar={(photo, silent = false, croppedFile, cropMeta) =>
+            props.onSetAvatar(photo, silent, croppedFile, cropMeta)
           }
           onDelete={props.onDelete}
         />

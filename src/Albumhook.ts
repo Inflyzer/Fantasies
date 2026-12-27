@@ -8,7 +8,12 @@ import {
 } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
 import { readCache, writeCache } from './Cache';
-import { isPhotoAvatarSource, extractAvatarCropStoragePath } from './Avacrop';
+import {
+  type CropMeta,
+  isPhotoAvatarSource,
+  extractAvatarCropStoragePath,
+  buildAvatarUrlWithMeta,
+} from './Avacrop';
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
@@ -316,7 +321,12 @@ export function useProfilePhotos(
     return true;
   };
 
-  const setAsAvatar = async (photo: UserPhoto, silent = false, croppedFile?: File) => {
+  const setAsAvatar = async (
+    photo: UserPhoto,
+    silent = false,
+    croppedFile?: File,
+    cropMeta?: CropMeta
+  ) => {
     if (!isOwner || (settingAvatar && !silent)) return;
 
     const isAlready = isPhotoAvatarSource(avatarUrl, photo);
@@ -356,7 +366,9 @@ export function useProfilePhotos(
         return;
       }
       newlyUploadedPath = attachment.storagePath;
-      nextAvatarUrl = `${attachment.url}#src=${encodeURIComponent(photo.id)}`;
+      nextAvatarUrl = cropMeta
+        ? buildAvatarUrlWithMeta(attachment.url, photo.id, cropMeta)
+        : `${attachment.url}#src=${encodeURIComponent(photo.id)}`;
     }
 
     const { error } = await syncProfileRow(

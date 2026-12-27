@@ -4,11 +4,18 @@ import { type UserPhoto } from './Types';
 import { IconCheck, IconClose } from './Navicons';
 import { useHistoryGuard } from './History';
 
+export interface CropMeta {
+  scale: number;
+  rx: number;
+  ry: number;
+}
+
 interface Props {
   photo: UserPhoto | null;
+  initialCrop?: CropMeta | null;
   saving?: boolean;
   onCancel: () => void;
-  onConfirm: (photo: UserPhoto, croppedFile: File) => void;
+  onConfirm: (photo: UserPhoto, croppedFile: File, cropMeta: CropMeta) => void;
 }
 
 const MAX_ZOOM = 4;
@@ -23,16 +30,42 @@ interface TransformState {
 export function isPhotoAvatarSource(avatarUrl: string | null | undefined, photo: UserPhoto | null | undefined): boolean {
   if (!avatarUrl || !photo) return false;
   if (avatarUrl === photo.url) return true;
-  const hashIdx = avatarUrl.indexOf('#src=');
+  const hashIdx = avatarUrl.indexOf('#');
   if (hashIdx === -1) return false;
-  const srcId = decodeURIComponent(avatarUrl.slice(hashIdx + 5).split('&')[0]);
-  return srcId === photo.id;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  return params.get('src') === photo.id;
+}
+
+export function parseAvatarCropMeta(avatarUrl: string | null | undefined): CropMeta | null {
+  if (!avatarUrl) return null;
+  const hashIdx = avatarUrl.indexOf('#');
+  if (hashIdx === -1) return null;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  const s = Number(params.get('s'));
+  const rx = Number(params.get('x'));
+  const ry = Number(params.get('y'));
+  if (!Number.isFinite(s) || s < 1 || !Number.isFinite(rx) || !Number.isFinite(ry)) {
+    return null;
+  }
+  return { scale: Math.min(MAX_ZOOM, Math.max(1, s)), rx, ry };
+}
+
+export function buildAvatarUrlWithMeta(baseUrl: string, photoId: string, meta: CropMeta): string {
+  const cleanBase = baseUrl.split('#')[0];
+  const params = new URLSearchParams();
+  params.set('src', photoId);
+  params.set('s', meta.scale.toFixed(4));
+  params.set('x', meta.rx.toFixed(5));
+  params.set('y', meta.ry.toFixed(5));
+  return `${cleanBase}#${params.toString()}`;
 }
 
 export function extractAvatarCropStoragePath(avatarUrl: string | null | undefined): string | null {
   if (!avatarUrl) return null;
-  const hashIdx = avatarUrl.indexOf('#src=');
+  const hashIdx = avatarUrl.indexOf('#');
   if (hashIdx === -1) return null;
+  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
+  if (!params.get('src')) return null;
   const cleanUrl = avatarUrl.slice(0, hashIdx);
   const marker = '/chat-files/';
   const idx = cleanUrl.indexOf(marker);
@@ -125,6 +158,7 @@ async function renderSquareFile(
 
 export default function AvaCrop({
   photo,
+  initialCrop = null,
   saving = false,
   onCancel,
   onConfirm,
@@ -136,6 +170,8 @@ export default function AvaCrop({
   const [frameSize, setFrameSize] = useState(0);
   const [transform, setTransform] = useState<TransformState>({ scale: 1, x: 0, y: 0 });
   const [cropping, setCropping] = useState(false);
+
+  const appliedInitRef = useRef(false);
 
   const transformRef = useRef<TransformState>(transform);
   transformRef.current = transform;
@@ -177,6 +213,7 @@ export default function AvaCrop({
   });
 
   useEffect(() => {
+    appliedInitRef.current = false;
     setNaturalSize(null);
     setTransform({ scale: 1, x: 0, y: 0 });
     setCropping(false);
@@ -201,14 +238,30 @@ export default function AvaCrop({
       setFrameSize(nextSize);
       const nat = natRef.current;
       if (nat && nextSize > 0) {
-        setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
+        if (initialCrop && !appliedInitRef.current) {
+          appliedInitRef.current = true;
+          setTransform(
+            clampTransform(
+              {
+                scale: initialCrop.scale,
+                x: initialCrop.rx * nextSize,
+                y: initialCrop.ry * nextSize,
+              },
+              nat.w,
+              nat.h,
+              nextSize
+            )
+          );
+        } else {
+          setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
+        }
       }
     };
 
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [photo]);
+  }, [photo, naturalSize, initialCrop]);
 
   if (!photo) return null;
 
@@ -380,17 +433,23 @@ export default function AvaCrop({
     if (busy || !naturalSize || frameSize <= 0) return;
     setCropping(true);
     try {
+      const cur = transformRef.current;
       const file = await renderSquareFile(
         photo.url,
         naturalSize.w,
         naturalSize.h,
         frameSize,
-        transformRef.current
+        cur
       );
+      const cropMeta: CropMeta = {
+        scale: cur.scale,
+        rx: cur.x / frameSize,
+        ry: cur.y / frameSize,
+      };
       if (window.history.state?.__avaCropModal) {
         window.history.back();
       }
-      onConfirm(photo, file);
+      onConfirm(photo, file, cropMeta);
     } catch (err: any) {
       alert(err?.message || 'Не удалось подготовить аватарку');
     } finally {

@@ -9,7 +9,11 @@ import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
-import AvaCrop, { isPhotoAvatarSource } from './Avacrop';
+import AvaCrop, {
+  type CropMeta,
+  isPhotoAvatarSource,
+  parseAvatarCropMeta,
+} from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -26,7 +30,12 @@ interface Props {
   onSelectPhoto: (idx: number) => void;
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
+  onSetAvatar: (
+    photo: UserPhoto,
+    silent?: boolean,
+    croppedFile?: File,
+    cropMeta?: CropMeta
+  ) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onDragStateChange?: (isDragging: boolean) => void;
@@ -56,7 +65,10 @@ export default function Grid({
   const [copiedImgId, setCopiedImgId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [menuPhotoId, setMenuPhotoId] = useState<string | null>(null);
-  const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
+  const [cropState, setCropState] = useState<{
+    photo: UserPhoto;
+    initialCrop: CropMeta | null;
+  } | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -98,7 +110,7 @@ export default function Grid({
   useEffect(() => {
     if (editMode) {
       setMenuPhotoId(null);
-      setCropPhoto(null);
+      setCropState(null);
     }
   }, [editMode]);
 
@@ -130,7 +142,7 @@ export default function Grid({
     setMenuPhotoId(null);
   };
 
-  const openCropFromMenu = (target: UserPhoto) => {
+  const openCropFromMenu = (target: UserPhoto, initialCrop: CropMeta | null) => {
     if (window.history.state?.__photoActionModal) {
       window.history.replaceState(
         { __inApp: true, __avaCropModal: true },
@@ -139,7 +151,7 @@ export default function Grid({
       );
     }
     setMenuPhotoId(null);
-    setCropPhoto(target);
+    setCropState({ photo: target, initialCrop });
   };
 
   const captureCurrentRects = () => {
@@ -449,6 +461,10 @@ export default function Grid({
             captureCurrentRects();
             await onQuickSaveOrder(moveArrayItem(photos, menuPhotoIndex, 0));
           }}
+          onEditAvatarCrop={() => {
+            if (!isOwner || savingOrder) return;
+            openCropFromMenu(menuPhoto, parseAvatarCropMeta(avatarUrl));
+          }}
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
             const isAlready = isPhotoAvatarSource(avatarUrl, menuPhoto);
@@ -458,7 +474,7 @@ export default function Grid({
               onSetAvatar(menuPhoto, true);
               return;
             }
-            openCropFromMenu(menuPhoto);
+            openCropFromMenu(menuPhoto, null);
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
@@ -473,12 +489,13 @@ export default function Grid({
       )}
 
       <AvaCrop
-        photo={cropPhoto}
+        photo={cropState?.photo || null}
+        initialCrop={cropState?.initialCrop || null}
         saving={settingAvatar}
-        onCancel={() => setCropPhoto(null)}
-        onConfirm={(targetPhoto, croppedFile) => {
-          setCropPhoto(null);
-          onSetAvatar(targetPhoto, true, croppedFile);
+        onCancel={() => setCropState(null)}
+        onConfirm={(targetPhoto, croppedFile, cropMeta) => {
+          setCropState(null);
+          onSetAvatar(targetPhoto, true, croppedFile, cropMeta);
         }}
       />
     </div>

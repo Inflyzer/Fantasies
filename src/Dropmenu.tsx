@@ -1,6 +1,6 @@
 import React from 'react';
 import { IconCheck, IconFirst, IconPlus, IconTop } from './Navicons';
-import { IconAvatar, IconCopy, IconDownload, IconShare, IconTrash } from './Acticons';
+import { IconAvatar, IconCopy, IconDownload, IconEdit, IconShare, IconTrash } from './Acticons';
 
 export interface DropMenuProps {
   isOwner: boolean;
@@ -22,6 +22,7 @@ export interface DropMenuProps {
   onShareAlbum?: () => void;
   onDeleteAll?: () => void;
   onMakeFirst?: () => void;
+  onEditAvatarCrop?: () => void;
   onSetAvatar?: () => void;
   onDeleteCurrent?: () => void;
   onGoFirst?: () => void;
@@ -48,6 +49,18 @@ export default function DropMenu(props: DropMenuProps) {
           >
             <IconTop />
             <span>Сделать первой</span>
+          </button>
+        )}
+
+        {props.isOwner && props.isActiveAvatar && props.onEditAvatarCrop && (
+          <button
+            type="button"
+            className="album-dropdown-item"
+            disabled={props.savingOrder}
+            onClick={() => run(props.onEditAvatarCrop)}
+          >
+            <IconEdit />
+            <span>Изменить область</span>
           </button>
         )}
 
