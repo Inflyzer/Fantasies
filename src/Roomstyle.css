@@ -555,10 +555,17 @@
 }
 
 .direct-rooms-list {
+  flex: 1;
+  min-height: 0;
   width: 100%;
+  border-radius: 12px !important;
+  background: var(--t-card) !important;
+  border: 1px solid var(--t-border) !important;
   display: flex;
   flex-direction: column;
   gap: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .direct-room-card {
