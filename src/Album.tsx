@@ -150,7 +150,7 @@ export default function Album(props: Props) {
           onGoFirst={goFirst}
           onMakeFirst={handleMakeFirst}
           onShowGrid={() => props.onStateChange('grid', 0, false)}
-          onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
+          onSetAvatar={(photo, silent = false) => props.onSetAvatar(photo, silent)}
           onDelete={props.onDelete}
         />
       )}

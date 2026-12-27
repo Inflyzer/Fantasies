@@ -319,11 +319,9 @@ export function useProfilePhotos(
     if (!isOwner || (settingAvatar && !silent)) return;
 
     const isAlready = avatarUrl === photo.url;
-    if (!silent && !confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
-
-    setSettingAvatar(true);
-
     if (isAlready) {
+      if (!silent && !confirm('Удалить аватарку?')) return;
+      setSettingAvatar(true);
       const { error } = await syncProfileRow(
         null,
         city,
@@ -341,6 +339,7 @@ export function useProfilePhotos(
       return;
     }
 
+    setSettingAvatar(true);
     const { error } = await syncProfileRow(
       photo.url,
       city,
