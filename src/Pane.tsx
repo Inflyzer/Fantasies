@@ -25,7 +25,7 @@ interface Props {
   onGoFirst: () => void;
   onMakeFirst: () => void;
   onShowGrid: () => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => void;
   onDelete: (photo: UserPhoto) => void;
 }
 
@@ -34,8 +34,12 @@ export default function Pane(props: Props) {
   const [downloadingSingle, setDownloadingSingle] = useState(false);
   const [copyingImage, setCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
-  const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setCropOpen(false);
+  }, [props.activePhoto?.id]);
 
   useEffect(() => {
     return () => {
@@ -67,14 +71,6 @@ export default function Pane(props: Props) {
     }
   };
 
-  const handleAvatarAction = () => {
-    if (props.isActiveAvatar) {
-      props.onSetAvatar(activePhoto, false);
-    } else {
-      setCropPhoto(activePhoto);
-    }
-  };
-
   return (
     <div className="album-carousel-layer">
       <div className="album-inner is-carousel-view">
@@ -99,7 +95,13 @@ export default function Pane(props: Props) {
           onBack={() => window.history.back()}
           onCounterClick={props.onShowGrid}
           onMakeFirst={props.onMakeFirst}
-          onSetAvatar={handleAvatarAction}
+          onSetAvatar={() => {
+            if (props.isActiveAvatar) {
+              props.onSetAvatar(activePhoto, false);
+            } else {
+              setCropOpen(true);
+            }
+          }}
           onGoFirst={props.onGoFirst}
           onDownloadSingle={handleDownloadSingle}
           onSharePhoto={() =>
@@ -119,17 +121,17 @@ export default function Pane(props: Props) {
           onPrev={props.onPrev}
           onNext={props.onNext}
         />
-      </div>
 
-      <AvaCrop
-        photo={cropPhoto}
-        saving={props.settingAvatar}
-        onCancel={() => setCropPhoto(null)}
-        onConfirm={(target) => {
-          setCropPhoto(null);
-          props.onSetAvatar(target, true);
-        }}
-      />
+        <AvaCrop
+          photo={cropOpen ? activePhoto : null}
+          saving={props.settingAvatar}
+          onCancel={() => setCropOpen(false)}
+          onConfirm={(targetPhoto, croppedFile) => {
+            setCropOpen(false);
+            props.onSetAvatar(targetPhoto, true, croppedFile);
+          }}
+        />
+      </div>
     </div>
   );
 }

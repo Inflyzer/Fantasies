@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { moveArrayItem } from './Order';
+import { isPhotoAvatarSource } from './Avacrop';
 import Gallery from './Gallery';
 import Pane from './Pane';
 
@@ -17,7 +18,7 @@ interface Props {
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
   onUpload: (files: File[], onSuccess?: () => void) => void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
@@ -44,7 +45,7 @@ export default function Album(props: Props) {
   }, [props.loading, props.photos.length, props.currentIndex, props.viewMode, props.cameFromGrid, props.onStateChange]);
 
   const activePhoto = props.photos[props.currentIndex] || null;
-  const isActiveAvatar = activePhoto ? props.avatarUrl === activePhoto.url : false;
+  const isActiveAvatar = isPhotoAvatarSource(props.avatarUrl, activePhoto);
   const displayedCount = props.photos.length;
   const isCarouselActive = props.viewMode === 'carousel' && Boolean(activePhoto);
 
@@ -116,6 +117,7 @@ export default function Album(props: Props) {
           deletingId={props.deletingId}
           deletingAll={deletingAll}
           savingOrder={props.savingOrder}
+          settingAvatar={props.settingAvatar}
           quickActionsEnabled={quickActionsEnabled}
           onToggleQuickActions={() => setQuickActionsEnabled((prev) => !prev)}
           onSelectPhoto={(idx) => {
@@ -150,7 +152,9 @@ export default function Album(props: Props) {
           onGoFirst={goFirst}
           onMakeFirst={handleMakeFirst}
           onShowGrid={() => props.onStateChange('grid', 0, false)}
-          onSetAvatar={(photo, silent = false) => props.onSetAvatar(photo, silent)}
+          onSetAvatar={(photo, silent = false, croppedFile) =>
+            props.onSetAvatar(photo, silent, croppedFile)
+          }
           onDelete={props.onDelete}
         />
       )}

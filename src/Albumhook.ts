@@ -8,6 +8,7 @@ import {
 } from './Types';
 import { startChatFileUpload, deleteChatFiles } from './Upload';
 import { readCache, writeCache } from './Cache';
+import { isPhotoAvatarSource, extractAvatarCropStoragePath } from './Avacrop';
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
@@ -315,13 +316,14 @@ export function useProfilePhotos(
     return true;
   };
 
-  const setAsAvatar = async (photo: UserPhoto, silent = false) => {
+  const setAsAvatar = async (photo: UserPhoto, silent = false, croppedFile?: File) => {
     if (!isOwner || (settingAvatar && !silent)) return;
 
-    const isAlready = avatarUrl === photo.url;
-    if (isAlready) {
+    const isAlready = isPhotoAvatarSource(avatarUrl, photo);
+    if (isAlready && !croppedFile) {
       if (!silent && !confirm('Удалить аватарку?')) return;
       setSettingAvatar(true);
+      const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
       const { error } = await syncProfileRow(
         null,
         city,
@@ -335,13 +337,30 @@ export function useProfilePhotos(
       else {
         setAvatarUrl(null);
         onAvatarUpdated?.(null);
+        if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
       return;
     }
 
     setSettingAvatar(true);
+    const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
+    let nextAvatarUrl = photo.url;
+    let newlyUploadedPath: string | null = null;
+
+    if (croppedFile) {
+      const { promise } = startChatFileUpload(croppedFile, () => {});
+      const { attachment, error: upErr } = await promise;
+      if (upErr || !attachment) {
+        setSettingAvatar(false);
+        alert('Не удалось загрузить аватар: ' + (upErr || 'Ошибка загрузки'));
+        return;
+      }
+      newlyUploadedPath = attachment.storagePath;
+      nextAvatarUrl = `${attachment.url}#src=${encodeURIComponent(photo.id)}`;
+    }
+
     const { error } = await syncProfileRow(
-      photo.url,
+      nextAvatarUrl,
       city,
       gender,
       birthDate,
@@ -352,9 +371,13 @@ export function useProfilePhotos(
     setSettingAvatar(false);
     if (error) {
       alert('Не удалось установить аватар: ' + error.message);
+      if (newlyUploadedPath) await deleteChatFiles([newlyUploadedPath]);
     } else {
-      setAvatarUrl(photo.url);
-      onAvatarUpdated?.(photo.url);
+      setAvatarUrl(nextAvatarUrl);
+      onAvatarUpdated?.(nextAvatarUrl);
+      if (oldCropPath && oldCropPath !== newlyUploadedPath) {
+        await deleteChatFiles([oldCropPath]);
+      }
     }
   };
 
@@ -439,10 +462,12 @@ export function useProfilePhotos(
         persistProfileCache({ photos: next });
         return next;
       });
-      if (avatarUrl === photo.url) {
+      if (isPhotoAvatarSource(avatarUrl, photo)) {
+        const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
         await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
         setAvatarUrl(null);
         onAvatarUpdated?.(null);
+        if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
       if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
     }
@@ -489,10 +514,12 @@ export function useProfilePhotos(
         return false;
       }
 
-      if (avatarUrl && deletedPhotos.some((p) => p.url === avatarUrl)) {
+      if (avatarUrl && deletedPhotos.some((p) => isPhotoAvatarSource(avatarUrl, p))) {
+        const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
         await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
         setAvatarUrl(null);
         onAvatarUpdated?.(null);
+        if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
 
       const paths = deletedPhotos.map((p) => p.storage_path).filter(Boolean);

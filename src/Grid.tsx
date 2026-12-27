@@ -9,7 +9,7 @@ import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
-import AvaCrop from './Avacrop';
+import AvaCrop, { isPhotoAvatarSource } from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -18,12 +18,13 @@ interface Props {
   avatarUrl: string | null;
   deletingId: string | null;
   savingOrder: boolean;
+  settingAvatar: boolean;
   showQuickActions: boolean;
   editMode?: boolean;
   onSelectPhoto: (idx: number) => void;
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onDragStateChange?: (isDragging: boolean) => void;
@@ -36,6 +37,7 @@ export default function Grid({
   avatarUrl,
   deletingId,
   savingOrder,
+  settingAvatar,
   showQuickActions,
   editMode = false,
   onSelectPhoto,
@@ -71,7 +73,10 @@ export default function Grid({
   }, [photos]);
 
   useEffect(() => {
-    if (editMode) setMenuPhotoId(null);
+    if (editMode) {
+      setMenuPhotoId(null);
+      setCropPhoto(null);
+    }
   }, [editMode]);
 
   useEffect(() => {
@@ -100,6 +105,18 @@ export default function Grid({
       return;
     }
     setMenuPhotoId(null);
+  };
+
+  const openCropFromMenu = (target: UserPhoto) => {
+    if (window.history.state?.__photoActionModal) {
+      window.history.replaceState(
+        { __inApp: true, __avaCropModal: true },
+        '',
+        window.location.href
+      );
+    }
+    setMenuPhotoId(null);
+    setCropPhoto(target);
   };
 
   const captureCurrentRects = () => {
@@ -326,7 +343,7 @@ export default function Grid({
     );
   };
 
-  const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
+  const isFloatingAvatar = floating ? isPhotoAvatarSource(avatarUrl, floating.photo) : false;
   const portalTarget = document.querySelector('.album-overlay') || document.body;
 
   return (
@@ -337,7 +354,7 @@ export default function Grid({
             key={photo.id}
             photo={photo}
             index={idx}
-            isAvatar={avatarUrl === photo.url}
+            isAvatar={isPhotoAvatarSource(avatarUrl, photo)}
             isDeleting={deletingId === photo.id}
             showQuickActions={showQuickActions}
             isOwner={isOwner}
@@ -395,7 +412,7 @@ export default function Grid({
           index={menuPhotoIndex}
           total={photos.length}
           isOwner={isOwner}
-          isAvatar={avatarUrl === menuPhoto.url}
+          isAvatar={isPhotoAvatarSource(avatarUrl, menuPhoto)}
           savingOrder={savingOrder}
           isDeleting={deletingId === menuPhoto.id}
           isDownloading={downloadingId === menuPhoto.id}
@@ -411,23 +428,14 @@ export default function Grid({
           }}
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
-            const isAlready = avatarUrl === menuPhoto.url;
+            const isAlready = isPhotoAvatarSource(avatarUrl, menuPhoto);
             if (isAlready) {
               if (!confirm('Удалить аватарку?')) return;
               closePhotoMenu();
               onSetAvatar(menuPhoto, true);
               return;
             }
-            const target = menuPhoto;
-            if (window.history.state?.__photoActionModal) {
-              window.history.replaceState(
-                { __inApp: true, __avaCropModal: true },
-                '',
-                window.location.href
-              );
-            }
-            setMenuPhotoId(null);
-            setCropPhoto(target);
+            openCropFromMenu(menuPhoto);
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
@@ -443,11 +451,11 @@ export default function Grid({
 
       <AvaCrop
         photo={cropPhoto}
-        saving={savingOrder}
+        saving={settingAvatar}
         onCancel={() => setCropPhoto(null)}
-        onConfirm={(target) => {
+        onConfirm={(targetPhoto, croppedFile) => {
           setCropPhoto(null);
-          onSetAvatar(target, true);
+          onSetAvatar(targetPhoto, true, croppedFile);
         }}
       />
     </div>

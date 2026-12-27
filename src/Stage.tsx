@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { type UserGender, type UserPhoto } from './Types';
 import { SparkArt } from './Arts';
+import { isPhotoAvatarSource } from './Avacrop';
 
 interface Props {
   profileAuthor: string;
@@ -141,7 +142,7 @@ export default function Stage({
     return () => window.clearInterval(timer);
   }, [isOwner]);
 
-  const avatarIdx = avatarUrl ? photos.findIndex((p) => p.url === avatarUrl) : -1;
+  const avatarIdx = avatarUrl ? photos.findIndex((p) => isPhotoAvatarSource(avatarUrl, p)) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
   const avatarPhoto = photos[resolvedAvatarIdx] || null;
 

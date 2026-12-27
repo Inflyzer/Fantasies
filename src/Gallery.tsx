@@ -19,10 +19,11 @@ interface Props {
   deletingId: string | null;
   deletingAll: boolean;
   savingOrder: boolean;
+  settingAvatar: boolean;
   quickActionsEnabled: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;
@@ -126,6 +127,7 @@ export default function Gallery(props: Props) {
           avatarUrl={props.avatarUrl}
           deletingId={draft.editMode ? draft.pendingDeleteId : props.deletingId}
           savingOrder={props.savingOrder || draft.applying}
+          settingAvatar={props.settingAvatar}
           showQuickActions={showQuickActions}
           editMode={draft.editMode}
           onSelectPhoto={props.onSelectPhoto}
