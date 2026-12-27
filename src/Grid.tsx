@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { useGridDrag } from './Gridrag';
@@ -45,6 +45,9 @@ export default function Grid({
   const [copiedImgId, setCopiedImgId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const copyImgTimerRef = useRef<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const lastRectsRef = useRef<Map<string, DOMRect>>(new Map());
+  const prevOrderSigRef = useRef<string>('');
   const { copiedKey, triggerShare } = useShareCopy();
 
   useEffect(() => {
@@ -98,6 +101,47 @@ export default function Grid({
     onDragStateChange?.(Boolean(draggingId));
   }, [draggingId, onDragStateChange]);
 
+  const displayedPhotos = localOrderedPhotos || photos;
+  const orderSig = displayedPhotos.map((p) => p.id).join('|');
+
+  useLayoutEffect(() => {
+    const gridEl = gridRef.current;
+    if (!gridEl) return;
+
+    const prevSig = prevOrderSigRef.current;
+    prevOrderSigRef.current = orderSig;
+
+    if (prevSig && prevSig !== orderSig && !draggingId && lastRectsRef.current.size > 0) {
+      gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
+        const id = el.getAttribute('data-photo-id');
+        if (!id) return;
+        const oldRect = lastRectsRef.current.get(id);
+        if (!oldRect) return;
+
+        const newRect = el.getBoundingClientRect();
+        const dx = oldRect.left - newRect.left;
+        const dy = oldRect.top - newRect.top;
+
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+        window.requestAnimationFrame(() => {
+          el.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = '';
+        });
+      });
+    }
+
+    const nextRects = new Map<string, DOMRect>();
+    gridEl.querySelectorAll<HTMLElement>('[data-photo-id]').forEach((el) => {
+      const id = el.getAttribute('data-photo-id');
+      if (id) nextRects.set(id, el.getBoundingClientRect());
+    });
+    lastRectsRef.current = nextRects;
+  }, [orderSig, draggingId]);
+
   const handleQuickCopy = async (photo: UserPhoto) => {
     if (suppressClickRef.current || draggingId) return;
     const ok = await copyPhotoToClipboard(photo.url);
@@ -128,13 +172,12 @@ export default function Grid({
     );
   };
 
-  const displayedPhotos = localOrderedPhotos || photos;
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const portalTarget = document.querySelector('.album-overlay') || document.body;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
-      <div className="photo-grid">
+      <div ref={gridRef} className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile
             key={photo.id}
