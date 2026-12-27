@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
-import { type NormalizedCrop } from './Avacrop';
 import { useAlbumDraft } from './Albumdraft';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { downloadPhotosZip } from './Zip';
 import TopBar from './Topbar';
 import Grid from './Grid';
+import { type NormalizedCrop } from './Avacrop';
 
 interface Props {
   isOwner: boolean;
@@ -80,7 +80,6 @@ export default function Gallery(props: Props) {
 
   const activePhotos = draft.editMode ? draft.draftPhotos : props.photos;
   const activeCount = activePhotos.length;
-  const showQuickActions = props.quickActionsEnabled && !isDraggingTile;
 
   return (
     <div className="album-inner">
@@ -138,7 +137,7 @@ export default function Gallery(props: Props) {
           deletingId={draft.editMode ? draft.pendingDeleteId : props.deletingId}
           savingOrder={props.savingOrder || draft.applying}
           settingAvatar={props.settingAvatar}
-          showQuickActions={showQuickActions}
+          showQuickActions={props.quickActionsEnabled}
           editMode={draft.editMode}
           onSelectPhoto={props.onSelectPhoto}
           onEditTapPhoto={draft.removePhotoFromDraft}
