@@ -366,6 +366,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
   display: flex;
   flex-direction: column;
   gap: 0;
