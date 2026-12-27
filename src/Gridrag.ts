@@ -30,11 +30,11 @@ export function triggerPhotoDragHaptic() {
   } catch {}
 }
 
-function findSlotIndexAtPoint(
-  clientX: number,
-  clientY: number,
+function findSlotIndexAtCenter(
+  centerX: number,
+  centerY: number,
   totalCount: number,
-  prevFromIdx: number
+  curIdx: number
 ): number {
   const gridEl = document.querySelector<HTMLElement>('.photo-grid');
   if (!gridEl || totalCount <= 0) return -1;
@@ -47,36 +47,33 @@ function findSlotIndexAtPoint(
   const firstTile = gridEl.querySelector<HTMLElement>('[data-photo-id]');
   const rowH = firstTile && firstTile.offsetHeight > 0 ? firstTile.offsetHeight : colW;
 
-  const relX = clientX - gridRect.left;
-  const relY = clientY - gridRect.top;
+  const relX = centerX - gridRect.left;
+  const relY = centerY - gridRect.top;
 
-  if (relX < -24 || relX > gridRect.width + 24 || relY < -24) return -1;
-
+  const maxRows = Math.ceil(totalCount / cols);
   const clampedX = Math.max(0, Math.min(gridRect.width - 1, relX));
-  const clampedY = Math.max(0, relY);
+  const clampedY = Math.max(0, Math.min(maxRows * rowH - 1, relY));
 
   const col = Math.floor(clampedX / colW);
   const row = Math.floor(clampedY / rowH);
-  const idx = row * cols + col;
+  const targetIdx = Math.min(totalCount - 1, Math.max(0, row * cols + col));
 
-  if (idx < 0 || idx >= totalCount) return -1;
+  if (targetIdx === curIdx || curIdx < 0) return targetIdx;
 
-  if (idx === prevFromIdx) {
-    const cellLeft = col * colW;
-    const cellTop = row * rowH;
-    const marginX = colW * 0.18;
-    const marginY = rowH * 0.18;
-    if (
-      clampedX < cellLeft + marginX ||
-      clampedX > cellLeft + colW - marginX ||
-      clampedY < cellTop + marginY ||
-      clampedY > cellTop + rowH - marginY
-    ) {
-      return -1;
-    }
-  }
+  const curCol = curIdx % cols;
+  const curRow = Math.floor(curIdx / cols);
+  const curCenterX = (curCol + 0.5) * colW;
+  const curCenterY = (curRow + 0.5) * rowH;
 
-  return idx;
+  const thresholdX = colW * 0.58;
+  const thresholdY = rowH * 0.58;
+
+  const movedEnoughX = col === curCol || Math.abs(clampedX - curCenterX) >= thresholdX;
+  const movedEnoughY = row === curRow || Math.abs(clampedY - curCenterY) >= thresholdY;
+
+  if (!movedEnoughX || !movedEnoughY) return curIdx;
+
+  return targetIdx;
 }
 
 export function useGridDrag({
@@ -94,12 +91,12 @@ export function useGridDrag({
   const floatingElRef = useRef<HTMLDivElement | null>(null);
   const pendingPhotoRef = useRef<UserPhoto | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const startCenterRef = useRef<{ x: number; y: number } | null>(null);
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
   const activeTileElRef = useRef<HTMLElement | null>(null);
   const draggingIdRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
-  const prevSlotIdxRef = useRef<number>(-1);
   const holdTimerRef = useRef<number | null>(null);
   const initialOrderRef = useRef<string>('');
   const latestOrderRef = useRef<UserPhoto[] | null>(null);
@@ -135,7 +132,7 @@ export function useGridDrag({
 
   const swapAtPoint = (clientX: number, clientY: number) => {
     const activeId = draggingIdRef.current;
-    if (!activeId) return;
+    if (!activeId || !startPosRef.current || !startCenterRef.current) return;
 
     const list =
       latestOrderRef.current ||
@@ -144,10 +141,13 @@ export function useGridDrag({
     const fromIdx = list.findIndex((p) => p.id === activeId);
     if (fromIdx === -1) return;
 
-    const toIdx = findSlotIndexAtPoint(clientX, clientY, list.length, prevSlotIdxRef.current);
-    if (toIdx === -1 || fromIdx === toIdx) return;
+    const dx = clientX - startPosRef.current.x;
+    const dy = clientY - startPosRef.current.y;
+    const tileCenterX = startCenterRef.current.x + dx;
+    const tileCenterY = startCenterRef.current.y + dy;
 
-    prevSlotIdxRef.current = fromIdx;
+    const toIdx = findSlotIndexAtCenter(tileCenterX, tileCenterY, list.length, fromIdx);
+    if (toIdx === -1 || fromIdx === toIdx) return;
 
     const nextList = moveArrayItem(list, fromIdx, toIdx);
     latestOrderRef.current = nextList;
@@ -165,6 +165,7 @@ export function useGridDrag({
       clearHoldTimer();
       pendingPhotoRef.current = null;
       startPosRef.current = null;
+      startCenterRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
       if (draggingIdRef.current) {
@@ -188,14 +189,18 @@ export function useGridDrag({
         draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
       initialOrderRef.current = baseList.map((p) => p.id).join('|');
       latestOrderRef.current = baseList;
-      prevSlotIdxRef.current = -1;
+
+      const rect = el.getBoundingClientRect();
+      startCenterRef.current = {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
 
       pendingPhotoRef.current = null;
       suppressClickRef.current = true;
       draggingIdRef.current = photo.id;
       setDraggingId(photo.id);
 
-      const rect = el.getBoundingClientRect();
       setFloating({
         photo,
         width: rect.width,
@@ -220,6 +225,7 @@ export function useGridDrag({
             clearHoldTimer();
             pendingPhotoRef.current = null;
             startPosRef.current = null;
+            startCenterRef.current = null;
             activeTileElRef.current = null;
           }
           return;
@@ -258,9 +264,9 @@ export function useGridDrag({
       clearHoldTimer();
       pendingPhotoRef.current = null;
       startPosRef.current = null;
+      startCenterRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
-      prevSlotIdxRef.current = -1;
 
       if (draggingIdRef.current) {
         const finalList =
@@ -341,14 +347,18 @@ export function useGridDrag({
           draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
         initialOrderRef.current = baseList.map((p) => p.id).join('|');
         latestOrderRef.current = baseList;
-        prevSlotIdxRef.current = -1;
+
+        const rect = activeTileElRef.current.getBoundingClientRect();
+        startCenterRef.current = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
 
         pendingPhotoRef.current = null;
         suppressClickRef.current = true;
         draggingIdRef.current = activePhoto.id;
         setDraggingId(activePhoto.id);
 
-        const rect = activeTileElRef.current.getBoundingClientRect();
         setFloating({
           photo: activePhoto,
           width: rect.width,
