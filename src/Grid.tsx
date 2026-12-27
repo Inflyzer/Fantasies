@@ -359,6 +359,7 @@ export default function Grid({
 
   const isFloatingAvatar = floating ? avatarUrl === floating.photo.url : false;
   const portalTarget = document.querySelector('.album-overlay') || document.body;
+  const themeTarget = document.querySelector('.page-app') || portalTarget;
 
   return (
     <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -523,7 +524,7 @@ export default function Grid({
               </div>
             </div>
           </div>,
-          document.body
+          themeTarget
         )}
     </div>
   );
