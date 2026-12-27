@@ -1,56 +1,27 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from './Client';
 import {
   type ProfileBios,
   type ProfileThemeId,
   type UserGender,
   type UserPhoto,
 } from './Types';
-import { startChatFileUpload, deleteChatFiles } from './Upload';
-import { readCache, writeCache } from './Cache';
+import { deleteChatFiles } from './Upload';
 import { isPhotoAvatarSource, extractAvatarCropStoragePath } from './Avacrop';
-
-const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
-const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
-
-interface CachedProfileData {
-  photos: UserPhoto[];
-  avatarUrl: string | null;
-  city: string | null;
-  gender: UserGender | null;
-  birthDate: string | null;
-  lastSeenAt: string | null;
-  bios: ProfileBios;
-  ownerTheme: ProfileThemeId;
-}
-
-function parseGender(raw: unknown): UserGender | null {
-  return raw === 'male' || raw === 'female' ? raw : null;
-}
-
-function parseBirthDate(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const clean = raw.trim();
-  return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
-}
-
-function parseThemeId(raw: unknown): ProfileThemeId | null {
-  return typeof raw === 'string' && VALID_THEMES.includes(raw as ProfileThemeId)
-    ? (raw as ProfileThemeId)
-    : null;
-}
-
-function parseBios(raw: unknown): ProfileBios {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out: ProfileBios = {};
-  for (const key of VALID_THEMES) {
-    const val = (raw as Record<string, unknown>)[key];
-    if (typeof val === 'string' && val.trim()) {
-      out[key] = val.trim().slice(0, 1000);
-    }
-  }
-  return out;
-}
+import {
+  type CachedProfileData,
+  readProfileCache,
+  writeProfileCache,
+  parseBirthDate,
+  fetchProfileBundle,
+  saveProfileRow,
+} from './Profiledata';
+import {
+  uploadUserPhotoList,
+  prepareNextAvatarUrl,
+  removeUserPhotoRow,
+  updatePhotosSortOrder,
+  deletePhotoBatch,
+} from './Photostore';
 
 export function useProfilePhotos(
   profileAuthor: string,
@@ -59,17 +30,16 @@ export function useProfilePhotos(
   onOwnerThemeLoaded?: (theme: ProfileThemeId) => void
 ) {
   const isOwner = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
-  const profileCacheKey = `profile::${profileAuthor.trim().toLowerCase()}`;
 
-  const [photos, setPhotos] = useState<UserPhoto[]>(() => readCache<CachedProfileData>(profileCacheKey)?.photos || []);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.avatarUrl ?? null);
-  const [city, setCity] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.city ?? null);
-  const [gender, setGender] = useState<UserGender | null>(() => readCache<CachedProfileData>(profileCacheKey)?.gender ?? null);
-  const [birthDate, setBirthDate] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.birthDate ?? null);
-  const [lastSeenAt, setLastSeenAt] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.lastSeenAt ?? null);
-  const [bios, setBios] = useState<ProfileBios>(() => readCache<CachedProfileData>(profileCacheKey)?.bios || {});
-  const [ownerTheme, setOwnerTheme] = useState<ProfileThemeId>(() => readCache<CachedProfileData>(profileCacheKey)?.ownerTheme || 'malachite');
-  const [loading, setLoading] = useState(() => readCache<CachedProfileData>(profileCacheKey) === null);
+  const [photos, setPhotos] = useState<UserPhoto[]>(() => readProfileCache(profileAuthor)?.photos || []);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => readProfileCache(profileAuthor)?.avatarUrl ?? null);
+  const [city, setCity] = useState<string | null>(() => readProfileCache(profileAuthor)?.city ?? null);
+  const [gender, setGender] = useState<UserGender | null>(() => readProfileCache(profileAuthor)?.gender ?? null);
+  const [birthDate, setBirthDate] = useState<string | null>(() => readProfileCache(profileAuthor)?.birthDate ?? null);
+  const [lastSeenAt, setLastSeenAt] = useState<string | null>(() => readProfileCache(profileAuthor)?.lastSeenAt ?? null);
+  const [bios, setBios] = useState<ProfileBios>(() => readProfileCache(profileAuthor)?.bios || {});
+  const [ownerTheme, setOwnerTheme] = useState<ProfileThemeId>(() => readProfileCache(profileAuthor)?.ownerTheme || 'malachite');
+  const [loading, setLoading] = useState(() => readProfileCache(profileAuthor) === null);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
@@ -81,8 +51,8 @@ export function useProfilePhotos(
 
   const persistProfileCache = useCallback(
     (patch: Partial<CachedProfileData>) => {
-      const prev = readCache<CachedProfileData>(profileCacheKey);
-      const next: CachedProfileData = {
+      const prev = readProfileCache(profileAuthor);
+      writeProfileCache(profileAuthor, {
         photos: patch.photos !== undefined ? patch.photos : prev?.photos || photos,
         avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : prev?.avatarUrl ?? avatarUrl,
         city: patch.city !== undefined ? patch.city : prev?.city ?? city,
@@ -91,15 +61,14 @@ export function useProfilePhotos(
         lastSeenAt: patch.lastSeenAt !== undefined ? patch.lastSeenAt : prev?.lastSeenAt ?? lastSeenAt,
         bios: patch.bios !== undefined ? patch.bios : prev?.bios || bios,
         ownerTheme: patch.ownerTheme !== undefined ? patch.ownerTheme : prev?.ownerTheme || ownerTheme,
-      };
-      writeCache(profileCacheKey, next);
+      });
     },
-    [profileCacheKey, photos, avatarUrl, city, gender, birthDate, lastSeenAt, bios, ownerTheme]
+    [profileAuthor, photos, avatarUrl, city, gender, birthDate, lastSeenAt, bios, ownerTheme]
   );
 
   const loadPhotos = useCallback(async () => {
     if (!profileAuthor) return;
-    const cached = readCache<CachedProfileData>(profileCacheKey);
+    const cached = readProfileCache(profileAuthor);
     if (cached) {
       setPhotos(cached.photos);
       setAvatarUrl(cached.avatarUrl);
@@ -115,56 +84,19 @@ export function useProfilePhotos(
       setLoading(true);
     }
 
-    const [photosRes, avatarRes] = await Promise.all([
-      supabase
-        .from('user_photos')
-        .select('id, author, url, storage_path, sort_order, created_at')
-        .ilike('author', profileAuthor)
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('user_avatars')
-        .select('url, city, gender, birth_date, last_seen_at, bios, profile_theme')
-        .ilike('author', profileAuthor)
-        .maybeSingle(),
-    ]);
-
-    const nextPhotos =
-      !photosRes.error && photosRes.data
-        ? photosRes.data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 }))
-        : cached?.photos || [];
-
-    const nextAvatar = avatarRes.data?.url || null;
-    const nextCity = avatarRes.data?.city || null;
-    const nextGender = parseGender(avatarRes.data?.gender);
-    const nextBirthDate = parseBirthDate(avatarRes.data?.birth_date);
-    const nextLastSeen = avatarRes.data?.last_seen_at || null;
-    const nextBios = parseBios(avatarRes.data?.bios);
-    const loadedTheme = parseThemeId(avatarRes.data?.profile_theme) || 'malachite';
-
-    setPhotos(nextPhotos);
-    setAvatarUrl(nextAvatar);
-    setCity(nextCity);
-    setGender(nextGender);
-    setBirthDate(nextBirthDate);
-    setLastSeenAt(nextLastSeen);
-    setBios(nextBios);
-    setOwnerTheme(loadedTheme);
-    onOwnerThemeLoaded?.(loadedTheme);
-
-    writeCache<CachedProfileData>(profileCacheKey, {
-      photos: nextPhotos,
-      avatarUrl: nextAvatar,
-      city: nextCity,
-      gender: nextGender,
-      birthDate: nextBirthDate,
-      lastSeenAt: nextLastSeen,
-      bios: nextBios,
-      ownerTheme: loadedTheme,
-    });
-
+    const fresh = await fetchProfileBundle(profileAuthor, cached?.photos || []);
+    setPhotos(fresh.photos);
+    setAvatarUrl(fresh.avatarUrl);
+    setCity(fresh.city);
+    setGender(fresh.gender);
+    setBirthDate(fresh.birthDate);
+    setLastSeenAt(fresh.lastSeenAt);
+    setBios(fresh.bios);
+    setOwnerTheme(fresh.ownerTheme);
+    onOwnerThemeLoaded?.(fresh.ownerTheme);
+    writeProfileCache(profileAuthor, fresh);
     setLoading(false);
-  }, [profileAuthor, profileCacheKey, onOwnerThemeLoaded]);
+  }, [profileAuthor, onOwnerThemeLoaded]);
 
   useEffect(() => {
     loadPhotos();
@@ -178,20 +110,15 @@ export function useProfilePhotos(
     nextBios: ProfileBios,
     nextTheme: ProfileThemeId
   ) => {
-    const nowIso = new Date().toISOString();
-    const { error } = await supabase.from('user_avatars').upsert([
-      {
-        author: currentAuthor,
-        url: nextAvatar || '',
-        city: nextCity || null,
-        gender: nextGender || null,
-        birth_date: nextBirthDate || null,
-        bios: nextBios,
-        profile_theme: nextTheme,
-        last_seen_at: nowIso,
-        updated_at: nowIso,
-      },
-    ]);
+    const { error, nowIso } = await saveProfileRow({
+      author: currentAuthor,
+      avatarUrl: nextAvatar,
+      city: nextCity,
+      gender: nextGender,
+      birthDate: nextBirthDate,
+      bios: nextBios,
+      ownerTheme: nextTheme,
+    });
     if (!error) {
       setLastSeenAt(nowIso);
       persistProfileCache({
@@ -211,14 +138,7 @@ export function useProfilePhotos(
     setOwnerTheme(nextTheme);
     persistProfileCache({ ownerTheme: nextTheme });
     if (!isOwner) return true;
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      city,
-      gender,
-      birthDate,
-      bios,
-      nextTheme
-    );
+    const { error } = await syncProfileRow(avatarUrl, city, gender, birthDate, bios, nextTheme);
     return !error;
   };
 
@@ -230,14 +150,7 @@ export function useProfilePhotos(
     else delete nextBios[theme];
 
     setSavingBio(true);
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      city,
-      gender,
-      birthDate,
-      nextBios,
-      ownerTheme
-    );
+    const { error } = await syncProfileRow(avatarUrl, city, gender, birthDate, nextBios, ownerTheme);
     setSavingBio(false);
 
     if (error) {
@@ -252,16 +165,7 @@ export function useProfilePhotos(
     if (!isOwner || savingCity) return false;
     const clean = nextCity && nextCity.trim() ? nextCity.trim() : null;
     setSavingCity(true);
-
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      clean,
-      gender,
-      birthDate,
-      bios,
-      ownerTheme
-    );
-
+    const { error } = await syncProfileRow(avatarUrl, clean, gender, birthDate, bios, ownerTheme);
     setSavingCity(false);
     if (error) {
       alert('Не удалось сохранить город: ' + error.message);
@@ -274,16 +178,7 @@ export function useProfilePhotos(
   const updateGender = async (nextGender: UserGender | null) => {
     if (!isOwner || savingGender) return false;
     setSavingGender(true);
-
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      city,
-      nextGender,
-      birthDate,
-      bios,
-      ownerTheme
-    );
-
+    const { error } = await syncProfileRow(avatarUrl, city, nextGender, birthDate, bios, ownerTheme);
     setSavingGender(false);
     if (error) {
       alert('Не удалось сохранить пол: ' + error.message);
@@ -297,16 +192,7 @@ export function useProfilePhotos(
     if (!isOwner || savingBirthDate) return false;
     const clean = parseBirthDate(nextBirthDate);
     setSavingBirthDate(true);
-
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      city,
-      gender,
-      clean,
-      bios,
-      ownerTheme
-    );
-
+    const { error } = await syncProfileRow(avatarUrl, city, gender, clean, bios, ownerTheme);
     setSavingBirthDate(false);
     if (error) {
       alert('Не удалось сохранить дату рождения: ' + error.message);
@@ -320,127 +206,58 @@ export function useProfilePhotos(
     if (!isOwner || (settingAvatar && !silent)) return;
 
     const isAlready = isPhotoAvatarSource(avatarUrl, photo);
-    if (isAlready && !croppedFile) {
-      if (!silent && !confirm('Удалить аватарку?')) return;
-      setSettingAvatar(true);
-      const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
-      const { error } = await syncProfileRow(
-        null,
-        city,
-        gender,
-        birthDate,
-        bios,
-        ownerTheme
-      );
+    if (isAlready && !croppedFile && !silent && !confirm('Удалить аватарку?')) return;
+
+    setSettingAvatar(true);
+    const prep = await prepareNextAvatarUrl({
+      photo,
+      currentAvatarUrl: avatarUrl,
+      croppedFile,
+    });
+
+    if (!prep.ok) {
       setSettingAvatar(false);
-      if (error) alert('Ошибка: ' + error.message);
-      else {
-        setAvatarUrl(null);
-        onAvatarUpdated?.(null);
-        if (oldCropPath) await deleteChatFiles([oldCropPath]);
-      }
       return;
     }
 
-    setSettingAvatar(true);
-    const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
-    let nextAvatarUrl = photo.url;
-    let newlyUploadedPath: string | null = null;
-
-    if (croppedFile) {
-      const { promise } = startChatFileUpload(croppedFile, () => {});
-      const { attachment, error: upErr } = await promise;
-      if (upErr || !attachment) {
-        setSettingAvatar(false);
-        alert('Не удалось загрузить аватар: ' + (upErr || 'Ошибка загрузки'));
-        return;
-      }
-      newlyUploadedPath = attachment.storagePath;
-      nextAvatarUrl = `${attachment.url}#src=${encodeURIComponent(photo.id)}`;
-    }
-
     const { error } = await syncProfileRow(
-      nextAvatarUrl,
+      prep.nextAvatarUrl,
       city,
       gender,
       birthDate,
       bios,
       ownerTheme
     );
-
     setSettingAvatar(false);
+
     if (error) {
-      alert('Не удалось установить аватар: ' + error.message);
-      if (newlyUploadedPath) await deleteChatFiles([newlyUploadedPath]);
+      alert('Не удалось обновить аватар: ' + error.message);
+      if (prep.newlyUploadedPath) await deleteChatFiles([prep.newlyUploadedPath]);
     } else {
-      setAvatarUrl(nextAvatarUrl);
-      onAvatarUpdated?.(nextAvatarUrl);
-      if (oldCropPath && oldCropPath !== newlyUploadedPath) {
-        await deleteChatFiles([oldCropPath]);
+      setAvatarUrl(prep.nextAvatarUrl);
+      onAvatarUpdated?.(prep.nextAvatarUrl);
+      if (prep.oldCropPath && prep.oldCropPath !== prep.newlyUploadedPath) {
+        await deleteChatFiles([prep.oldCropPath]);
       }
     }
   };
 
   const uploadPhotos = async (rawFiles: File[], onSuccess?: () => void) => {
     if (rawFiles.length === 0 || !isOwner) return;
-
-    const valid: File[] = [];
-    for (const f of rawFiles) {
-      if (!f.type.startsWith('image/')) {
-        alert(`Файл «${f.name}» не является фотографией и пропущен.`);
-      } else if (f.size > MAX_PHOTO_SIZE) {
-        alert(`Фото «${f.name}» больше 20 МБ и пропущено.`);
-      } else {
-        valid.push(f);
-      }
-    }
-
-    if (valid.length === 0) return;
-
-    let minOrder = photos.reduce((min, p) => Math.min(min, p.sort_order ?? 0), 0);
-
-    for (let i = 0; i < valid.length; i++) {
-      const file = valid[i];
-      setUploadingPct(0);
-      const { promise } = startChatFileUpload(file, (pct) => {
-        setUploadingPct(pct);
-      });
-
-      const { attachment, error } = await promise;
-      if (error || !attachment) {
-        alert(`Ошибка загрузки «${file.name}»: ${error || 'Неизвестная ошибка'}`);
-        continue;
-      }
-
-      minOrder -= 1;
-
-      const { data: inserted, error: dbErr } = await supabase
-        .from('user_photos')
-        .insert([
-          {
-            author: currentAuthor,
-            url: attachment.url,
-            storage_path: attachment.storagePath,
-            sort_order: minOrder,
-          },
-        ])
-        .select('id, author, url, storage_path, sort_order, created_at')
-        .single();
-
-      if (dbErr) {
-        alert('Ошибка сохранения фото: ' + dbErr.message);
-        await deleteChatFiles([attachment.storagePath]);
-      } else if (inserted) {
+    await uploadUserPhotoList({
+      rawFiles,
+      currentAuthor,
+      existingPhotos: photos,
+      onProgress: setUploadingPct,
+      onPhotoInserted: (newPhoto) => {
         setPhotos((prev) => {
-          const next = [{ ...inserted, sort_order: inserted.sort_order ?? minOrder }, ...prev];
+          const next = [newPhoto, ...prev];
           persistProfileCache({ photos: next });
           return next;
         });
         onSuccess?.();
-      }
-    }
-
-    setUploadingPct(null);
+      },
+    });
   };
 
   const deletePhoto = async (photo: UserPhoto, silent = false) => {
@@ -449,10 +266,7 @@ export function useProfilePhotos(
 
     setDeletingId(photo.id);
     const fadeDelay = silent ? Promise.resolve() : new Promise((r) => window.setTimeout(r, 240));
-    const [{ error }] = await Promise.all([
-      supabase.from('user_photos').delete().eq('id', photo.id),
-      fadeDelay,
-    ]);
+    const [{ error }] = await Promise.all([removeUserPhotoRow(photo), fadeDelay]);
 
     if (error) {
       alert('Ошибка удаления: ' + error.message);
@@ -469,7 +283,6 @@ export function useProfilePhotos(
         onAvatarUpdated?.(null);
         if (oldCropPath) await deleteChatFiles([oldCropPath]);
       }
-      if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
     }
     setDeletingId(null);
   };
@@ -477,20 +290,14 @@ export function useProfilePhotos(
   const savePhotosOrder = async (orderedList: UserPhoto[]) => {
     if (!isOwner) return false;
     setSavingOrder(true);
-    const updated = orderedList.map((item, index) => ({ ...item, sort_order: index }));
-    setPhotos(updated);
-    persistProfileCache({ photos: updated });
+    const optimistic = orderedList.map((item, index) => ({ ...item, sort_order: index }));
+    setPhotos(optimistic);
+    persistProfileCache({ photos: optimistic });
 
-    const results = await Promise.all(
-      updated.map((item) =>
-        supabase.from('user_photos').update({ sort_order: item.sort_order }).eq('id', item.id)
-      )
-    );
-
+    const { error } = await updatePhotosSortOrder(orderedList);
     setSavingOrder(false);
-    const failed = results.find((r) => r.error);
-    if (failed?.error) {
-      alert('Не удалось сохранить порядок: ' + failed.error.message);
+    if (error) {
+      alert('Не удалось сохранить порядок: ' + error.message);
       await loadPhotos();
       return false;
     }
@@ -504,48 +311,32 @@ export function useProfilePhotos(
     if (!isOwner) return false;
     setSavingOrder(true);
 
-    if (deletedPhotos.length > 0) {
-      const ids = deletedPhotos.map((p) => p.id);
-      const { error: delErr } = await supabase.from('user_photos').delete().in('id', ids);
-      if (delErr) {
-        setSavingOrder(false);
-        alert('Ошибка удаления: ' + delErr.message);
-        await loadPhotos();
-        return false;
-      }
-
-      if (avatarUrl && deletedPhotos.some((p) => isPhotoAvatarSource(avatarUrl, p))) {
-        const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
-        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
-        setAvatarUrl(null);
-        onAvatarUpdated?.(null);
-        if (oldCropPath) await deleteChatFiles([oldCropPath]);
-      }
-
-      const paths = deletedPhotos.map((p) => p.storage_path).filter(Boolean);
-      if (paths.length > 0) await deleteChatFiles(paths);
+    const { error: delErr } = await deletePhotoBatch(deletedPhotos);
+    if (delErr) {
+      setSavingOrder(false);
+      alert('Ошибка удаления: ' + delErr.message);
+      await loadPhotos();
+      return false;
     }
 
-    const updated = nextPhotos.map((item, index) => ({ ...item, sort_order: index }));
+    if (avatarUrl && deletedPhotos.some((p) => isPhotoAvatarSource(avatarUrl, p))) {
+      const oldCropPath = extractAvatarCropStoragePath(avatarUrl);
+      await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
+      setAvatarUrl(null);
+      onAvatarUpdated?.(null);
+      if (oldCropPath) await deleteChatFiles([oldCropPath]);
+    }
+
+    const { updated, error: ordErr } = await updatePhotosSortOrder(nextPhotos);
     setPhotos(updated);
     persistProfileCache({ photos: updated });
-
-    if (updated.length > 0) {
-      const results = await Promise.all(
-        updated.map((item) =>
-          supabase.from('user_photos').update({ sort_order: item.sort_order }).eq('id', item.id)
-        )
-      );
-      const failed = results.find((r) => r.error);
-      if (failed?.error) {
-        setSavingOrder(false);
-        alert('Не удалось сохранить порядок: ' + failed.error.message);
-        await loadPhotos();
-        return false;
-      }
-    }
-
     setSavingOrder(false);
+
+    if (ordErr) {
+      alert('Не удалось сохранить порядок: ' + ordErr.message);
+      await loadPhotos();
+      return false;
+    }
     return true;
   };
 
