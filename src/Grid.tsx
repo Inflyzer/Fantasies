@@ -419,6 +419,13 @@ export default function Grid({
               return;
             }
             const target = menuPhoto;
+            if (window.history.state?.__photoActionModal) {
+              window.history.replaceState(
+                { __inApp: true, __avaCropModal: true },
+                '',
+                window.location.href
+              );
+            }
             setMenuPhotoId(null);
             setCropPhoto(target);
           }}
