@@ -7,8 +7,6 @@ import { useHistoryGuard } from './History';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { IconCheck, IconTop } from './Navicons';
-import { IconAvatar, IconCopy, IconDownload, IconShare, IconTrash } from './Acticons';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
 
@@ -272,6 +270,14 @@ export default function Grid({
   const isClickBlocked = () =>
     suppressClickRef.current || menuSuppressClickRef.current || Boolean(draggingId);
 
+  const handleQuickMakeFirst = async (idx: number) => {
+    if (isClickBlocked()) return;
+    if (!isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
+    if (!confirm('Сделать это фото первым?')) return;
+    captureCurrentRects();
+    await onQuickSaveOrder(moveArrayItem(photos, idx, 0));
+  };
+
   const handleCopy = async (photo: UserPhoto, closeFirst = false) => {
     if (closeFirst) closePhotoMenu();
     else if (isClickBlocked()) return;
@@ -346,9 +352,7 @@ export default function Grid({
                 onSelectPhoto(idx);
               }
             }}
-            onQuickAvatar={() => {
-              if (!isClickBlocked()) onSetAvatar(photo);
-            }}
+            onQuickMakeFirst={() => handleQuickMakeFirst(idx)}
             onQuickCopy={() => handleCopy(photo, false)}
             onQuickDownload={() => handleDownload(photo, false)}
             onQuickShare={() => handleShare(photo, idx, false)}
@@ -390,6 +394,7 @@ export default function Grid({
             if (!isOwner || savingOrder || photos.length <= 1 || menuPhotoIndex <= 0) return;
             if (!confirm('Сделать это фото первым?')) return;
             closePhotoMenu();
+            captureCurrentRects();
             await onQuickSaveOrder(moveArrayItem(photos, menuPhotoIndex, 0));
           }}
           onSetAvatar={() => {
