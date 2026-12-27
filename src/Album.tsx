@@ -122,8 +122,8 @@ export default function Album(props: Props) {
             setSlideAnim('none');
             props.onStateChange('carousel', idx, true);
           }}
-          onSetAvatar={(photo) => props.onSetAvatar(photo, false)}
-          onDelete={(photo) => props.onDelete(photo, false)}
+          onSetAvatar={props.onSetAvatar}
+          onDelete={props.onDelete}
           onQuickSaveOrder={props.onSaveOrder}
           onCommitDraft={props.onCommitDraft}
           onUploadFiles={handleUpload}

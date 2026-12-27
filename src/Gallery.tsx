@@ -22,8 +22,8 @@ interface Props {
   quickActionsEnabled: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto) => void;
-  onDelete: (photo: UserPhoto) => void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
+  onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;
   onUploadFiles: (files: File[]) => void;

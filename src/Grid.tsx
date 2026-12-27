@@ -24,7 +24,7 @@ interface Props {
   onSelectPhoto: (idx: number) => void;
   onEditTapPhoto?: (photo: UserPhoto) => void;
   onEditCommitOrder?: (ordered: UserPhoto[]) => void;
-  onSetAvatar: (photo: UserPhoto) => void;
+  onSetAvatar: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onDragStateChange?: (isDragging: boolean) => void;
@@ -388,13 +388,16 @@ export default function Grid({
           onClose={closePhotoMenu}
           onMakeFirst={async () => {
             if (!isOwner || savingOrder || photos.length <= 1 || menuPhotoIndex <= 0) return;
-            closePhotoMenu();
             if (!confirm('Сделать это фото первым?')) return;
+            closePhotoMenu();
             await onQuickSaveOrder(moveArrayItem(photos, menuPhotoIndex, 0));
           }}
           onSetAvatar={() => {
+            if (!isOwner || savingOrder) return;
+            const isAlready = avatarUrl === menuPhoto.url;
+            if (!confirm(isAlready ? 'Удалить аватарку?' : 'Сделать это фото аватаркой?')) return;
             closePhotoMenu();
-            onSetAvatar(menuPhoto);
+            onSetAvatar(menuPhoto, true);
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
