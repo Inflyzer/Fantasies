@@ -20,7 +20,7 @@ interface UseGridDragParams {
   draftPhotos: UserPhoto[];
   onDragStart?: () => void;
   onDraftChange: (next: UserPhoto[]) => void;
-  onDragCommit?: (finalList: UserPhoto[], changed: boolean) => void;
+  onDragCommit?: (finalList: UserPhoto[], changed: boolean, droppedPhotoId: string) => void;
 }
 
 export function triggerPhotoDragHaptic() {
@@ -92,9 +92,12 @@ export function useGridDrag({
   const pendingPhotoRef = useRef<UserPhoto | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const startCenterRef = useRef<{ x: number; y: number } | null>(null);
+  const originRectRef = useRef<{ left: number; top: number } | null>(null);
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
   const activeTileElRef = useRef<HTMLElement | null>(null);
   const draggingIdRef = useRef<string | null>(null);
+  const settlingRef = useRef<boolean>(false);
+  const settleTimerRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
@@ -127,12 +130,13 @@ export function useGridDrag({
   useEffect(() => {
     return () => {
       if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     };
   }, []);
 
   const swapAtPoint = (clientX: number, clientY: number) => {
     const activeId = draggingIdRef.current;
-    if (!activeId || !startPosRef.current || !startCenterRef.current) return;
+    if (!activeId || settlingRef.current || !startPosRef.current || !startCenterRef.current) return;
 
     const list =
       latestOrderRef.current ||
@@ -156,16 +160,22 @@ export function useGridDrag({
 
   useGridAutoScroll({
     active: Boolean(draggingId),
-    getPointerPos: () => (draggingIdRef.current ? pointerPosRef.current : null),
+    getPointerPos: () => (draggingIdRef.current && !settlingRef.current ? pointerPosRef.current : null),
     onScrolled: swapAtPoint,
   });
 
   useEffect(() => {
     if (!canDrag) {
       clearHoldTimer();
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+      settlingRef.current = false;
       pendingPhotoRef.current = null;
       startPosRef.current = null;
       startCenterRef.current = null;
+      originRectRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
       if (draggingIdRef.current) {
@@ -180,6 +190,12 @@ export function useGridDrag({
       const el = activeTileElRef.current;
       if (!el || !startPosRef.current) return;
 
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+      settlingRef.current = false;
+
       const activeEl = document.activeElement as HTMLElement | null;
       if (activeEl && typeof activeEl.blur === 'function') {
         activeEl.blur();
@@ -191,6 +207,7 @@ export function useGridDrag({
       latestOrderRef.current = baseList;
 
       const rect = el.getBoundingClientRect();
+      originRectRef.current = { left: rect.left, top: rect.top };
       startCenterRef.current = {
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
@@ -216,6 +233,7 @@ export function useGridDrag({
     };
 
     const moveTileAt = (clientX: number, clientY: number) => {
+      if (settlingRef.current) return;
       pointerPosRef.current = { x: clientX, y: clientY };
 
       if (!draggingIdRef.current && pendingPhotoRef.current && startPosRef.current) {
@@ -226,6 +244,7 @@ export function useGridDrag({
             pendingPhotoRef.current = null;
             startPosRef.current = null;
             startCenterRef.current = null;
+            originRectRef.current = null;
             activeTileElRef.current = null;
           }
           return;
@@ -240,6 +259,7 @@ export function useGridDrag({
       const dy = clientY - startPosRef.current.y;
 
       if (floatingElRef.current) {
+        floatingElRef.current.style.transition = 'none';
         floatingElRef.current.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.18)`;
       }
 
@@ -247,6 +267,7 @@ export function useGridDrag({
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if (settlingRef.current) return;
       const t = e.touches[0];
       if (!t) return;
       if (
@@ -263,28 +284,66 @@ export function useGridDrag({
     const handleEnd = () => {
       clearHoldTimer();
       pendingPhotoRef.current = null;
+
+      if (!draggingIdRef.current) {
+        startPosRef.current = null;
+        startCenterRef.current = null;
+        originRectRef.current = null;
+        activeTileElRef.current = null;
+        pointerPosRef.current = null;
+        return;
+      }
+
+      if (settlingRef.current) return;
+
+      const droppedId = draggingIdRef.current;
+      const finalList =
+        latestOrderRef.current ||
+        (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
+      const changed = finalList.map((p) => p.id).join('|') !== initialOrderRef.current;
+
+      const targetSlotEl = document.querySelector<HTMLElement>(
+        `.photo-grid [data-photo-id="${droppedId}"]`
+      );
+      const floatEl = floatingElRef.current;
+      const origin = originRectRef.current;
+
       startPosRef.current = null;
       startCenterRef.current = null;
+      originRectRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
 
-      if (draggingIdRef.current) {
-        const finalList =
-          latestOrderRef.current ||
-          (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
-        const changed = finalList.map((p) => p.id).join('|') !== initialOrderRef.current;
+      suppressClickRef.current = true;
+      if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 320);
 
+      const finishDrop = () => {
+        settleTimerRef.current = null;
+        settlingRef.current = false;
         draggingIdRef.current = null;
         latestOrderRef.current = null;
         setDraggingId(null);
         setFloating(null);
-        suppressClickRef.current = true;
-        if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
-        suppressTimerRef.current = window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 280);
+        onDragCommitRef.current?.(finalList, changed, droppedId);
+      };
 
-        onDragCommitRef.current?.(finalList, changed);
+      if (targetSlotEl && floatEl && origin) {
+        settlingRef.current = true;
+        const targetRect = targetSlotEl.getBoundingClientRect();
+        const landDx = targetRect.left - origin.left;
+        const landDy = targetRect.top - origin.top;
+
+        floatEl.style.transition =
+          'transform 185ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 185ms ease';
+        floatEl.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.35)';
+        floatEl.style.transform = `translate3d(${landDx}px, ${landDy}px, 0) scale(1)`;
+
+        settleTimerRef.current = window.setTimeout(finishDrop, 190);
+      } else {
+        finishDrop();
       }
     };
 
@@ -320,7 +379,7 @@ export function useGridDrag({
     photo: UserPhoto,
     tileEl: HTMLElement | null
   ) => {
-    if (!canDragRef.current) return;
+    if (!canDragRef.current || settlingRef.current) return;
     const list = draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current;
     if (list.length === 0) return;
 
@@ -349,6 +408,7 @@ export function useGridDrag({
         latestOrderRef.current = baseList;
 
         const rect = activeTileElRef.current.getBoundingClientRect();
+        originRectRef.current = { left: rect.left, top: rect.top };
         startCenterRef.current = {
           x: rect.left + rect.width / 2,
           y: rect.top + rect.height / 2,

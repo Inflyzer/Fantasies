@@ -76,7 +76,6 @@ export default function Grid({
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
   const dropHoldIdRef = useRef<string | null>(null);
-  const prevDraggingIdRef = useRef<string | null>(null);
 
   const { copiedKey, triggerShare } = useShareCopy();
 
@@ -183,9 +182,9 @@ export default function Grid({
       captureCurrentRects();
       setLocalOrderedPhotos(next);
     },
-    onDragCommit: (finalList, changed) => {
+    onDragCommit: (finalList, changed, droppedPhotoId) => {
+      dropHoldIdRef.current = droppedPhotoId;
       if (changed) {
-        dropHoldIdRef.current = prevDraggingIdRef.current;
         setLocalOrderedPhotos(finalList);
         onEditCommitOrder?.(finalList);
       } else {
@@ -193,8 +192,6 @@ export default function Grid({
       }
     },
   });
-
-  prevDraggingIdRef.current = draggingId;
 
   useEffect(() => {
     onDragStateChange?.(Boolean(draggingId));
