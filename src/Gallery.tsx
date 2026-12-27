@@ -4,6 +4,7 @@ import { useAlbumDraft } from './Albumdraft';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { downloadPhotosZip } from './Zip';
+import { type CropMeta } from './Avacrop';
 import TopBar from './Topbar';
 import Grid from './Grid';
 
@@ -25,7 +26,12 @@ interface Props {
   quickActionsEnabled: boolean;
   onToggleQuickActions: () => void;
   onSelectPhoto: (idx: number) => void;
-  onSetAvatar: (photo: UserPhoto, silent?: boolean, croppedFile?: File) => Promise<void> | void;
+  onSetAvatar: (
+    photo: UserPhoto,
+    silent?: boolean,
+    croppedFile?: File,
+    cropMeta?: CropMeta
+  ) => Promise<void> | void;
   onDelete: (photo: UserPhoto, silent?: boolean) => Promise<void> | void;
   onQuickSaveOrder: (ordered: UserPhoto[]) => Promise<boolean>;
   onCommitDraft: (nextPhotos: UserPhoto[], deletedPhotos: UserPhoto[]) => Promise<boolean>;

@@ -171,8 +171,6 @@ export default function AvaCrop({
   const [transform, setTransform] = useState<TransformState>({ scale: 1, x: 0, y: 0 });
   const [cropping, setCropping] = useState(false);
 
-  const appliedInitRef = useRef(false);
-
   const transformRef = useRef<TransformState>(transform);
   transformRef.current = transform;
 
@@ -181,6 +179,11 @@ export default function AvaCrop({
 
   const frameSizeRef = useRef(frameSize);
   frameSizeRef.current = frameSize;
+
+  const initialCropRef = useRef<CropMeta | null>(initialCrop);
+  initialCropRef.current = initialCrop;
+
+  const userTouchedRef = useRef(false);
 
   const gestureRef = useRef<{
     mode: 'none' | 'pan' | 'pinch';
@@ -212,8 +215,8 @@ export default function AvaCrop({
     return true;
   });
 
-  useEffect(() => {
-    appliedInitRef.current = false;
+  useLayoutEffect(() => {
+    userTouchedRef.current = false;
     setNaturalSize(null);
     setTransform({ scale: 1, x: 0, y: 0 });
     setCropping(false);
@@ -232,35 +235,37 @@ export default function AvaCrop({
   useLayoutEffect(() => {
     if (!photo) return;
 
-    const measure = () => {
+    const syncLayout = () => {
       if (!frameRef.current) return;
       const nextSize = frameRef.current.clientWidth;
+      if (nextSize <= 0) return;
       setFrameSize(nextSize);
+
       const nat = natRef.current;
-      if (nat && nextSize > 0) {
-        if (initialCrop && !appliedInitRef.current) {
-          appliedInitRef.current = true;
-          setTransform(
-            clampTransform(
-              {
-                scale: initialCrop.scale,
-                x: initialCrop.rx * nextSize,
-                y: initialCrop.ry * nextSize,
-              },
-              nat.w,
-              nat.h,
-              nextSize
-            )
-          );
-        } else {
-          setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
-        }
+      if (!nat) return;
+
+      const init = initialCropRef.current;
+      if (init && !userTouchedRef.current) {
+        setTransform(
+          clampTransform(
+            {
+              scale: init.scale,
+              x: init.rx * nextSize,
+              y: init.ry * nextSize,
+            },
+            nat.w,
+            nat.h,
+            nextSize
+          )
+        );
+      } else {
+        setTransform((prev) => clampTransform(prev, nat.w, nat.h, nextSize));
       }
     };
 
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    syncLayout();
+    window.addEventListener('resize', syncLayout);
+    return () => window.removeEventListener('resize', syncLayout);
   }, [photo, naturalSize, initialCrop]);
 
   if (!photo) return null;
@@ -269,6 +274,7 @@ export default function AvaCrop({
     const nat = natRef.current;
     const fs = frameSizeRef.current;
     if (!nat || fs <= 0) return;
+    userTouchedRef.current = true;
     setTransform(clampTransform(raw, nat.w, nat.h, fs));
   };
 
@@ -479,7 +485,27 @@ export default function AvaCrop({
           onLoad={(e) => {
             const el = e.currentTarget;
             if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-              setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+              const nat = { w: el.naturalWidth, h: el.naturalHeight };
+              natRef.current = nat;
+              setNaturalSize(nat);
+
+              const fs = frameRef.current?.clientWidth || frameSizeRef.current;
+              const init = initialCropRef.current;
+              if (fs > 0 && init && !userTouchedRef.current) {
+                setFrameSize(fs);
+                setTransform(
+                  clampTransform(
+                    {
+                      scale: init.scale,
+                      x: init.rx * fs,
+                      y: init.ry * fs,
+                    },
+                    nat.w,
+                    nat.h,
+                    fs
+                  )
+                );
+              }
             }
           }}
           draggable={false}
