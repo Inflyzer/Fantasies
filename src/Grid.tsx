@@ -55,6 +55,7 @@ export default function Grid({
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
   const dropHoldIdRef = useRef<string | null>(null);
+  const prevDraggingIdRef = useRef<string | null>(null);
 
   const menuHoldTimerRef = useRef<number | null>(null);
   const menuStartPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -118,6 +119,7 @@ export default function Grid({
   const {
     draggingId,
     floating,
+    floatingElRef,
     suppressClickRef,
     handleTileTouchStart,
     handleTileMouseDown,
@@ -126,11 +128,16 @@ export default function Grid({
     longPressDelay: 320,
     photos,
     draftPhotos: localOrderedPhotos || photos,
-    onDragStart: () => setLocalOrderedPhotos([...photos]),
-    onDraftChange: (next) => setLocalOrderedPhotos(next),
+    onDragStart: () => {
+      captureCurrentRects();
+    },
+    onDraftChange: (next) => {
+      captureCurrentRects();
+      setLocalOrderedPhotos(next);
+    },
     onDragCommit: (finalList, changed) => {
       if (changed) {
-        dropHoldIdRef.current = draggingId;
+        dropHoldIdRef.current = prevDraggingIdRef.current;
         setLocalOrderedPhotos(finalList);
         onEditCommitOrder?.(finalList);
       } else {
@@ -138,6 +145,8 @@ export default function Grid({
       }
     },
   });
+
+  prevDraggingIdRef.current = draggingId;
 
   useEffect(() => {
     onDragStateChange?.(Boolean(draggingId));
@@ -239,7 +248,7 @@ export default function Grid({
       if (moving.length > 0) {
         void gridEl.offsetHeight;
         for (const item of moving) {
-          item.el.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+          item.el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
           item.el.style.transform = 'translate3d(0px, 0px, 0)';
         }
       }
@@ -363,13 +372,14 @@ export default function Grid({
       {floating &&
         createPortal(
           <div
+            ref={floatingElRef}
             className={`photo-floating-tile ${isFloatingAvatar ? 'is-avatar' : ''}`}
             style={{
               width: floating.width,
               height: floating.height,
               left: floating.left,
               top: floating.top,
-              transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.24)`,
+              transform: `translate3d(${floating.dx}px, ${floating.dy}px, 0) scale(1.18)`,
             }}
           >
             <img src={floating.photo.url} alt="" draggable={false} />

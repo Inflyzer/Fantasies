@@ -41,6 +41,7 @@ export function useGridDrag({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [floating, setFloating] = useState<FloatingTileState | null>(null);
 
+  const floatingElRef = useRef<HTMLDivElement | null>(null);
   const pendingPhotoRef = useRef<UserPhoto | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -97,7 +98,7 @@ export function useGridDrag({
     }
 
     const now = performance.now();
-    if (targetId === lastTargetIdRef.current && now - lastSwapAtRef.current < 240) return;
+    if (targetId === lastTargetIdRef.current && now - lastSwapAtRef.current < 260) return;
 
     const rect = tile!.getBoundingClientRect();
     const insetX = rect.width * 0.16;
@@ -230,7 +231,11 @@ export function useGridDrag({
 
       const dx = clientX - startPosRef.current.x;
       const dy = clientY - startPosRef.current.y;
-      setFloating((prev) => (prev ? { ...prev, dx, dy } : null));
+
+      if (floatingElRef.current) {
+        floatingElRef.current.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.18)`;
+      }
+
       swapAtPoint(clientX, clientY);
     };
 
@@ -355,6 +360,7 @@ export function useGridDrag({
   return {
     draggingId,
     floating,
+    floatingElRef,
     suppressClickRef,
     handleTileTouchStart,
     handleTileMouseDown,
