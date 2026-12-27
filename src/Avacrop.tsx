@@ -2,49 +2,20 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { IconCheck, IconClose } from './Navicons';
+import {
+  MAX_ZOOM_MULT,
+  renderCroppedAvatarFile,
+  type AvatarCropMeta,
+} from './Avameta';
 
-export interface AvatarCropMeta {
-  scale: number;
-  offsetX: number;
-  offsetY: number;
-}
-
-export function getAvatarSourcePhotoId(avatarUrl: string | null): string | null {
-  if (!avatarUrl) return null;
-  const hashIdx = avatarUrl.indexOf('#');
-  if (hashIdx === -1) return null;
-  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
-  return params.get('src');
-}
-
-export function isPhotoAvatarSource(avatarUrl: string | null, photo: UserPhoto): boolean {
-  if (!avatarUrl) return false;
-  const baseAvatar = avatarUrl.split('#')[0];
-  const basePhoto = photo.url.split('#')[0];
-  if (baseAvatar === basePhoto) return true;
-  const srcId = getAvatarSourcePhotoId(avatarUrl);
-  return Boolean(srcId && srcId === photo.id);
-}
-
-export function parseCropFromAvatarUrl(
-  avatarUrl: string | null,
-  photoId: string
-): AvatarCropMeta | null {
-  if (!avatarUrl) return null;
-  const hashIdx = avatarUrl.indexOf('#');
-  if (hashIdx === -1) return null;
-  const params = new URLSearchParams(avatarUrl.slice(hashIdx + 1));
-  if (params.get('src') !== photoId) return null;
-
-  const scale = Number(params.get('s'));
-  const offsetX = Number(params.get('x'));
-  const offsetY = Number(params.get('y'));
-
-  if (!Number.isFinite(scale) || scale < 1) return null;
-  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) return null;
-
-  return { scale, offsetX, offsetY };
-}
+export {
+  getAvatarSourcePhotoId,
+  isPhotoAvatarSource,
+  extractAvatarCropStoragePath,
+  buildAvatarUrlWithMeta,
+  parseCropFromAvatarUrl,
+  type AvatarCropMeta,
+} from './Avameta';
 
 interface Props {
   photo: UserPhoto;
@@ -59,9 +30,6 @@ interface TransformState {
   tx: number;
   ty: number;
 }
-
-const MAX_ZOOM_MULT = 4;
-const OUTPUT_SIZE = 640;
 
 function getTouchDist(t1: React.Touch, t2: React.Touch): number {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -162,10 +130,13 @@ export default function AvaCrop({
       if (naturalSize) {
         const bScale = nextSize / Math.min(naturalSize.w, naturalSize.h);
         if (initialCrop) {
-          const targetScale = bScale * initialCrop.scale;
-          const targetTx = initialCrop.offsetX * nextSize;
-          const targetTy = initialCrop.offsetY * nextSize;
-          setTransform(clampTransform(targetScale, targetTx, targetTy));
+          setTransform(
+            clampTransform(
+              bScale * initialCrop.scale,
+              initialCrop.offsetX * nextSize,
+              initialCrop.offsetY * nextSize
+            )
+          );
         } else {
           setTransform((prev) => clampTransform(Math.max(prev.scale, bScale), prev.tx, prev.ty));
         }
@@ -184,25 +155,23 @@ export default function AvaCrop({
     const nat = { w: img.naturalWidth, h: img.naturalHeight };
     setNaturalSize(nat);
 
-    const el = frameRef.current;
-    const rect = el?.getBoundingClientRect();
+    const rect = frameRef.current?.getBoundingClientRect();
     const curSize = rect ? Math.round(Math.min(rect.width, rect.height)) : frameSize;
 
     if (curSize > 0) {
       const bScale = curSize / Math.min(nat.w, nat.h);
       if (initialCrop) {
-        const targetScale = bScale * initialCrop.scale;
-        const targetTx = initialCrop.offsetX * curSize;
-        const targetTy = initialCrop.offsetY * curSize;
-
-        const clampedScale = Math.max(bScale, Math.min(bScale * MAX_ZOOM_MULT, targetScale));
+        const clampedScale = Math.max(
+          bScale,
+          Math.min(bScale * MAX_ZOOM_MULT, bScale * initialCrop.scale)
+        );
         const maxTx = Math.max(0, (nat.w * clampedScale - curSize) / 2);
         const maxTy = Math.max(0, (nat.h * clampedScale - curSize) / 2);
 
         setTransform({
           scale: clampedScale,
-          tx: Math.max(-maxTx, Math.min(maxTx, targetTx)),
-          ty: Math.max(-maxTy, Math.min(maxTy, targetTy)),
+          tx: Math.max(-maxTx, Math.min(maxTx, initialCrop.offsetX * curSize)),
+          ty: Math.max(-maxTy, Math.min(maxTy, initialCrop.offsetY * curSize)),
         });
       } else {
         setTransform({ scale: bScale, tx: 0, ty: 0 });
@@ -232,12 +201,11 @@ export default function AvaCrop({
     } else if (e.touches.length >= 2) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const dist = Math.max(10, getTouchDist(t1, t2));
       const mid = getTouchMid(t1, t2);
       gestureRef.current = {
         ...gestureRef.current,
         mode: 'pinch',
-        startDist: dist,
+        startDist: Math.max(10, getTouchDist(t1, t2)),
         startScale: transformRef.current.scale,
         startTx: transformRef.current.tx,
         startTy: transformRef.current.ty,
@@ -253,9 +221,13 @@ export default function AvaCrop({
 
     if (e.touches.length === 1 && g.mode === 'pan') {
       const t = e.touches[0];
-      const nextTx = g.startTx + (t.clientX - g.startX);
-      const nextTy = g.startTy + (t.clientY - g.startY);
-      setTransform(clampTransform(transformRef.current.scale, nextTx, nextTy));
+      setTransform(
+        clampTransform(
+          transformRef.current.scale,
+          g.startTx + (t.clientX - g.startX),
+          g.startTy + (t.clientY - g.startY)
+        )
+      );
     } else if (e.touches.length >= 2) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -276,21 +248,22 @@ export default function AvaCrop({
         return;
       }
 
-      const ratio = dist / g.startDist;
-      const rawScale = g.startScale * ratio;
-      const clampedScale = Math.max(minScale, Math.min(maxScale, rawScale));
+      const clampedScale = Math.max(
+        minScale,
+        Math.min(maxScale, g.startScale * (dist / g.startDist))
+      );
       const effectiveRatio = clampedScale / g.startScale;
-
       const { cx, cy } = getStageCenter();
       const focalX = g.midX - cx;
       const focalY = g.midY - cy;
 
-      const nextTx =
-        focalX - (focalX - g.startTx) * effectiveRatio + (mid.x - g.midX);
-      const nextTy =
-        focalY - (focalY - g.startTy) * effectiveRatio + (mid.y - g.midY);
-
-      setTransform(clampTransform(clampedScale, nextTx, nextTy));
+      setTransform(
+        clampTransform(
+          clampedScale,
+          focalX - (focalX - g.startTx) * effectiveRatio + (mid.x - g.midX),
+          focalY - (focalY - g.startTy) * effectiveRatio + (mid.y - g.midY)
+        )
+      );
     }
   };
 
@@ -324,9 +297,13 @@ export default function AvaCrop({
 
     const onMove = (ev: MouseEvent) => {
       if (gestureRef.current.mode !== 'pan') return;
-      const nextTx = gestureRef.current.startTx + (ev.clientX - gestureRef.current.startX);
-      const nextTy = gestureRef.current.startTy + (ev.clientY - gestureRef.current.startY);
-      setTransform(clampTransform(transformRef.current.scale, nextTx, nextTy));
+      setTransform(
+        clampTransform(
+          transformRef.current.scale,
+          gestureRef.current.startTx + (ev.clientX - gestureRef.current.startX),
+          gestureRef.current.startTy + (ev.clientY - gestureRef.current.startY)
+        )
+      );
     };
 
     const onUp = () => {
@@ -353,83 +330,19 @@ export default function AvaCrop({
     setProcessing(true);
 
     try {
-      const cur = transformRef.current;
-      const bScale = frameSize / Math.min(naturalSize.w, naturalSize.h);
-      const cropMeta: AvatarCropMeta = {
-        scale: Number((cur.scale / bScale).toFixed(4)),
-        offsetX: Number((cur.tx / frameSize).toFixed(4)),
-        offsetY: Number((cur.ty / frameSize).toFixed(4)),
-      };
-
-      const dispW = naturalSize.w * cur.scale;
-      const dispH = naturalSize.h * cur.scale;
-
-      const imgLeft = -dispW / 2 + cur.tx;
-      const imgTop = -dispH / 2 + cur.ty;
-
-      const cropLeftInDisp = -frameSize / 2 - imgLeft;
-      const cropTopInDisp = -frameSize / 2 - imgTop;
-
-      const sx = Math.max(0, cropLeftInDisp / cur.scale);
-      const sy = Math.max(0, cropTopInDisp / cur.scale);
-      const sSize = Math.min(
-        frameSize / cur.scale,
-        naturalSize.w - sx,
-        naturalSize.h - sy
+      const result = await renderCroppedAvatarFile(
+        photo.url,
+        imgRef.current,
+        naturalSize,
+        frameSize,
+        transformRef.current
       );
-
-      let sourceImg: HTMLImageElement | null = null;
-
-      try {
-        const res = await fetch(photo.url);
-        const blob = await res.blob();
-        const objUrl = URL.createObjectURL(blob);
-        sourceImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const im = new Image();
-          im.onload = () => {
-            URL.revokeObjectURL(objUrl);
-            resolve(im);
-          };
-          im.onerror = () => {
-            URL.revokeObjectURL(objUrl);
-            reject(new Error('blob load failed'));
-          };
-          im.src = objUrl;
-        });
-      } catch {
-        sourceImg = imgRef.current;
-      }
-
-      if (!sourceImg) {
-        setProcessing(false);
-        alert('Не удалось подготовить изображение');
-        return;
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = OUTPUT_SIZE;
-      canvas.height = OUTPUT_SIZE;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        setProcessing(false);
-        return;
-      }
-
-      ctx.drawImage(sourceImg, sx, sy, sSize, sSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-
-      const outBlob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.86);
-      });
-
-      if (!outBlob) {
-        setProcessing(false);
+      setProcessing(false);
+      if (!result) {
         alert('Не удалось сохранить область аватарки');
         return;
       }
-
-      const file = new File([outBlob], `ava_${Date.now()}.jpg`, { type: 'image/jpeg' });
-      setProcessing(false);
-      onConfirm(file, cropMeta);
+      onConfirm(result.file, result.cropMeta);
     } catch {
       setProcessing(false);
       alert('Ошибка при обработке аватарки');
@@ -448,10 +361,7 @@ export default function AvaCrop({
     : undefined;
 
   return createPortal(
-    <div
-      className="avacrop-overlay"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div className="avacrop-overlay" onClick={(e) => e.stopPropagation()}>
       <div
         ref={stageRef}
         className="avacrop-stage"
