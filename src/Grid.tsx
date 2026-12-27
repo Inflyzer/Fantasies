@@ -167,6 +167,7 @@ export default function Grid({
 
   const {
     draggingId,
+    isActiveDrag,
     floating,
     floatingElRef,
     suppressClickRef,
@@ -194,8 +195,8 @@ export default function Grid({
   });
 
   useEffect(() => {
-    onDragStateChange?.(Boolean(draggingId));
-  }, [draggingId, onDragStateChange]);
+    onDragStateChange?.(isActiveDrag);
+  }, [isActiveDrag, onDragStateChange]);
 
   const displayedPhotos = localOrderedPhotos || photos;
   const orderSig = displayedPhotos.map((p) => p.id).join('|');
@@ -310,7 +311,7 @@ export default function Grid({
   const portalTarget = document.querySelector('.page-app') || document.body;
 
   return (
-    <div ref={scrollerRef} className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
+    <div ref={scrollerRef} className={`album-grid-scroll ${isActiveDrag ? 'is-dragging' : ''}`}>
       <div ref={gridRef} className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile

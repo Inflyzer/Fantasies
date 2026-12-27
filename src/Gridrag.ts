@@ -86,6 +86,7 @@ export function useGridDrag({
   onDragCommit,
 }: UseGridDragParams) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [isActiveDrag, setIsActiveDrag] = useState(false);
   const [floating, setFloating] = useState<FloatingTileState | null>(null);
 
   const floatingElRef = useRef<HTMLDivElement | null>(null);
@@ -159,7 +160,7 @@ export function useGridDrag({
   };
 
   useGridAutoScroll({
-    active: Boolean(draggingId),
+    active: isActiveDrag,
     getPointerPos: () => (draggingIdRef.current && !settlingRef.current ? pointerPosRef.current : null),
     onScrolled: swapAtPoint,
   });
@@ -178,6 +179,7 @@ export function useGridDrag({
       originRectRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
+      setIsActiveDrag(false);
       if (draggingIdRef.current) {
         draggingIdRef.current = null;
         setDraggingId(null);
@@ -217,6 +219,7 @@ export function useGridDrag({
       suppressClickRef.current = true;
       draggingIdRef.current = photo.id;
       setDraggingId(photo.id);
+      setIsActiveDrag(true);
 
       setFloating({
         photo,
@@ -295,6 +298,8 @@ export function useGridDrag({
       }
 
       if (settlingRef.current) return;
+
+      setIsActiveDrag(false);
 
       const droppedId = draggingIdRef.current;
       const finalList =
@@ -418,6 +423,7 @@ export function useGridDrag({
         suppressClickRef.current = true;
         draggingIdRef.current = activePhoto.id;
         setDraggingId(activePhoto.id);
+        setIsActiveDrag(true);
 
         setFloating({
           photo: activePhoto,
@@ -446,6 +452,7 @@ export function useGridDrag({
 
   return {
     draggingId,
+    isActiveDrag,
     floating,
     floatingElRef,
     suppressClickRef,
