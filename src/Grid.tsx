@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { moveArrayItem } from './Order';
-import { triggerPhotoDragHaptic, useGridDrag } from './Gridrag';
+import { useGridDrag } from './Gridrag';
+import { useLongPressMenu } from './Holdmenu';
 import { useHistoryGuard } from './History';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
@@ -55,7 +56,6 @@ export default function Grid({
   const [localOrderedPhotos, setLocalOrderedPhotos] = useState<UserPhoto[] | null>(null);
   const [copiedImgId, setCopiedImgId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [menuPhotoId, setMenuPhotoId] = useState<string | null>(null);
   const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
@@ -66,12 +66,12 @@ export default function Grid({
   const dropHoldIdRef = useRef<string | null>(null);
   const prevDraggingIdRef = useRef<string | null>(null);
 
-  const menuHoldTimerRef = useRef<number | null>(null);
-  const menuStartPosRef = useRef<{ x: number; y: number } | null>(null);
-  const menuSuppressClickRef = useRef(false);
-  const menuSuppressTimerRef = useRef<number | null>(null);
-
   const { copiedKey, triggerShare } = useShareCopy();
+
+  const holdMenu = useLongPressMenu({
+    disabled: editMode || Boolean(savingOrder) || Boolean(deletingId),
+    onTrigger: () => {},
+  });
 
   useLayoutEffect(() => {
     if (!focusPhotoId) return;
@@ -85,8 +85,7 @@ export default function Grid({
       const tileRect = targetEl.getBoundingClientRect();
       const tileCenterInScroll =
         scroller.scrollTop + (tileRect.top - scrollerRect.top) + tileRect.height / 2;
-      const nextScrollTop = Math.max(0, tileCenterInScroll - scroller.clientHeight / 2);
-      scroller.scrollTop = nextScrollTop;
+      scroller.scrollTop = Math.max(0, tileCenterInScroll - scroller.clientHeight / 2);
     }
     onFocusHandled?.();
   }, [focusPhotoId, photos.length, onFocusHandled]);
@@ -96,29 +95,26 @@ export default function Grid({
   }, [photos]);
 
   useEffect(() => {
-    if (editMode) {
-      setMenuPhotoId(null);
-      setCropPhoto(null);
-    }
+    if (editMode) setCropPhoto(null);
   }, [editMode]);
 
   useEffect(() => {
     return () => {
       if (copyImgTimerRef.current !== null) window.clearTimeout(copyImgTimerRef.current);
-      if (menuHoldTimerRef.current !== null) window.clearTimeout(menuHoldTimerRef.current);
-      if (menuSuppressTimerRef.current !== null) window.clearTimeout(menuSuppressTimerRef.current);
     };
   }, []);
 
-  const menuPhotoIndex = menuPhotoId ? photos.findIndex((p) => p.id === menuPhotoId) : -1;
+  const menuPhotoIndex = holdMenu.menuTargetId
+    ? photos.findIndex((p) => p.id === holdMenu.menuTargetId)
+    : -1;
   const menuPhoto = menuPhotoIndex !== -1 ? photos[menuPhotoIndex] : null;
 
   useEffect(() => {
-    if (menuPhotoId && !menuPhoto) setMenuPhotoId(null);
-  }, [menuPhotoId, menuPhoto]);
+    if (holdMenu.menuTargetId && !menuPhoto) holdMenu.setMenuTargetId(null);
+  }, [holdMenu.menuTargetId, menuPhoto]);
 
   useHistoryGuard(Boolean(menuPhoto), '__photoActionModal', () => {
-    setMenuPhotoId(null);
+    holdMenu.setMenuTargetId(null);
     return true;
   });
 
@@ -127,7 +123,7 @@ export default function Grid({
       window.history.back();
       return;
     }
-    setMenuPhotoId(null);
+    holdMenu.setMenuTargetId(null);
   };
 
   const openCropFromMenu = (target: UserPhoto) => {
@@ -138,7 +134,7 @@ export default function Grid({
         window.location.href
       );
     }
-    setMenuPhotoId(null);
+    holdMenu.setMenuTargetId(null);
     setCropPhoto(target);
   };
 
@@ -170,9 +166,7 @@ export default function Grid({
     longPressDelay: 320,
     photos,
     draftPhotos: localOrderedPhotos || photos,
-    onDragStart: () => {
-      captureCurrentRects();
-    },
+    onDragStart: captureCurrentRects,
     onDraftChange: (next) => {
       captureCurrentRects();
       setLocalOrderedPhotos(next);
@@ -193,68 +187,6 @@ export default function Grid({
   useEffect(() => {
     onDragStateChange?.(Boolean(draggingId));
   }, [draggingId, onDragStateChange]);
-
-  const clearMenuHold = () => {
-    if (menuHoldTimerRef.current !== null) {
-      window.clearTimeout(menuHoldTimerRef.current);
-      menuHoldTimerRef.current = null;
-    }
-    menuStartPosRef.current = null;
-  };
-
-  useEffect(() => {
-    if (editMode) {
-      clearMenuHold();
-      return;
-    }
-
-    const onMove = (x: number, y: number) => {
-      if (!menuStartPosRef.current || menuHoldTimerRef.current === null) return;
-      if (Math.hypot(x - menuStartPosRef.current.x, y - menuStartPosRef.current.y) >= 8) {
-        clearMenuHold();
-      }
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (t) onMove(t.clientX, t.clientY);
-    };
-
-    const handleMouseMove = (e: MouseEvent) => onMove(e.clientX, e.clientY);
-    const handleEnd = () => clearMenuHold();
-
-    document.addEventListener('touchmove', handleTouchMove, { passive: true });
-    document.addEventListener('touchend', handleEnd);
-    document.addEventListener('touchcancel', handleEnd);
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleEnd);
-
-    return () => {
-      clearMenuHold();
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleEnd);
-      document.removeEventListener('touchcancel', handleEnd);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleEnd);
-    };
-  }, [editMode]);
-
-  const beginMenuHold = (clientX: number, clientY: number, photo: UserPhoto) => {
-    if (editMode || savingOrder || deletingId) return;
-    clearMenuHold();
-    menuStartPosRef.current = { x: clientX, y: clientY };
-    menuHoldTimerRef.current = window.setTimeout(() => {
-      menuHoldTimerRef.current = null;
-      menuStartPosRef.current = null;
-      menuSuppressClickRef.current = true;
-      if (menuSuppressTimerRef.current !== null) window.clearTimeout(menuSuppressTimerRef.current);
-      menuSuppressTimerRef.current = window.setTimeout(() => {
-        menuSuppressClickRef.current = false;
-      }, 360);
-      triggerPhotoDragHaptic();
-      setMenuPhotoId(photo.id);
-    }, 340);
-  };
 
   const displayedPhotos = localOrderedPhotos || photos;
   const orderSig = displayedPhotos.map((p) => p.id).join('|');
@@ -319,11 +251,10 @@ export default function Grid({
   }, [orderSig, draggingId]);
 
   const isClickBlocked = () =>
-    suppressClickRef.current || menuSuppressClickRef.current || Boolean(draggingId);
+    suppressClickRef.current || holdMenu.suppressClickRef.current || Boolean(draggingId);
 
   const handleQuickMakeFirst = async (idx: number) => {
-    if (isClickBlocked()) return;
-    if (!isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
+    if (isClickBlocked() || !isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
     if (!confirm('Сделать это фото первым?')) return;
     captureCurrentRects();
     await onQuickSaveOrder(moveArrayItem(photos, idx, 0));
@@ -388,11 +319,11 @@ export default function Grid({
             isDragging={draggingId === photo.id}
             onTouchStart={(e) => {
               if (editMode) handleTileTouchStart(e, photo);
-              else if (e.touches[0]) beginMenuHold(e.touches[0].clientX, e.touches[0].clientY, photo);
+              else if (e.touches[0]) holdMenu.beginHold(e.touches[0].clientX, e.touches[0].clientY, photo.id);
             }}
             onMouseDown={(e) => {
               if (editMode) handleTileMouseDown(e, photo);
-              else if (e.button === 0) beginMenuHold(e.clientX, e.clientY, photo);
+              else if (e.button === 0) holdMenu.beginHold(e.clientX, e.clientY, photo.id);
             }}
             onClick={() => {
               if (isClickBlocked()) return;
@@ -451,8 +382,7 @@ export default function Grid({
           }}
           onSetAvatar={() => {
             if (!isOwner || savingOrder) return;
-            const isAlready = isPhotoAvatarSource(avatarUrl, menuPhoto);
-            if (isAlready) {
+            if (isPhotoAvatarSource(avatarUrl, menuPhoto)) {
               if (!confirm('Удалить аватарку?')) return;
               closePhotoMenu();
               onSetAvatar(menuPhoto, true);

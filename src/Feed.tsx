@@ -1,12 +1,12 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
-import { supabase } from './Client';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { norm, getComboKey, getCardsForPath } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
+import { useBranchBookmarks } from './Markhook';
 import Chat from './Chat';
 import FeedCard from './Card';
 
@@ -34,8 +34,6 @@ export default function Feed({
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const { isCopied, triggerShare } = useShareCopy();
-  const [bookmarkedSet, setBookmarkedSet] = useState<Set<string>>(new Set());
-  const [bookmarkingKey, setBookmarkingKey] = useState<string | null>(null);
 
   const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path), [path]);
@@ -60,57 +58,14 @@ export default function Feed({
 
   const cardKeys = useMemo(() => currentCards.map((c) => c.cardComboKey), [currentCards]);
 
-  const loadBookmarks = useCallback(async () => {
-    if (sharedChatKey !== null) return;
-    const keysToCheck = path.length > 0 ? [comboKey, ...cardKeys] : cardKeys;
-    if (keysToCheck.length === 0) {
-      setBookmarkedSet(new Set());
-      return;
-    }
-    const { data } = await supabase
-      .from('branch_bookmarks')
-      .select('combo_key')
-      .eq('category', category)
-      .eq('author', currentAuthor)
-      .in('combo_key', keysToCheck);
-
-    setBookmarkedSet(new Set((data || []).map((r: any) => String(r.combo_key))));
-  }, [category, comboKey, cardKeys, currentAuthor, path.length, sharedChatKey]);
-
-  useEffect(() => {
-    loadBookmarks();
-  }, [loadBookmarks]);
-
-  const handleToggleBookmark = async (targetKey: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (targetKey === '__GLOBAL__' || bookmarkingKey === targetKey) return;
-    setBookmarkingKey(targetKey);
-
-    const nextBookmarked = !bookmarkedSet.has(targetKey);
-    setBookmarkedSet((prev) => {
-      const next = new Set(prev);
-      if (nextBookmarked) next.add(targetKey);
-      else next.delete(targetKey);
-      return next;
-    });
-
-    const { error: bmError } = nextBookmarked
-      ? await supabase
-          .from('branch_bookmarks')
-          .upsert([{ category, combo_key: targetKey, author: currentAuthor }])
-      : await supabase
-          .from('branch_bookmarks')
-          .delete()
-          .eq('category', category)
-          .eq('combo_key', targetKey)
-          .eq('author', currentAuthor);
-
-    if (bmError) {
-      alert('Ошибка закладки: ' + bmError.message);
-      await loadBookmarks();
-    }
-    setBookmarkingKey(null);
-  };
+  const { bookmarkedSet, bookmarkingKey, toggleBookmark } = useBranchBookmarks(
+    category,
+    comboKey,
+    cardKeys,
+    currentAuthor,
+    path.length > 0,
+    sharedChatKey !== null
+  );
 
   const {
     msgCount, unreadCount, setUnreadCount, likesCount, isLiked, liking,
@@ -213,7 +168,7 @@ export default function Feed({
             <button
               type="button"
               className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
-              onClick={() => handleToggleBookmark(comboKey)}
+              onClick={() => toggleBookmark(comboKey)}
               disabled={bookmarkingKey === comboKey}
               title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
             >
@@ -270,7 +225,7 @@ export default function Feed({
                 isBookmarking={bookmarkingKey === card.cardComboKey}
                 onSelect={(word) => updatePath([...path, word])}
                 onToggleLike={toggleCardLike}
-                onToggleBookmark={(e, targetKey) => handleToggleBookmark(targetKey, e)}
+                onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
               />
             );
           })}
