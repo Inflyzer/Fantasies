@@ -1,8 +1,3 @@
-.chat-overlay.is-searching {
-  bottom: 0 !important;
-  z-index: 260;
-}
-
 .chat-top-bar {
   position: relative;
   z-index: 80;
@@ -481,8 +476,8 @@
 .direct-page-wrap {
   width: calc(100% + 32px);
   max-width: none;
-  min-height: calc(100dvh - var(--tabbar-h, 58px) - env(safe-area-inset-bottom, 0px) - 34px);
-  margin: -16px -16px 0;
+  min-height: calc(100dvh - var(--tabbar-h, 58px) - env(safe-area-inset-bottom, 0px));
+  margin: -16px -16px -18px;
   display: flex;
   flex-direction: column;
   gap: 0;

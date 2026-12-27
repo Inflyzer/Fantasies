@@ -21,7 +21,6 @@
   box-sizing: border-box;
 }
 
-.chat-overlay.is-searching,
 .chat-overlay.is-editing,
 body.kb-open .chat-overlay {
   bottom: 0;
