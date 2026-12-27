@@ -8,8 +8,6 @@ import { useHistoryGuard } from './History';
 import { buildAlbumShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { copyPhotoToClipboard, downloadPhotoFile } from './Zip';
-import { IconCheck } from './Navicons';
-import { IconCopy, IconDownload, IconShare } from './Acticons';
 import Tile from './Tile';
 import PhotoModal from './Photomodal';
 import AvaCrop, {
@@ -310,9 +308,6 @@ export default function Grid({
   };
 
   const isFloatingAvatar = floating ? isPhotoAvatarSource(avatarUrl, floating.photo) : false;
-  const floatingIndex = floating
-    ? Math.max(0, displayedPhotos.findIndex((p) => p.id === floating.photo.id))
-    : 0;
   const portalTarget = document.querySelector('.page-app') || document.body;
 
   return (
@@ -325,7 +320,7 @@ export default function Grid({
             index={idx}
             isAvatar={isPhotoAvatarSource(avatarUrl, photo)}
             isDeleting={deletingId === photo.id}
-            showQuickActions={showQuickActions}
+            showQuickActions={showQuickActions && !isActiveDrag}
             isOwner={isOwner}
             isCopiedImg={copiedImgId === photo.id}
             isCopiedLink={copiedKey === `photo_${photo.id}`}
@@ -371,30 +366,6 @@ export default function Grid({
             }}
           >
             <img src={floating.photo.url} alt="" draggable={false} />
-            {showQuickActions && (
-              <>
-                <span
-                  className={`photo-corner-btn pos-tl is-readonly ${
-                    isFloatingAvatar ? 'is-avatar-active' : ''
-                  }`}
-                >
-                  {floatingIndex + 1}
-                </span>
-                <span className="photo-corner-btn pos-tr is-readonly">
-                  {copiedImgId === floating.photo.id ? <IconCheck /> : <IconCopy />}
-                </span>
-                <span className="photo-corner-btn pos-bl is-readonly">
-                  {downloadingId === floating.photo.id ? (
-                    <span className="photo-corner-dots">...</span>
-                  ) : (
-                    <IconDownload />
-                  )}
-                </span>
-                <span className="photo-corner-btn pos-br is-readonly">
-                  {copiedKey === `photo_${floating.photo.id}` ? <IconCheck /> : <IconShare />}
-                </span>
-              </>
-            )}
           </div>,
           portalTarget
         )}
