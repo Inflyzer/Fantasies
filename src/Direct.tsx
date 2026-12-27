@@ -418,14 +418,22 @@ export default function DirectRooms({
       )}
 
       {loading ? (
-        <p className="empty-text" style={{ margin: 'auto' }}>Загрузка...</p>
+        <div className="direct-rooms-frame is-empty">
+          <p className="empty-text">Загрузка...</p>
+        </div>
       ) : searchOpen && searchMode === 'messages' ? (
         !hasQuery ? (
-          <p className="empty-text" style={{ margin: 'auto' }}>Введи слово для поиска</p>
+          <div className="direct-rooms-frame is-empty">
+            <p className="empty-text">Введи слово для поиска</p>
+          </div>
         ) : searchingMsgs ? (
-          <p className="empty-text" style={{ margin: 'auto' }}>Ищем...</p>
+          <div className="direct-rooms-frame is-empty">
+            <p className="empty-text">Ищем...</p>
+          </div>
         ) : msgHits.length === 0 ? (
-          <p className="empty-text" style={{ margin: 'auto' }}>Ничего не найдено</p>
+          <div className="direct-rooms-frame is-empty">
+            <p className="empty-text">Ничего не найдено</p>
+          </div>
         ) : (
           <div className="direct-rooms-list">
             {msgHits.map((hit) => {
@@ -466,9 +474,13 @@ export default function DirectRooms({
           </div>
         )
       ) : rooms.length === 0 ? (
-        <p className="empty-text" style={{ margin: 'auto' }}>Пока пусто</p>
+        <div className="direct-rooms-frame is-empty">
+          <p className="empty-text">Пока пусто</p>
+        </div>
       ) : filteredRooms.length === 0 ? (
-        <p className="empty-text" style={{ margin: 'auto' }}>Ничего не найдено</p>
+        <div className="direct-rooms-frame is-empty">
+          <p className="empty-text">Ничего не найдено</p>
+        </div>
       ) : (
         <div className="direct-rooms-list">
           {filteredRooms.map((r) => (

@@ -489,11 +489,43 @@
   box-sizing: border-box;
 }
 
-.direct-rooms-list {
+.direct-rooms-list,
+.direct-rooms-frame {
+  flex: 1;
+  min-height: 0;
   width: 100%;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
   display: flex;
   flex-direction: column;
   gap: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.direct-rooms-frame.is-empty {
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rooms-list-frame {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.rooms-list-frame.is-empty {
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
 }
 
 .direct-room-card {

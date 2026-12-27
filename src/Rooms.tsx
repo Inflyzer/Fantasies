@@ -173,92 +173,98 @@ export default function MyChats({
       )}
 
       {loading ? (
-        <p className="empty-text">Загрузка чатов...</p>
+        <div className="rooms-list-frame is-empty">
+          <p className="empty-text">Загрузка чатов...</p>
+        </div>
       ) : filteredRooms.length === 0 ? (
-        <p className="empty-text">
-          {filterCat === 'all'
-            ? 'Вы пока не подписаны ни на один чат.'
-            : `В категории «${CATEGORIES_META[filterCat].title}» чатов нет.`}
-        </p>
+        <div className="rooms-list-frame is-empty">
+          <p className="empty-text">
+            {filterCat === 'all'
+              ? 'Вы пока не подписаны ни на один чат.'
+              : `В категории «${CATEGORIES_META[filterCat].title}» чатов нет.`}
+          </p>
+        </div>
       ) : (
-        <div className="cards-list">
-          {filteredRooms.map((r) => {
-            const cat = CATEGORIES_META[r.category];
-            const uid = `${r.category}::${r.comboKey}`;
-            return (
-              <div key={uid} className={`fantasy-item chat-room-card ${cat.themeClass}`}>
-                <div className="cat-badge-row">
-                  <span className="cat-badge-pill">
-                    {cat.icon} {cat.title}
-                  </span>
-                </div>
-
-                <div
-                  className="chat-room-top"
-                  onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
-                >
-                  <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-                    {r.isGlobal ? (
-                      <span className="crumb-subpill">🌐 Общий чат</span>
-                    ) : (
-                      r.displayPath.map((w, idx) => (
-                        <span key={idx} className="crumb-subpill">{w}</span>
-                      ))
-                    )}
-                  </div>
-                  {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
-                </div>
-
-                <div
-                  className="chat-room-preview"
-                  onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
-                >
-                  {r.draftText ? (
-                    <span className="chat-room-preview-text">
-                      <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
-                        Черновик:{' '}
-                      </span>
-                      {r.draftText}
+        <div className="rooms-list-frame">
+          <div className="cards-list">
+            {filteredRooms.map((r) => {
+              const cat = CATEGORIES_META[r.category];
+              const uid = `${r.category}::${r.comboKey}`;
+              return (
+                <div key={uid} className={`fantasy-item chat-room-card ${cat.themeClass}`}>
+                  <div className="cat-badge-row">
+                    <span className="cat-badge-pill">
+                      {cat.icon} {cat.title}
                     </span>
-                  ) : (
-                    <span className="chat-room-preview-text">{r.lastText}</span>
-                  )}
-                  {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
-                </div>
+                  </div>
 
-                <div className="chat-room-footer">
-                  <button
-                    type="button"
-                    className="room-stat-pill"
+                  <div
+                    className="chat-room-top"
                     onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
                   >
-                    💬 Открыть
-                  </button>
-                  <button
-                    type="button"
-                    className={`room-action-btn room-like-btn ${r.likedByMe ? 'liked' : ''}`}
-                    onClick={() => toggleLike(r)}
+                    <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
+                      {r.isGlobal ? (
+                        <span className="crumb-subpill">🌐 Общий чат</span>
+                      ) : (
+                        r.displayPath.map((w, idx) => (
+                          <span key={idx} className="crumb-subpill">{w}</span>
+                        ))
+                      )}
+                    </div>
+                    {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+                  </div>
+
+                  <div
+                    className="chat-room-preview"
+                    onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
                   >
-                    {r.likedByMe ? '❤️' : '🤍'} {r.likesCount > 0 ? r.likesCount : ''}
-                  </button>
-                  {!r.isGlobal && (
+                    {r.draftText ? (
+                      <span className="chat-room-preview-text">
+                        <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
+                          Черновик:{' '}
+                        </span>
+                        {r.draftText}
+                      </span>
+                    ) : (
+                      <span className="chat-room-preview-text">{r.lastText}</span>
+                    )}
+                    {r.lastTime && <span className="chat-room-time">{r.lastTime}</span>}
+                  </div>
+
+                  <div className="chat-room-footer">
                     <button
                       type="button"
-                      className="room-action-btn room-share-btn"
-                      onClick={() =>
-                        shareLink(buildChatShareUrl(r.category, r.path), r.displayPath.join(' + '))
-                      }
+                      className="room-stat-pill"
+                      onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
                     >
-                      ↗
+                      💬 Открыть
                     </button>
-                  )}
-                  <button type="button" className="room-action-btn room-hide-btn" onClick={() => unsubscribe(r)}>
-                    ✕
-                  </button>
+                    <button
+                      type="button"
+                      className={`room-action-btn room-like-btn ${r.likedByMe ? 'liked' : ''}`}
+                      onClick={() => toggleLike(r)}
+                    >
+                      {r.likedByMe ? '❤️' : '🤍'} {r.likesCount > 0 ? r.likesCount : ''}
+                    </button>
+                    {!r.isGlobal && (
+                      <button
+                        type="button"
+                        className="room-action-btn room-share-btn"
+                        onClick={() =>
+                          shareLink(buildChatShareUrl(r.category, r.path), r.displayPath.join(' + '))
+                        }
+                      >
+                        ↗
+                      </button>
+                    )}
+                    <button type="button" className="room-action-btn room-hide-btn" onClick={() => unsubscribe(r)}>
+                      ✕
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
