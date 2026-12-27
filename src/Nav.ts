@@ -89,17 +89,18 @@ export function useAppNavigation(displayName: string) {
     if (nextCategory) setCategory(nextCategory);
 
     if (nextView === 'profile') {
-      const isAlreadyMyPage =
+      const isAlreadyRootMyProfile =
         view === 'profile' &&
+        albumMode === null &&
         (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
 
-      if (isAlreadyMyPage) {
-        if (albumMode !== null) {
-          window.history.back();
-        }
-        return;
-      }
+      if (isAlreadyRootMyProfile) return;
     }
+
+    if (nextView === 'direct' && view === 'direct' && directPeer === null) return;
+    if (nextView === 'chats' && view === 'chats' && sharedChatKey === null) return;
+    if (nextView === 'bookmarks' && view === 'bookmarks') return;
+    if (nextView === 'hub' && view === 'hub') return;
 
     setView(nextView);
     setPath([]);
@@ -130,6 +131,21 @@ export function useAppNavigation(displayName: string) {
     setAlbumFromGrid(false);
   };
 
+  const openRoomChat = (targetCat: CategoryId, comboKey: string) => {
+    setExitConfirmOpen(false);
+    setCategory(targetCat);
+    setView('chats');
+    setSharedChatKey(comboKey);
+  };
+
+  const closeRoomChat = () => {
+    if (window.location.hash.includes('c=')) {
+      window.history.back();
+      return;
+    }
+    setSharedChatKey(null);
+  };
+
   const updateAlbum = (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => {
     setExitConfirmOpen(false);
 
@@ -157,6 +173,8 @@ export function useAppNavigation(displayName: string) {
     setSharedChatKey,
     openCategory,
     openDirectWith,
+    openRoomChat,
+    closeRoomChat,
     directPeer,
     setDirectPeer,
     openBookmarkBranch: (targetCat: CategoryId, words: string[]) => {

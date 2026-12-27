@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST } from './Catalog';
@@ -11,12 +11,16 @@ import {
 } from './Roomlist';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { readCache, writeCache } from './Cache';
+import { resolveDisplayWords } from './Stats';
 import BranchChat from './Chat';
 
 interface Props {
   currentAuthor: string;
   fantasies: Fantasy[];
-  onChatOpenChange?: (isOpen: boolean) => void;
+  activeCategory: CategoryId;
+  activeChatKey: string | null;
+  onOpenRoomChat: (category: CategoryId, comboKey: string) => void;
+  onCloseRoomChat: () => void;
   onUnreadChanged: () => void;
   onGoHome: () => void;
 }
@@ -24,7 +28,10 @@ interface Props {
 export default function MyChats({
   currentAuthor,
   fantasies,
-  onChatOpenChange,
+  activeCategory,
+  activeChatKey,
+  onOpenRoomChat,
+  onCloseRoomChat,
   onUnreadChanged,
   onGoHome,
 }: Props) {
@@ -35,18 +42,20 @@ export default function MyChats({
   });
   const [loading, setLoading] = useState(() => readCache<ChatRoomItem[]>(cacheKey) === null);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
-  const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
   const reloadTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    onChatOpenChange?.(openChat !== null);
-  }, [openChat, onChatOpenChange]);
-
-  useEffect(() => {
-    return () => {
-      onChatOpenChange?.(false);
+  const openChat = useMemo(() => {
+    if (activeChatKey === null) return null;
+    if (activeChatKey === '__GLOBAL__' || activeChatKey === '') {
+      return { category: activeCategory, path: [] as string[] };
+    }
+    const rawWords = activeChatKey.split('|||').filter(Boolean);
+    const catFantasies = fantasies.filter((f) => f.category === activeCategory);
+    return {
+      category: activeCategory,
+      path: resolveDisplayWords(rawWords, catFantasies),
     };
-  }, [onChatOpenChange]);
+  }, [activeChatKey, activeCategory, fantasies]);
 
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
@@ -200,7 +209,7 @@ export default function MyChats({
 
                   <div
                     className="chat-room-top"
-                    onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                    onClick={() => onOpenRoomChat(r.category, r.comboKey)}
                   >
                     <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
                       {r.isGlobal ? (
@@ -216,7 +225,7 @@ export default function MyChats({
 
                   <div
                     className="chat-room-preview"
-                    onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                    onClick={() => onOpenRoomChat(r.category, r.comboKey)}
                   >
                     {r.draftText ? (
                       <span className="chat-room-preview-text">
@@ -235,7 +244,7 @@ export default function MyChats({
                     <button
                       type="button"
                       className="room-stat-pill"
-                      onClick={() => setOpenChat({ category: r.category, path: r.displayPath })}
+                      onClick={() => onOpenRoomChat(r.category, r.comboKey)}
                     >
                       💬 Открыть
                     </button>
@@ -275,13 +284,12 @@ export default function MyChats({
           currentAuthor={currentAuthor}
           onRead={onUnreadChanged}
           onClose={() => {
-            setOpenChat(null);
+            onCloseRoomChat();
             setRooms((prev) => applyLocalDraftsToBranchRooms(prev, currentAuthor));
             load();
             onUnreadChanged();
           }}
           onGoHome={() => {
-            setOpenChat(null);
             onUnreadChanged();
             onGoHome();
           }}
