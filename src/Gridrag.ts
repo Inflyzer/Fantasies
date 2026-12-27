@@ -30,27 +30,51 @@ export function triggerPhotoDragHaptic() {
   } catch {}
 }
 
-function findTileIdAtPoint(clientX: number, clientY: number, activeId: string): string | null {
-  const tiles = document.querySelectorAll<HTMLElement>('.photo-grid [data-photo-id]');
-  for (let i = 0; i < tiles.length; i++) {
-    const tile = tiles[i];
-    const id = tile.getAttribute('data-photo-id');
-    if (!id || id === activeId) continue;
+function findSlotIndexAtPoint(
+  clientX: number,
+  clientY: number,
+  totalCount: number
+): number {
+  const gridEl = document.querySelector<HTMLElement>('.photo-grid');
+  if (!gridEl || totalCount <= 0) return -1;
 
-    const rect = tile.getBoundingClientRect();
-    const insetX = rect.width * 0.16;
-    const insetY = rect.height * 0.16;
+  const gridRect = gridEl.getBoundingClientRect();
+  const cols = 3;
+  const colW = gridRect.width / cols;
+  if (colW <= 0) return -1;
 
-    if (
-      clientX >= rect.left + insetX &&
-      clientX <= rect.right - insetX &&
-      clientY >= rect.top + insetY &&
-      clientY <= rect.bottom - insetY
-    ) {
-      return id;
-    }
+  const firstTile = gridEl.querySelector<HTMLElement>('[data-photo-id]');
+  const rowH = firstTile && firstTile.offsetHeight > 0 ? firstTile.offsetHeight : colW;
+
+  const relX = clientX - gridRect.left;
+  const relY = clientY - gridRect.top;
+
+  if (relX < -12 || relX > gridRect.width + 12 || relY < -12) return -1;
+
+  const clampedX = Math.max(0, Math.min(gridRect.width - 1, relX));
+  const clampedY = Math.max(0, relY);
+
+  const col = Math.floor(clampedX / colW);
+  const row = Math.floor(clampedY / rowH);
+  const idx = row * cols + col;
+
+  if (idx < 0 || idx >= totalCount) return -1;
+
+  const cellLeft = col * colW;
+  const cellTop = row * rowH;
+  const insetX = colW * 0.14;
+  const insetY = rowH * 0.14;
+
+  if (
+    clampedX < cellLeft + insetX ||
+    clampedX > cellLeft + colW - insetX ||
+    clampedY < cellTop + insetY ||
+    clampedY > cellTop + rowH - insetY
+  ) {
+    return -1;
   }
-  return null;
+
+  return idx;
 }
 
 export function useGridDrag({
@@ -73,7 +97,7 @@ export function useGridDrag({
   const draggingIdRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
-  const lastTargetIdRef = useRef<string | null>(null);
+  const lastTargetIdxRef = useRef<number>(-1);
   const lastSwapAtRef = useRef<number>(0);
   const holdTimerRef = useRef<number | null>(null);
   const initialOrderRef = useRef<string>('');
@@ -112,25 +136,23 @@ export function useGridDrag({
     const activeId = draggingIdRef.current;
     if (!activeId) return;
 
-    const targetId = findTileIdAtPoint(clientX, clientY, activeId);
-
-    if (!targetId) {
-      lastTargetIdRef.current = null;
-      return;
-    }
-
-    const now = performance.now();
-    if (targetId === lastTargetIdRef.current && now - lastSwapAtRef.current < 260) return;
-
     const list =
       latestOrderRef.current ||
       (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
+
+    const toIdx = findSlotIndexAtPoint(clientX, clientY, list.length);
+    if (toIdx === -1) {
+      lastTargetIdxRef.current = -1;
+      return;
+    }
+
     const fromIdx = list.findIndex((p) => p.id === activeId);
-    const toIdx = list.findIndex((p) => p.id === targetId);
+    if (fromIdx === -1 || fromIdx === toIdx) return;
 
-    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const now = performance.now();
+    if (toIdx === lastTargetIdxRef.current && now - lastSwapAtRef.current < 90) return;
 
-    lastTargetIdRef.current = targetId;
+    lastTargetIdxRef.current = toIdx;
     lastSwapAtRef.current = now;
 
     const nextList = moveArrayItem(list, fromIdx, toIdx);
@@ -243,7 +265,7 @@ export function useGridDrag({
       startPosRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
-      lastTargetIdRef.current = null;
+      lastTargetIdxRef.current = -1;
 
       if (draggingIdRef.current) {
         const finalList =
