@@ -116,7 +116,7 @@ export default function TopBar(props: Props) {
         </button>
 
         <div
-          className={`breadcrumbs album-top-counter ${canClickCounter ? 'is-clickable' : ''}`}
+          className={`breadcrumbs album-top-counter is-edit-active ${canClickCounter ? 'is-clickable' : ''}`}
           onClick={handleCounterClick}
         >
           {props.displayedCount}
