@@ -3,21 +3,21 @@ import { type AttachmentItem, type ChatMessage } from './Types';
 import { supabase } from './Client';
 import { SparkArt } from './Arts';
 import { MsgFile } from './Attach';
-import { IconCopy, IconEdit, IconTrash } from './Acticons';
-import { useOutsideDismiss } from './Dismiss';
+import { useHistoryGuard } from './History';
+import MsgModal from './Msgmodal';
 
 interface Props {
   messages: ChatMessage[];
   loading: boolean;
-  loadingOlder?: boolean;
-  hasMoreOlder?: boolean;
-  firstUnreadId?: string | null;
-  onLoadOlder?: () => void;
   currentAuthor: string;
   editingMsgId: string | null;
   isDirect?: boolean;
   peerAuthor?: string;
   peerAvatar?: string | null;
+  firstUnreadSeq?: number | null;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   searchOpen?: boolean;
   searchMode?: 'chat' | 'list';
   searchQuery?: string;
@@ -26,14 +26,6 @@ interface Props {
   onSelectSearchMatch?: (msgId: string) => void;
   onEdit: (m: ChatMessage) => void;
   onDelete: (id: string) => void;
-}
-
-interface MsgMenuState {
-  msg: ChatMessage;
-  isMine: boolean;
-  top: number;
-  left?: number;
-  right?: number;
 }
 
 function formatMsgTime(iso: string) {
@@ -103,13 +95,13 @@ async function copyTextToClipboard(text: string) {
 export default function ChatList({
   messages,
   loading,
-  loadingOlder = false,
-  hasMoreOlder = false,
-  firstUnreadId = null,
-  onLoadOlder,
   currentAuthor,
   editingMsgId,
   isDirect = false,
+  firstUnreadSeq = null,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   searchOpen = false,
   searchMode = 'chat',
   searchQuery = '',
@@ -120,108 +112,114 @@ export default function ChatList({
   onDelete,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const unreadRef = useRef<HTMLDivElement>(null);
   const msgNodesRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const unreadBannerRef = useRef<HTMLDivElement>(null);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
-  const [activeMenu, setActiveMenu] = useState<MsgMenuState | null>(null);
-  const msgMenuRef = useOutsideDismiss(Boolean(activeMenu), () => setActiveMenu(null));
+  const [activeMsg, setActiveMsg] = useState<{ msg: ChatMessage; isMine: boolean } | null>(null);
 
-  const initialAnchorDoneRef = useRef(false);
+  const initialPositionedRef = useRef(false);
+  const prevLenRef = useRef(0);
   const prevFirstIdRef = useRef<string | null>(null);
   const prevLastIdRef = useRef<string | null>(null);
-  const prevLenRef = useRef<number>(0);
-  const prevScrollHeightRef = useRef<number>(0);
-  const prevScrollTopRef = useRef<number>(0);
+  const prevScrollHeightRef = useRef(0);
+  const loadingMoreTriggerRef = useRef(false);
 
   const isListSearch = searchOpen && searchMode === 'list';
 
+  useHistoryGuard(Boolean(activeMsg), '__msgActionModal', () => {
+    setActiveMsg(null);
+    return true;
+  });
+
+  const closeMsgMenu = () => {
+    if (window.history.state?.__msgActionModal) {
+      window.history.back();
+      return;
+    }
+    setActiveMsg(null);
+  };
+
   useEffect(() => {
-    setActiveMenu(null);
+    setActiveMsg(null);
   }, [searchOpen, isListSearch, editingMsgId]);
+
+  useEffect(() => {
+    if (!loadingMore) loadingMoreTriggerRef.current = false;
+  }, [loadingMore]);
+
+  const firstUnreadMsgId = useMemo(() => {
+    if (firstUnreadSeq === null || firstUnreadSeq === undefined) return null;
+    const found = messages.find(
+      (m) => m.author !== currentAuthor && Number(m.seq_id || 0) >= firstUnreadSeq
+    );
+    return found ? found.id : null;
+  }, [messages, firstUnreadSeq, currentAuthor]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container || isListSearch) return;
+    if (!container || loading || isListSearch) return;
 
-    const firstId = messages.length > 0 ? messages[0].id : null;
-    const lastId = messages.length > 0 ? messages[messages.length - 1].id : null;
     const len = messages.length;
+    const firstId = len > 0 ? messages[0].id : null;
+    const lastId = len > 0 ? messages[len - 1].id : null;
 
-    if (len === 0) {
-      prevFirstIdRef.current = null;
-      prevLastIdRef.current = null;
-      prevLenRef.current = 0;
-      prevScrollHeightRef.current = 0;
-      return;
-    }
-
-    if (!initialAnchorDoneRef.current) {
-      if (firstUnreadId && unreadBannerRef.current) {
-        const cRect = container.getBoundingClientRect();
-        const bRect = unreadBannerRef.current.getBoundingClientRect();
-        const targetTop = bRect.top - cRect.top + container.scrollTop - 8;
-        container.scrollTop = Math.max(0, targetTop);
-      } else {
-        container.scrollTop = container.scrollHeight;
+    if (!initialPositionedRef.current) {
+      if (len > 0) {
+        if (firstUnreadMsgId && unreadRef.current) {
+          const cRect = container.getBoundingClientRect();
+          const uRect = unreadRef.current.getBoundingClientRect();
+          const offsetTop = uRect.top - cRect.top + container.scrollTop;
+          container.scrollTop = Math.max(0, offsetTop - 10);
+          initialPositionedRef.current = true;
+        } else if (firstUnreadSeq !== undefined) {
+          container.scrollTop = container.scrollHeight;
+          if (firstUnreadSeq === null || !firstUnreadMsgId) {
+            initialPositionedRef.current = true;
+          }
+        }
       }
-
-      if (!loading) {
-        initialAnchorDoneRef.current = true;
-      }
-
+      prevLenRef.current = len;
       prevFirstIdRef.current = firstId;
       prevLastIdRef.current = lastId;
-      prevLenRef.current = len;
       prevScrollHeightRef.current = container.scrollHeight;
-      prevScrollTopRef.current = container.scrollTop;
       return;
     }
 
     if (
+      len > prevLenRef.current &&
       prevFirstIdRef.current &&
       firstId !== prevFirstIdRef.current &&
-      len > prevLenRef.current &&
       prevScrollHeightRef.current > 0
     ) {
-      const addedHeight = container.scrollHeight - prevScrollHeightRef.current;
-      if (addedHeight > 0) {
-        container.scrollTop = prevScrollTopRef.current + addedHeight;
-      }
-      prevFirstIdRef.current = firstId;
-      prevLastIdRef.current = lastId;
-      prevLenRef.current = len;
-      prevScrollHeightRef.current = container.scrollHeight;
-      prevScrollTopRef.current = container.scrollTop;
-      return;
-    }
-
-    if (
-      lastId &&
+      const diff = container.scrollHeight - prevScrollHeightRef.current;
+      if (diff > 0) container.scrollTop += diff;
+    } else if (
+      len > prevLenRef.current &&
       lastId !== prevLastIdRef.current &&
       !editingMsgId &&
       !searchOpen &&
       !activeMatchId
     ) {
-      const lastMsg = messages[messages.length - 1];
-      const isMineLast = lastMsg?.author === currentAuthor;
-      const distFromBottom =
-        prevScrollHeightRef.current - (prevScrollTopRef.current + container.clientHeight);
-      if (isMineLast || distFromBottom < 180) {
+      const lastMsg = messages[len - 1];
+      const isMineNew = lastMsg?.author === currentAuthor;
+      const distanceFromBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (isMineNew || distanceFromBottom < 180) {
         container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
       }
     }
 
+    prevLenRef.current = len;
     prevFirstIdRef.current = firstId;
     prevLastIdRef.current = lastId;
-    prevLenRef.current = len;
     prevScrollHeightRef.current = container.scrollHeight;
-    prevScrollTopRef.current = container.scrollTop;
   }, [
     messages,
     loading,
-    firstUnreadId,
     isListSearch,
+    firstUnreadMsgId,
+    firstUnreadSeq,
     editingMsgId,
     searchOpen,
     activeMatchId,
@@ -240,6 +238,18 @@ export default function ChatList({
       container.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
     }
   }, [activeMatchId, isListSearch, messages.length]);
+
+  const handleScroll = () => {
+    const container = containerRef.current;
+    if (!container || !hasMore || loadingMore || loadingMoreTriggerRef.current || !onLoadMore) {
+      return;
+    }
+    if (container.scrollTop < 120) {
+      loadingMoreTriggerRef.current = true;
+      prevScrollHeightRef.current = container.scrollHeight;
+      onLoadMore();
+    }
+  };
 
   const setMsgNode = (id: string, el: HTMLDivElement | null) => {
     if (el) msgNodesRef.current.set(id, el);
@@ -312,54 +322,7 @@ export default function ChatList({
     const hasText = Boolean(m.text && m.text.trim());
     if (!isMine && !hasText) return;
 
-    if (activeMenu?.msg.id === m.id) {
-      setActiveMenu(null);
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const itemCount = (hasText ? 1 : 0) + (isMine && hasText ? 1 : 0) + (isMine ? 1 : 0);
-    const estHeight = itemCount * 45 + 6;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top =
-      spaceBelow >= estHeight + 12
-        ? rect.bottom + 4
-        : Math.max(52, rect.top - estHeight - 4);
-
-    if (isMine) {
-      setActiveMenu({
-        msg: m,
-        isMine: true,
-        top,
-        right: Math.max(12, window.innerWidth - rect.right),
-      });
-    } else {
-      setActiveMenu({
-        msg: m,
-        isMine: false,
-        top,
-        left: Math.max(12, rect.left),
-      });
-    }
-  };
-
-  const handleContainerScroll = () => {
-    if (activeMenu) setActiveMenu(null);
-    const container = containerRef.current;
-    if (!container) return;
-
-    prevScrollTopRef.current = container.scrollTop;
-    prevScrollHeightRef.current = container.scrollHeight;
-
-    if (
-      initialAnchorDoneRef.current &&
-      hasMoreOlder &&
-      !loadingOlder &&
-      !loading &&
-      container.scrollTop < 120
-    ) {
-      onLoadOlder?.();
-    }
+    setActiveMsg({ msg: m, isMine });
   };
 
   if (isListSearch) {
@@ -407,100 +370,87 @@ export default function ChatList({
     <div
       ref={containerRef}
       className="chat-messages"
-      onScroll={handleContainerScroll}
+      onScroll={handleScroll}
     >
+      {loadingMore && (
+        <div className="chat-history-loader">Загрузка истории...</div>
+      )}
+
       {loading && messages.length === 0 ? (
         <p className="chat-empty">Загрузка чата...</p>
       ) : messages.length === 0 ? (
         <p className="chat-empty">Сообщений пока нет. Напиши первым!</p>
       ) : (
-        <>
-          {loadingOlder && (
-            <div className="chat-older-loader">Загрузка истории...</div>
-          )}
+        messages.map((m) => {
+          const isMine = m.author === currentAuthor;
+          const files = getFiles(m);
+          const isActiveMatch = activeMatchId === m.id;
+          const hasText = Boolean(m.text && m.text.trim());
+          const canOpenMenu = isMine || hasText;
+          const isMenuTarget = activeMsg?.msg.id === m.id;
+          const showUnreadBar = firstUnreadMsgId === m.id;
 
-          {messages.map((m) => {
-            const isMine = m.author === currentAuthor;
-            const files = getFiles(m);
-            const isActiveMatch = activeMatchId === m.id;
-            const hasText = Boolean(m.text && m.text.trim());
-            const canOpenMenu = isMine || hasText;
-            const isMenuTarget = activeMenu?.msg.id === m.id;
-            const showUnreadDivider = firstUnreadId === m.id;
+          return (
+            <React.Fragment key={m.id}>
+              {showUnreadBar && (
+                <div ref={unreadRef} className="chat-unread-divider">
+                  <span>Новые сообщения</span>
+                </div>
+              )}
 
-            const unreadDividerNode = showUnreadDivider ? (
-              <div ref={unreadBannerRef} className="chat-unread-divider">
-                <span>Новые сообщения</span>
-              </div>
-            ) : null;
-
-            if (isMine) {
-              return (
-                <React.Fragment key={m.id}>
-                  {unreadDividerNode}
-                  <div
-                    ref={(el) => setMsgNode(m.id, el)}
-                    onClick={(e) => handleBubbleTap(e, m, true)}
-                    className={`chat-msg mine is-tappable ${isActiveMatch ? 'is-search-focus' : ''} ${
-                      isMenuTarget ? 'is-menu-target' : ''
-                    }`}
-                  >
-                    {files.map((f, i) => (
-                      <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                    ))}
-                    {m.text && (
-                      <div className="chat-msg-text">
-                        {renderHighlightedText(m.text, searchQuery)}
-                      </div>
-                    )}
-                    <div className="chat-msg-footer">
-                      <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
+              {isMine ? (
+                <div
+                  ref={(el) => setMsgNode(m.id, el)}
+                  onClick={(e) => handleBubbleTap(e, m, true)}
+                  className={`chat-msg mine is-tappable ${isActiveMatch ? 'is-search-focus' : ''} ${
+                    isMenuTarget ? 'is-menu-target' : ''
+                  }`}
+                >
+                  {files.map((f, i) => (
+                    <MsgFile key={i} file={f} onPreview={setPreviewImg} />
+                  ))}
+                  {m.text && (
+                    <div className="chat-msg-text">
+                      {renderHighlightedText(m.text, searchQuery)}
                     </div>
+                  )}
+                  <div className="chat-msg-footer">
+                    <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                   </div>
-                </React.Fragment>
-              );
-            }
-
-            if (isDirect) {
-              return (
-                <React.Fragment key={m.id}>
-                  {unreadDividerNode}
-                  <div
-                    ref={(el) => setMsgNode(m.id, el)}
-                    onClick={(e) => handleBubbleTap(e, m, false)}
-                    className={`chat-msg is-peer-direct ${canOpenMenu ? 'is-tappable' : ''} ${
-                      isActiveMatch ? 'is-search-focus' : ''
-                    } ${isMenuTarget ? 'is-menu-target' : ''}`}
-                  >
-                    {files.map((f, i) => (
-                      <MsgFile key={i} file={f} onPreview={setPreviewImg} />
-                    ))}
-                    {m.text && (
-                      <div className="chat-msg-text">
-                        {renderHighlightedText(m.text, searchQuery)}
-                      </div>
-                    )}
-                    <div className="chat-msg-footer">
-                      <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
+                </div>
+              ) : isDirect ? (
+                <div
+                  ref={(el) => setMsgNode(m.id, el)}
+                  onClick={(e) => handleBubbleTap(e, m, false)}
+                  className={`chat-msg is-peer-direct ${canOpenMenu ? 'is-tappable' : ''} ${
+                    isActiveMatch ? 'is-search-focus' : ''
+                  } ${isMenuTarget ? 'is-menu-target' : ''}`}
+                >
+                  {files.map((f, i) => (
+                    <MsgFile key={i} file={f} onPreview={setPreviewImg} />
+                  ))}
+                  {m.text && (
+                    <div className="chat-msg-text">
+                      {renderHighlightedText(m.text, searchQuery)}
                     </div>
+                  )}
+                  <div className="chat-msg-footer">
+                    <span className="chat-msg-time">{formatMsgTime(m.created_at)}</span>
                   </div>
-                </React.Fragment>
-              );
-            }
-
-            const avatarUrl = avatarsMap[m.author.toLowerCase()];
-
-            return (
-              <React.Fragment key={m.id}>
-                {unreadDividerNode}
+                </div>
+              ) : (
                 <div className="chat-msg-row">
                   <button
                     type="button"
-                    className={`chat-msg-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}
+                    className={`chat-msg-avatar ${!avatarsMap[m.author.toLowerCase()] ? 'is-placeholder' : ''}`}
                     onClick={() => openAuthorProfile(m.author)}
                     aria-label={`Страница ${m.author}`}
                   >
-                    {avatarUrl ? <img src={avatarUrl} alt={m.author} /> : <SparkArt />}
+                    {avatarsMap[m.author.toLowerCase()] ? (
+                      <img src={avatarsMap[m.author.toLowerCase()]} alt={m.author} />
+                    ) : (
+                      <SparkArt />
+                    )}
                   </button>
 
                   <div
@@ -524,72 +474,21 @@ export default function ChatList({
                     </div>
                   </div>
                 </div>
-              </React.Fragment>
-            );
-          })}
-        </>
+              )}
+            </React.Fragment>
+          );
+        })
       )}
 
-      {activeMenu && (
-        <div
-          ref={msgMenuRef}
-          className="msg-context-menu"
-          style={{
-            top: activeMenu.top,
-            left: activeMenu.left,
-            right: activeMenu.right,
-          }}
-        >
-          {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
-            <button
-              type="button"
-              className="chat-dropdown-item"
-              onClick={async () => {
-                const txt = activeMenu.msg.text;
-                setActiveMenu(null);
-                await copyTextToClipboard(txt);
-              }}
-            >
-              <IconCopy />
-              <span>Скопировать</span>
-            </button>
-          )}
-
-          {activeMenu.isMine && Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
-            <button
-              type="button"
-              className="chat-dropdown-item"
-              onClick={() => {
-                const target = activeMenu.msg;
-                setActiveMenu(null);
-                onEdit(target);
-              }}
-            >
-              <IconEdit />
-              <span>Изменить</span>
-            </button>
-          )}
-
-          {activeMenu.isMine && (
-            <>
-              {Boolean(activeMenu.msg.text && activeMenu.msg.text.trim()) && (
-                <div className="chat-dropdown-divider" />
-              )}
-              <button
-                type="button"
-                className="chat-dropdown-item is-danger"
-                onClick={() => {
-                  const id = activeMenu.msg.id;
-                  setActiveMenu(null);
-                  onDelete(id);
-                }}
-              >
-                <IconTrash />
-                <span>Удалить</span>
-              </button>
-            </>
-          )}
-        </div>
+      {activeMsg && (
+        <MsgModal
+          msg={activeMsg.msg}
+          isMine={activeMsg.isMine}
+          onClose={closeMsgMenu}
+          onCopy={copyTextToClipboard}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       )}
 
       {previewImg && (
