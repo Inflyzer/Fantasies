@@ -52,11 +52,11 @@
 }
 
 .album-dropdown-item.is-danger {
-  color: var(--t-danger-text);
+  color: #fda4af;
 }
 
 .album-dropdown-item.is-danger svg {
-  color: var(--t-danger-text);
+  color: #fb7185;
 }
 
 .album-carousel-layer {
