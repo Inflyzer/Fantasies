@@ -2,10 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST, isValidCategory } from './Catalog';
-import { buildMenuShareUrl } from './Routes';
-import { useShareCopy } from './Share';
 import { getCardsForPath, isPathPossible } from './Tree';
 import { resolveDisplayWords, fetchCardsLikes } from './Stats';
+import Markcard from './Markcard';
 
 export interface BookmarkItem {
   category: CategoryId;
@@ -26,7 +25,6 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
   const [items, setItems] = useState<BookmarkItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
-  const { isCopied, triggerShare } = useShareCopy();
   const [likingKey, setLikingKey] = useState<string | null>(null);
 
   const loadBookmarks = useCallback(async () => {
@@ -120,12 +118,6 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     }
   };
 
-  const handleShare = (e: React.MouseEvent, item: BookmarkItem) => {
-    e.stopPropagation();
-    const uid = `${item.category}_${item.comboKey}`;
-    triggerShare(buildMenuShareUrl(item.category, item.words), item.words.join(' + '), uid);
-  };
-
   const handleToggleLike = async (e: React.MouseEvent, item: BookmarkItem) => {
     e.stopPropagation();
     const uid = `${item.category}_${item.comboKey}`;
@@ -203,65 +195,16 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
         </p>
       ) : (
         filteredItems.map((item) => {
-          const isFinal = item.nextCount === 0;
-          const cat = CATEGORIES_META[item.category];
           const uid = `${item.category}_${item.comboKey}`;
           return (
-            <div
+            <Markcard
               key={uid}
-              className={`fantasy-item chat-room-card ${cat.themeClass} ${isFinal ? 'final-bookmark' : ''}`}
-              onClick={() => onOpenPath(item.category, item.words)}
-            >
-              <div className="cat-badge-row">
-                <span className="cat-badge-pill">
-                  {cat.icon} {cat.title}
-                </span>
-              </div>
-
-              <div className="chat-room-top">
-                <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-                  {item.words.map((w, i) => (
-                    <span key={i} className={`crumb-subpill ${isFinal ? 'final-subpill' : ''}`}>{w}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="chat-room-footer" style={{ justifyContent: isFinal ? 'center' : 'flex-end' }}>
-                {item.nextCount > 0 && (
-                  <div className="room-stat-pill">
-                    <span>↳ {item.nextCount}</span>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="room-action-btn room-hide-btn"
-                  onClick={(e) => handleRemove(e, item)}
-                  title="Удалить из закладок"
-                >
-                  ✕
-                </button>
-
-                <button
-                  type="button"
-                  className="room-action-btn room-share-btn"
-                  onClick={(e) => handleShare(e, item)}
-                  title="Поделиться веткой"
-                >
-                  {isCopied(uid) ? '✓' : '↗'}
-                </button>
-
-                <button
-                  type="button"
-                  className={`room-action-btn room-like-btn ${item.isLiked ? 'liked' : ''}`}
-                  onClick={(e) => handleToggleLike(e, item)}
-                  disabled={likingKey === uid}
-                  title="Лайкнуть ветку"
-                >
-                  {item.isLiked ? '❤️' : '🤍'} {item.likesCount}
-                </button>
-              </div>
-            </div>
+              item={item}
+              isLiking={likingKey === uid}
+              onOpen={(target) => onOpenPath(target.category, target.words)}
+              onRemove={handleRemove}
+              onToggleLike={handleToggleLike}
+            />
           );
         })
       )}
