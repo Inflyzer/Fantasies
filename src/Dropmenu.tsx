@@ -111,15 +111,18 @@ export default function DropMenu(props: DropMenuProps) {
         </button>
 
         {props.isOwner && (
-          <button
-            type="button"
-            className="album-dropdown-item is-danger"
-            disabled={props.savingOrder}
-            onClick={() => run(props.onDeleteCurrent)}
-          >
-            <IconTrash />
-            <span>Удалить</span>
-          </button>
+          <>
+            <div className="album-dropdown-divider" />
+            <button
+              type="button"
+              className="album-dropdown-item is-danger"
+              disabled={props.savingOrder}
+              onClick={() => run(props.onDeleteCurrent)}
+            >
+              <IconTrash />
+              <span>Удалить</span>
+            </button>
+          </>
         )}
       </div>
     );
@@ -166,15 +169,18 @@ export default function DropMenu(props: DropMenuProps) {
       </button>
 
       {props.isOwner && props.photosCount > 0 && (
-        <button
-          type="button"
-          className="album-dropdown-item is-danger"
-          disabled={props.deletingAll || props.uploadingPct !== null}
-          onClick={() => run(props.onDeleteAll)}
-        >
-          <IconTrash />
-          <span>{props.deletingAll ? 'Удаление...' : 'Удалить все фото'}</span>
-        </button>
+        <>
+          <div className="album-dropdown-divider" />
+          <button
+            type="button"
+            className="album-dropdown-item is-danger"
+            disabled={props.deletingAll || props.uploadingPct !== null}
+            onClick={() => run(props.onDeleteAll)}
+          >
+            <IconTrash />
+            <span>{props.deletingAll ? 'Удаление...' : 'Удалить все фото'}</span>
+          </button>
+        </>
       )}
     </div>
   );

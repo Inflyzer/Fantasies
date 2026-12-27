@@ -14,7 +14,7 @@
   padding: 0;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--t-solid, #18040e);
+  background: var(--t-solid, #0a443b);
   border: 1px solid var(--t-border-hi);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 20px var(--t-glow);
   display: flex;
@@ -52,11 +52,17 @@
 }
 
 .album-dropdown-item.is-danger {
-  color: #fda4af;
+  color: var(--t-danger-text);
 }
 
 .album-dropdown-item.is-danger svg {
-  color: #fb7185;
+  color: var(--t-danger-text);
+}
+
+.album-dropdown-divider {
+  height: 1px;
+  background: var(--t-border);
+  margin: 0;
 }
 
 .album-carousel-layer {

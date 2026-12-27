@@ -507,15 +507,18 @@ export default function Grid({
                 </button>
 
                 {isOwner && (
-                  <button
-                    type="button"
-                    className="album-dropdown-item is-danger"
-                    disabled={savingOrder || deletingId === menuPhoto.id}
-                    onClick={() => handleMenuDelete(menuPhoto)}
-                  >
-                    <IconTrash />
-                    <span>Удалить</span>
-                  </button>
+                  <>
+                    <div className="album-dropdown-divider" />
+                    <button
+                      type="button"
+                      className="album-dropdown-item is-danger"
+                      disabled={savingOrder || deletingId === menuPhoto.id}
+                      onClick={() => handleMenuDelete(menuPhoto)}
+                    >
+                      <IconTrash />
+                      <span>Удалить</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
