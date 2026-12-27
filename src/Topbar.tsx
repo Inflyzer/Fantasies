@@ -40,7 +40,10 @@ export default function TopBar(props: Props) {
   const longPressedRef = useRef(false);
 
   useEffect(() => {
-    if (props.isDraggingTile || props.editMode) setMenuOpen(false);
+    if (props.isDraggingTile || props.editMode) {
+      setMenuOpen(false);
+      longPressedRef.current = false;
+    }
   }, [props.isDraggingTile, props.editMode]);
 
   useEffect(() => {
@@ -84,6 +87,11 @@ export default function TopBar(props: Props) {
   };
 
   const handleCounterClick = () => {
+    if (props.editMode) {
+      longPressedRef.current = false;
+      if (canClickCounter) props.onCounterClick?.();
+      return;
+    }
     if (longPressedRef.current) {
       longPressedRef.current = false;
       return;
