@@ -89,14 +89,12 @@ export function useAppNavigation(displayName: string) {
     if (nextCategory) setCategory(nextCategory);
 
     if (nextView === 'profile') {
-      const isAlreadyMyPage =
+      const isAlreadyRootMyPage =
         view === 'profile' &&
-        (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase();
+        (activeProfileAuthor || '').toLowerCase() === displayName.toLowerCase() &&
+        albumMode === null;
 
-      if (isAlreadyMyPage) {
-        if (albumMode !== null) {
-          window.history.back();
-        }
+      if (isAlreadyRootMyPage) {
         return;
       }
     }
