@@ -12,9 +12,9 @@ import Tile from './Tile';
 import PhotoModal from './Photomodal';
 import AvaCrop, {
   isPhotoAvatarSource,
-  parseAvatarCropFromUrl,
   type NormalizedCrop,
 } from './Avacrop';
+import { parseAvatarCropFromUrl } from './Cropmath';
 
 interface Props {
   isOwner: boolean;
@@ -138,7 +138,7 @@ export default function Grid({
     holdMenu.setMenuTargetId(null);
   };
 
-  const openCropFromMenu = (target: UserPhoto, restoreExistingArea: boolean) => {
+  const openCropFromMenu = (target: UserPhoto, initialCrop: NormalizedCrop | null) => {
     if (window.history.state?.__photoActionModal) {
       window.history.replaceState(
         { __inApp: true, __avaCropModal: true },
@@ -147,10 +147,7 @@ export default function Grid({
       );
     }
     holdMenu.setMenuTargetId(null);
-    setCropState({
-      photo: target,
-      initialCrop: restoreExistingArea ? parseAvatarCropFromUrl(avatarUrl, target) : null,
-    });
+    setCropState({ photo: target, initialCrop });
   };
 
   const captureCurrentRects = () => {
@@ -313,7 +310,7 @@ export default function Grid({
   };
 
   const isFloatingAvatar = floating ? isPhotoAvatarSource(avatarUrl, floating.photo) : false;
-  const portalTarget = document.querySelector('.album-overlay') || document.body;
+  const portalTarget = document.querySelector('.page-app') || document.body;
 
   return (
     <div ref={scrollerRef} className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
@@ -403,11 +400,11 @@ export default function Grid({
               onSetAvatar(menuPhoto, true);
               return;
             }
-            openCropFromMenu(menuPhoto, false);
+            openCropFromMenu(menuPhoto, null);
           }}
           onEditAvatarArea={() => {
             if (!isOwner || savingOrder || !isPhotoAvatarSource(avatarUrl, menuPhoto)) return;
-            openCropFromMenu(menuPhoto, true);
+            openCropFromMenu(menuPhoto, parseAvatarCropFromUrl(avatarUrl, menuPhoto));
           }}
           onDownload={() => handleDownload(menuPhoto, true)}
           onShare={() => handleShare(menuPhoto, menuPhotoIndex, true)}
