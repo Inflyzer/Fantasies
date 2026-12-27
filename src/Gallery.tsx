@@ -14,6 +14,8 @@ interface Props {
   avatarUrl: string | null;
   loading: boolean;
   currentIndex: number;
+  focusPhotoId: string | null;
+  onFocusHandled: () => void;
   displayedCount: number;
   uploadingPct: number | null;
   deletingId: string | null;
@@ -125,6 +127,8 @@ export default function Gallery(props: Props) {
           profileAuthor={props.profileAuthor}
           photos={activePhotos}
           avatarUrl={props.avatarUrl}
+          focusPhotoId={props.focusPhotoId}
+          onFocusHandled={props.onFocusHandled}
           deletingId={draft.editMode ? draft.pendingDeleteId : props.deletingId}
           savingOrder={props.savingOrder || draft.applying}
           settingAvatar={props.settingAvatar}

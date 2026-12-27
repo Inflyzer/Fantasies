@@ -16,6 +16,8 @@ interface Props {
   profileAuthor: string;
   photos: UserPhoto[];
   avatarUrl: string | null;
+  focusPhotoId?: string | null;
+  onFocusHandled?: () => void;
   deletingId: string | null;
   savingOrder: boolean;
   settingAvatar: boolean;
@@ -35,6 +37,8 @@ export default function Grid({
   profileAuthor,
   photos,
   avatarUrl,
+  focusPhotoId = null,
+  onFocusHandled,
   deletingId,
   savingOrder,
   settingAvatar,
@@ -55,6 +59,7 @@ export default function Grid({
   const [cropPhoto, setCropPhoto] = useState<UserPhoto | null>(null);
 
   const copyImgTimerRef = useRef<number | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const rectsSnapshotRef = useRef<Map<string, DOMRect>>(new Map());
   const prevSigRef = useRef<string>('');
@@ -67,6 +72,24 @@ export default function Grid({
   const menuSuppressTimerRef = useRef<number | null>(null);
 
   const { copiedKey, triggerShare } = useShareCopy();
+
+  useLayoutEffect(() => {
+    if (!focusPhotoId) return;
+    const scroller = scrollerRef.current;
+    const gridEl = gridRef.current;
+    if (!scroller || !gridEl) return;
+
+    const targetEl = gridEl.querySelector<HTMLElement>(`[data-photo-id="${focusPhotoId}"]`);
+    if (targetEl) {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const tileRect = targetEl.getBoundingClientRect();
+      const tileCenterInScroll =
+        scroller.scrollTop + (tileRect.top - scrollerRect.top) + tileRect.height / 2;
+      const nextScrollTop = Math.max(0, tileCenterInScroll - scroller.clientHeight / 2);
+      scroller.scrollTop = nextScrollTop;
+    }
+    onFocusHandled?.();
+  }, [focusPhotoId, photos.length, onFocusHandled]);
 
   useEffect(() => {
     setLocalOrderedPhotos(null);
@@ -347,7 +370,7 @@ export default function Grid({
   const portalTarget = document.querySelector('.album-overlay') || document.body;
 
   return (
-    <div className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
+    <div ref={scrollerRef} className={`album-grid-scroll ${draggingId ? 'is-dragging' : ''}`}>
       <div ref={gridRef} className="photo-grid">
         {displayedPhotos.map((photo, idx) => (
           <Tile

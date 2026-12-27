@@ -30,6 +30,7 @@ export default function Album(props: Props) {
   const [deletingAll, setDeletingAll] = useState(false);
   const [slideAnim, setSlideAnim] = useState<'none' | 'next' | 'prev'>('none');
   const [quickActionsEnabled, setQuickActionsEnabled] = useState(false);
+  const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
 
   useEffect(() => {
     if (props.viewMode !== 'carousel') setSlideAnim('none');
@@ -49,8 +50,15 @@ export default function Album(props: Props) {
   const displayedCount = props.photos.length;
   const isCarouselActive = props.viewMode === 'carousel' && Boolean(activePhoto);
 
+  useEffect(() => {
+    if (isCarouselActive && activePhoto) {
+      setFocusPhotoId(activePhoto.id);
+    }
+  }, [isCarouselActive, activePhoto]);
+
   const handleUpload = (files: File[]) =>
     props.onUpload(files, () => {
+      setFocusPhotoId(null);
       props.onStateChange(props.viewMode, 0, props.cameFromGrid);
     });
 
@@ -112,6 +120,8 @@ export default function Album(props: Props) {
           avatarUrl={props.avatarUrl}
           loading={props.loading}
           currentIndex={props.currentIndex}
+          focusPhotoId={focusPhotoId}
+          onFocusHandled={() => setFocusPhotoId(null)}
           displayedCount={displayedCount}
           uploadingPct={props.uploadingPct}
           deletingId={props.deletingId}
@@ -151,7 +161,10 @@ export default function Album(props: Props) {
           onNext={goNext}
           onGoFirst={goFirst}
           onMakeFirst={handleMakeFirst}
-          onShowGrid={() => props.onStateChange('grid', 0, false)}
+          onShowGrid={() => {
+            if (activePhoto) setFocusPhotoId(activePhoto.id);
+            props.onStateChange('grid', props.currentIndex, false);
+          }}
           onSetAvatar={(photo, silent = false, croppedFile) =>
             props.onSetAvatar(photo, silent, croppedFile)
           }
