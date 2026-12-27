@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
 import { getComboKey } from './Tree';
 import { useChatController } from './Chathook';
 import { useHistoryGuard } from './History';
+import { useChatSearch } from './Searchhook';
 import ChatHeader from './Chathead';
 import ChatSearchBar from './Chatsearch';
 import ChatList from './Msgs';
@@ -29,81 +30,12 @@ export default function Chat({
   const comboKey = getComboKey(path);
   const c = useChatController(category, path, comboKey, currentAuthor, onRead);
   const themeClass = CATEGORIES_META[category].themeClass;
-
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<'chat' | 'list'>('chat');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [matchCursor, setMatchCursor] = useState(0);
-
-  useHistoryGuard(searchOpen, '__branchSearch', () => {
-    setSearchOpen(false);
-    setSearchMode('chat');
-    setSearchQuery('');
-    setMatchCursor(0);
-    return true;
-  });
+  const s = useChatSearch(c.messages, '__branchSearch');
 
   useHistoryGuard(Boolean(c.editingMsgId), '__branchEdit', () => {
     c.cancelEditingMsg();
     return true;
   });
-
-  const matchedIds = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!searchOpen || !q) return [];
-    return c.messages
-      .filter((m) => (m.text || '').toLowerCase().includes(q))
-      .map((m) => m.id);
-  }, [c.messages, searchOpen, searchQuery]);
-
-  const activeMatchIndex =
-    matchedIds.length > 0 ? Math.min(matchCursor, matchedIds.length - 1) : 0;
-  const activeMatchId = matchedIds[activeMatchIndex] || null;
-
-  const handleOpenSearch = () => {
-    setSearchOpen(true);
-    setSearchMode('chat');
-    setSearchQuery('');
-    setMatchCursor(0);
-  };
-
-  const handleCloseSearch = () => {
-    if (window.history.state?.__branchSearch) {
-      window.history.back();
-      return;
-    }
-    setSearchOpen(false);
-    setSearchMode('chat');
-    setSearchQuery('');
-    setMatchCursor(0);
-  };
-
-  const handleSelectFromList = (msgId: string) => {
-    const idx = matchedIds.indexOf(msgId);
-    if (idx !== -1) setMatchCursor(idx);
-    setSearchMode('chat');
-  };
-
-  const handleQueryChange = (val: string) => {
-    setSearchQuery(val);
-    const q = val.trim().toLowerCase();
-    if (!q) {
-      setMatchCursor(0);
-      return;
-    }
-    const count = c.messages.filter((m) => (m.text || '').toLowerCase().includes(q)).length;
-    setMatchCursor(count > 0 ? count - 1 : 0);
-  };
-
-  const handlePrevMatch = () => {
-    if (matchedIds.length === 0) return;
-    setMatchCursor((prev) => (prev <= 0 ? matchedIds.length - 1 : prev - 1));
-  };
-
-  const handleNextMatch = () => {
-    if (matchedIds.length === 0) return;
-    setMatchCursor((prev) => (prev >= matchedIds.length - 1 ? 0 : prev + 1));
-  };
 
   const handleDeleteChat = async () => {
     if (path.length === 0) return;
@@ -120,19 +52,19 @@ export default function Chat({
   };
 
   return (
-    <div className={`chat-overlay ${searchOpen ? 'is-searching' : ''} ${themeClass}`}>
+    <div className={`chat-overlay ${s.searchOpen ? 'is-searching' : ''} ${themeClass}`}>
       <div className="chat-inner">
-        {searchOpen ? (
+        {s.searchOpen ? (
           <ChatSearchBar
-            query={searchQuery}
-            viewMode={searchMode}
-            totalMatches={matchedIds.length}
-            activeMatchIndex={activeMatchIndex}
-            onQueryChange={handleQueryChange}
-            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
-            onPrev={handlePrevMatch}
-            onNext={handleNextMatch}
-            onClose={handleCloseSearch}
+            query={s.searchQuery}
+            viewMode={s.searchMode}
+            totalMatches={s.matchedIds.length}
+            activeMatchIndex={s.activeMatchIndex}
+            onQueryChange={s.updateQuery}
+            onToggleViewMode={s.toggleSearchMode}
+            onPrev={s.prevMatch}
+            onNext={s.nextMatch}
+            onClose={s.closeSearch}
           />
         ) : (
           <ChatHeader
@@ -150,7 +82,7 @@ export default function Chat({
             }}
             onToggleSub={c.handleToggleSub}
             onToggleLike={c.handleLocalLike}
-            onOpenSearch={handleOpenSearch}
+            onOpenSearch={s.openSearch}
             onDeleteChat={handleDeleteChat}
           />
         )}
@@ -164,11 +96,11 @@ export default function Chat({
           onLoadOlder={c.loadOlderMessages}
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
-          searchOpen={searchOpen}
-          searchMode={searchMode}
-          searchQuery={searchOpen ? searchQuery : ''}
-          activeMatchId={searchOpen ? activeMatchId : null}
-          onSelectSearchResult={handleSelectFromList}
+          searchOpen={s.searchOpen}
+          searchMode={s.searchMode}
+          searchQuery={s.searchOpen ? s.searchQuery : ''}
+          activeMatchId={s.searchOpen ? s.activeMatchId : null}
+          onSelectSearchResult={s.selectFromList}
           onEdit={async (m) => {
             await c.clearAllPending();
             c.startEditingMsg(m);
@@ -176,7 +108,7 @@ export default function Chat({
           onDelete={c.handleDeleteMsg}
         />
 
-        {!searchOpen && (
+        {!s.searchOpen && (
           <ChatInputBar
             text={c.text}
             pendingFiles={c.pendingFiles}
