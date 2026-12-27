@@ -138,8 +138,7 @@ export default function Floorcard({
           <div key={blockIdx} className="block-field">
             <textarea
               className="input block-textarea"
-              rows={Math.max(1, block.text.split('
-').length, Math.ceil(block.text.length / 26))}
+              rows={Math.max(1, block.text.split(String.fromCharCode(10)).length, Math.ceil(block.text.length / 26))}
               placeholder={`Новый блок (до ${limit} слов)`}
               value={block.text}
               onFocus={onSelectFloor}
