@@ -154,6 +154,11 @@ export function useGridDrag({
       const el = activeTileElRef.current;
       if (!el || !startPosRef.current) return;
 
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl && typeof activeEl.blur === 'function') {
+        activeEl.blur();
+      }
+
       const baseList =
         draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
       initialOrderRef.current = baseList.map((p) => p.id).join('|');
@@ -245,25 +250,35 @@ export function useGridDrag({
         if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
         suppressTimerRef.current = window.setTimeout(() => {
           suppressClickRef.current = false;
-        }, 160);
+        }, 280);
 
         onDragCommitRef.current?.(finalList, changed);
       }
     };
 
-    document.addEventListener('touchmove', handleTouchMove, { passive: false });
-    document.addEventListener('touchend', handleEnd);
-    document.addEventListener('touchcancel', handleEnd);
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleEnd);
+    const handleSuppressClickCapture = (e: MouseEvent) => {
+      if (draggingIdRef.current || suppressClickRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    };
+
+    window.addEventListener('touchmove', handleTouchMove, { capture: true, passive: false });
+    window.addEventListener('touchend', handleEnd, true);
+    window.addEventListener('touchcancel', handleEnd, true);
+    window.addEventListener('mousemove', handleMouseMove, true);
+    window.addEventListener('mouseup', handleEnd, true);
+    window.addEventListener('click', handleSuppressClickCapture, true);
 
     return () => {
       clearHoldTimer();
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleEnd);
-      document.removeEventListener('touchcancel', handleEnd);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleEnd);
+      window.removeEventListener('touchmove', handleTouchMove, true);
+      window.removeEventListener('touchend', handleEnd, true);
+      window.removeEventListener('touchcancel', handleEnd, true);
+      window.removeEventListener('mousemove', handleMouseMove, true);
+      window.removeEventListener('mouseup', handleEnd, true);
+      window.removeEventListener('click', handleSuppressClickCapture, true);
     };
   }, [canDrag]);
 
@@ -290,6 +305,11 @@ export function useGridDrag({
         if (!pendingPhotoRef.current || !startPosRef.current || !activeTileElRef.current) return;
         const pos = pointerPosRef.current || startPosRef.current;
         const activePhoto = pendingPhotoRef.current;
+
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (activeEl && typeof activeEl.blur === 'function') {
+          activeEl.blur();
+        }
 
         const baseList =
           draftPhotosRef.current.length > 0 ? [...draftPhotosRef.current] : [...photosRef.current];
