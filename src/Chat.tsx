@@ -125,11 +125,11 @@ export default function Chat({
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
-            mode={searchMode}
+            viewMode={searchMode}
             totalMatches={matchedIds.length}
             activeMatchIndex={activeMatchIndex}
             onQueryChange={handleQueryChange}
-            onToggleMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
+            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}

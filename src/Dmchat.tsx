@@ -102,6 +102,8 @@ export default function DirectChat({
   const handleOpenSearch = () => {
     setMenuOpen(false);
     setFocusedMsgId(null);
+    setMatchIds([]);
+    setMatchCursor(0);
     setSearchOpen(true);
     setSearchMode('chat');
     setSearchQuery('');
@@ -147,11 +149,11 @@ export default function DirectChat({
         {searchOpen ? (
           <ChatSearchBar
             query={searchQuery}
-            mode={searchMode}
+            viewMode={searchMode}
             totalMatches={matchIds.length}
             activeMatchIndex={matchCursor}
             onQueryChange={setSearchQuery}
-            onToggleMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
+            onToggleViewMode={() => setSearchMode((m) => (m === 'chat' ? 'list' : 'chat'))}
             onPrev={handlePrevMatch}
             onNext={handleNextMatch}
             onClose={handleCloseSearch}
@@ -267,8 +269,6 @@ export default function DirectChat({
           currentAuthor={currentAuthor}
           editingMsgId={c.editingMsgId}
           isDirect
-          peerAuthor={peerAuthor}
-          peerAvatar={peerAvatar}
           searchOpen={searchOpen}
           searchMode={searchMode}
           searchQuery={searchOpen ? searchQuery : ''}

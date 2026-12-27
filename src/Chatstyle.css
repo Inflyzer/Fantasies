@@ -2,8 +2,8 @@
   width: 100%;
   padding: 12px;
   font-weight: 600;
-  color: #fbcfe8;
-  border-color: rgba(244, 114, 182, 0.35);
+  color: var(--t-text);
+  border-color: var(--t-border);
 }
 
 .chat-overlay {
@@ -153,13 +153,6 @@ body.kb-open .chat-overlay {
   box-shadow: 0 0 16px var(--t-glow);
 }
 
-.msg-context-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 180;
-  background: transparent;
-}
-
 .msg-context-menu {
   position: fixed;
   min-width: 175px;
@@ -210,25 +203,15 @@ body.kb-open .chat-overlay {
   margin-top: 0;
 }
 
-.msg-edit-btn,
 .msg-del-btn {
   background: none !important;
   border: none !important;
   cursor: pointer;
   padding: 0 2px;
   line-height: 1;
-}
-
-.msg-edit-btn {
-  color: var(--t-text);
-  opacity: 0.75;
-  font-size: 12px;
-}
-
-.msg-del-btn {
   color: var(--t-danger-text);
-  opacity: 0.75;
-  font-size: 11px;
+  opacity: 0.85;
+  font-size: 12px;
 }
 
 .chat-edit-banner {

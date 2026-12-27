@@ -53,12 +53,6 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-
-.profile-sq-btn:active::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
 }
 
 .profile-menu-anchor {
@@ -103,24 +97,11 @@
   border: 1px solid var(--t-border);
   pointer-events: none;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .profile-top-title-btn {
   cursor: pointer;
   font-family: inherit;
-}
-
-.profile-top-title-btn:active::before {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
-}
-
-.profile-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 75;
-  background: transparent;
 }
 
 .profile-dropdown-menu {
@@ -145,7 +126,7 @@
   padding: 12px 14px;
   border-radius: 0;
   border: none;
-  background: transparent;
+  background: transparent !important;
   color: #ffffff;
   font-size: 14px;
   font-weight: 600;
@@ -156,16 +137,11 @@
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
-  transition: background 0.14s ease;
 }
 
 .profile-dropdown-item svg {
   flex-shrink: 0;
   color: var(--t-accent);
-}
-
-.profile-dropdown-item:active:not(:disabled) {
-  background: var(--t-tint-hi);
 }
 
 .profile-dropdown-item.is-danger {
@@ -174,10 +150,6 @@
 
 .profile-dropdown-item.is-danger svg {
   color: var(--t-danger-text);
-}
-
-.profile-dropdown-item.is-danger:active:not(:disabled) {
-  background: var(--t-danger-bg);
 }
 
 .profile-dropdown-divider {
@@ -227,11 +199,6 @@
   background: var(--t-grad);
   pointer-events: none;
   box-sizing: border-box;
-  transition: filter 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-}
-
-.profile-theme-sq:active::before {
-  filter: brightness(1.15);
 }
 
 .profile-theme-sq.active {
@@ -256,7 +223,6 @@
   flex-shrink: 0;
   overflow: hidden;
   box-sizing: border-box;
-  transition: filter 0.15s;
 }
 
 .profile-big-avatar.is-placeholder {
@@ -273,10 +239,6 @@
 
 .profile-big-avatar.clickable {
   cursor: pointer;
-}
-
-.profile-big-avatar.clickable:active {
-  filter: brightness(1.08);
 }
 
 .profile-big-avatar-img {
@@ -341,12 +303,6 @@
 
 .profile-city-plain.is-clickable {
   cursor: pointer;
-  transition: opacity 0.14s ease, transform 0.12s ease;
-}
-
-.profile-city-plain.is-clickable:active {
-  opacity: 0.72;
-  transform: scale(0.95);
 }
 
 .profile-seen-pill {
@@ -385,12 +341,6 @@
 
 .profile-seen-pill.is-clickable {
   cursor: pointer;
-  transition: opacity 0.14s ease, transform 0.12s ease;
-}
-
-.profile-seen-pill.is-clickable:active {
-  opacity: 0.75;
-  transform: scale(0.95);
 }
 
 .profile-seen-pill:disabled {
@@ -476,17 +426,10 @@
   align-items: stretch;
   justify-content: flex-start;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
 .profile-bio-card.is-owner {
   cursor: pointer;
-}
-
-.profile-bio-card.is-owner:active {
-  background: var(--t-tint-hi);
-  border-color: var(--t-border-hi);
-  transform: scale(0.99);
 }
 
 .profile-bio-card.is-empty {
@@ -659,11 +602,6 @@
   align-items: center;
   justify-content: space-between;
   box-sizing: border-box;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-
-.city-option-btn:active:not(:disabled) {
-  background: var(--t-tint-hi);
 }
 
 .city-option-btn.is-selected {

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type UserPhoto } from './Types';
 import { moveArrayItem } from './Order';
-import { useTileFlip } from './Flip';
 
 export interface FloatingTileState {
   photo: UserPhoto;
@@ -13,8 +12,6 @@ export interface FloatingTileState {
   dy: number;
 }
 
-export type DropZoneAction = 'avatar' | 'delete' | null;
-
 interface UseGridDragParams {
   canDrag: boolean;
   longPressDelay?: number;
@@ -22,12 +19,7 @@ interface UseGridDragParams {
   draftPhotos: UserPhoto[];
   onDragStart?: () => void;
   onDraftChange: (next: UserPhoto[]) => void;
-  onDragCommit?: (
-    finalList: UserPhoto[],
-    changed: boolean,
-    dropAction: DropZoneAction,
-    draggedPhoto: UserPhoto | null
-  ) => void;
+  onDragCommit?: (finalList: UserPhoto[], changed: boolean) => void;
 }
 
 export function triggerPhotoDragHaptic() {
@@ -48,15 +40,12 @@ export function useGridDrag({
 }: UseGridDragParams) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [floating, setFloating] = useState<FloatingTileState | null>(null);
-  const [hoverZone, setHoverZone] = useState<DropZoneAction>(null);
 
   const pendingPhotoRef = useRef<UserPhoto | null>(null);
-  const draggedPhotoRef = useRef<UserPhoto | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
   const activeTileElRef = useRef<HTMLElement | null>(null);
   const draggingIdRef = useRef<string | null>(null);
-  const hoverZoneRef = useRef<DropZoneAction>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
   const lastTargetIdRef = useRef<string | null>(null);
@@ -81,10 +70,6 @@ export function useGridDrag({
   const onDragCommitRef = useRef(onDragCommit);
   onDragCommitRef.current = onDragCommit;
 
-  const activeListForKey = draftPhotos.length > 0 ? draftPhotos : photos;
-  const orderKey = activeListForKey.map((p) => p.id).join('|');
-  const captureRects = useTileFlip(orderKey, draggingIdRef);
-
   const clearHoldTimer = () => {
     if (holdTimerRef.current !== null) {
       window.clearTimeout(holdTimerRef.current);
@@ -98,27 +83,9 @@ export function useGridDrag({
     };
   }, []);
 
-  const detectDropZone = (clientX: number, clientY: number): DropZoneAction => {
-    const el = document.elementFromPoint(clientX, clientY);
-    const zoneEl = el?.closest('[data-drop-zone]') as HTMLElement | null;
-    const raw = zoneEl?.getAttribute('data-drop-zone');
-    return raw === 'avatar' || raw === 'delete' ? raw : null;
-  };
-
   const swapAtPoint = (clientX: number, clientY: number) => {
     const activeId = draggingIdRef.current;
     if (!activeId) return;
-
-    const zone = detectDropZone(clientX, clientY);
-    if (zone !== hoverZoneRef.current) {
-      hoverZoneRef.current = zone;
-      setHoverZone(zone);
-    }
-
-    if (zone) {
-      lastTargetIdRef.current = null;
-      return;
-    }
 
     const el = document.elementFromPoint(clientX, clientY);
     const tile = el?.closest('[data-photo-id]') as HTMLElement | null;
@@ -155,7 +122,6 @@ export function useGridDrag({
     lastTargetIdRef.current = targetId;
     lastSwapAtRef.current = now;
 
-    captureRects();
     const nextList = moveArrayItem(list, fromIdx, toIdx);
     latestOrderRef.current = nextList;
     onDraftChangeRef.current(nextList);
@@ -202,12 +168,9 @@ export function useGridDrag({
     if (!canDrag) {
       clearHoldTimer();
       pendingPhotoRef.current = null;
-      draggedPhotoRef.current = null;
       startPosRef.current = null;
       activeTileElRef.current = null;
       pointerPosRef.current = null;
-      hoverZoneRef.current = null;
-      setHoverZone(null);
       if (draggingIdRef.current) {
         draggingIdRef.current = null;
         setDraggingId(null);
@@ -226,11 +189,8 @@ export function useGridDrag({
       latestOrderRef.current = baseList;
 
       pendingPhotoRef.current = null;
-      draggedPhotoRef.current = photo;
       suppressClickRef.current = true;
       draggingIdRef.current = photo.id;
-      hoverZoneRef.current = null;
-      setHoverZone(null);
       setDraggingId(photo.id);
 
       const rect = el.getBoundingClientRect();
@@ -301,14 +261,9 @@ export function useGridDrag({
           latestOrderRef.current ||
           (draftPhotosRef.current.length > 0 ? draftPhotosRef.current : photosRef.current);
         const changed = finalList.map((p) => p.id).join('|') !== initialOrderRef.current;
-        const dropAction = hoverZoneRef.current;
-        const droppedPhoto = draggedPhotoRef.current;
 
         draggingIdRef.current = null;
-        draggedPhotoRef.current = null;
         latestOrderRef.current = null;
-        hoverZoneRef.current = null;
-        setHoverZone(null);
         setDraggingId(null);
         setFloating(null);
         suppressClickRef.current = true;
@@ -317,7 +272,7 @@ export function useGridDrag({
           suppressClickRef.current = false;
         }, 160);
 
-        onDragCommitRef.current?.(finalList, changed, dropAction, droppedPhoto);
+        onDragCommitRef.current?.(finalList, changed);
       }
     };
 
@@ -367,11 +322,8 @@ export function useGridDrag({
         latestOrderRef.current = baseList;
 
         pendingPhotoRef.current = null;
-        draggedPhotoRef.current = activePhoto;
         suppressClickRef.current = true;
         draggingIdRef.current = activePhoto.id;
-        hoverZoneRef.current = null;
-        setHoverZone(null);
         setDraggingId(activePhoto.id);
 
         const rect = activeTileElRef.current.getBoundingClientRect();
@@ -403,9 +355,7 @@ export function useGridDrag({
   return {
     draggingId,
     floating,
-    hoverZone,
     suppressClickRef,
-    captureRects,
     handleTileTouchStart,
     handleTileMouseDown,
   };

@@ -174,6 +174,7 @@ export function useChatController(
               writeCache(msgCacheKey, next.slice(-150));
               return next;
             });
+            onRead?.();
           }
         }
       )
@@ -183,7 +184,7 @@ export function useChatController(
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [category, comboKey, msgCacheKey, syncRead]);
+  }, [category, comboKey, msgCacheKey, syncRead, onRead]);
 
   const removePendingFile = async (id: string) => {
     const target = pendingRef.current.find((f) => f.id === id);
@@ -368,6 +369,7 @@ export function useChatController(
         return next;
       });
       if (pathsToDelete.length > 0) await deleteChatFiles(pathsToDelete);
+      onRead?.();
     } else {
       alert('Ошибка удаления: ' + error.message);
     }

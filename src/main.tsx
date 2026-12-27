@@ -2,7 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './Palettes.css';
-import './Skin.css';
 import './Layout.css';
 import './Hubstyle.css';
 import './Feedbase.css';
