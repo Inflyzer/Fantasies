@@ -317,6 +317,16 @@
   box-sizing: border-box;
 }
 
+.photo-floating-tile .photo-corner-btn {
+  opacity: 1;
+  transition: opacity 150ms ease;
+}
+
+.photo-floating-tile.is-active-drag .photo-corner-btn {
+  opacity: 0 !important;
+  transition: none;
+}
+
 .photo-floating-tile.is-avatar {
   border: 2px solid #fbbf24 !important;
   box-shadow: 0 22px 46px rgba(0, 0, 0, 0.88), 0 0 24px rgba(251, 191, 36, 0.95) !important;
