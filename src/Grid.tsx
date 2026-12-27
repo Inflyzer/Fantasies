@@ -320,7 +320,7 @@ export default function Grid({
             index={idx}
             isAvatar={isPhotoAvatarSource(avatarUrl, photo)}
             isDeleting={deletingId === photo.id}
-            showQuickActions={showQuickActions && !isActiveDrag}
+            showQuickActions={showQuickActions}
             isOwner={isOwner}
             isCopiedImg={copiedImgId === photo.id}
             isCopiedLink={copiedKey === `photo_${photo.id}`}

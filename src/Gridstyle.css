@@ -180,7 +180,8 @@
 }
 
 .album-grid-scroll.is-dragging .photo-corner-btn {
-  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .photo-grid {
@@ -211,6 +212,11 @@
   outline-offset: -2px;
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
   z-index: 2;
+}
+
+.photo-grid-item.is-long-press-draggable,
+.photo-grid-item.is-long-press-draggable .photo-corner-btn {
+  touch-action: none;
 }
 
 .photo-grid-item.is-dragging-tile {
@@ -246,12 +252,7 @@
   justify-content: center;
   cursor: pointer;
   box-sizing: border-box;
-  touch-action: manipulation;
   -webkit-touch-callout: none;
-}
-
-.photo-grid-item.is-long-press-draggable .photo-corner-btn {
-  touch-action: none;
 }
 
 .photo-corner-btn svg {
