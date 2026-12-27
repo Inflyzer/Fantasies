@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserPhoto } from './Types';
 import { IconCheck, IconClose } from './Navicons';
@@ -17,11 +17,19 @@ export default function AvaCrop({
   onCancel,
   onConfirm,
 }: Props) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const [frameSize, setFrameSize] = useState(0);
+
   useHistoryGuard(Boolean(photo), '__avaCropModal', () => {
     if (saving) return false;
     onCancel();
     return true;
   });
+
+  useEffect(() => {
+    setNaturalSize(null);
+  }, [photo?.id]);
 
   useEffect(() => {
     if (!photo) return;
@@ -32,7 +40,30 @@ export default function AvaCrop({
     };
   }, [photo]);
 
+  useLayoutEffect(() => {
+    if (!photo) return;
+
+    const measure = () => {
+      if (frameRef.current) {
+        setFrameSize(frameRef.current.clientWidth);
+      }
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [photo]);
+
   if (!photo) return null;
+
+  let imgStyle: React.CSSProperties | undefined;
+  if (naturalSize && naturalSize.w > 0 && naturalSize.h > 0 && frameSize > 0) {
+    const scale = frameSize / Math.min(naturalSize.w, naturalSize.h);
+    imgStyle = {
+      width: `${Math.round(naturalSize.w * scale)}px`,
+      height: `${Math.round(naturalSize.h * scale)}px`,
+    };
+  }
 
   const handleClose = () => {
     if (saving) return;
@@ -60,10 +91,17 @@ export default function AvaCrop({
           src={photo.url}
           alt=""
           className="avacrop-img"
+          style={imgStyle}
+          onLoad={(e) => {
+            const el = e.currentTarget;
+            if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+              setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+            }
+          }}
           draggable={false}
         />
         <div className="avacrop-mask" aria-hidden="true">
-          <div className="avacrop-frame" />
+          <div ref={frameRef} className="avacrop-frame" />
         </div>
       </div>
 
