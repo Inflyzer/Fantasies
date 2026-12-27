@@ -13,6 +13,20 @@ import { readCache, writeCache } from './Cache';
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 const VALID_THEMES: ProfileThemeId[] = ['malachite', 'startups', 'travel', 'stories', 'fantasies'];
 
+export function stripAvatarCropHash(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const clean = raw.trim();
+  const hashIdx = clean.indexOf('#crop=');
+  return hashIdx === -1 ? clean : clean.slice(0, hashIdx);
+}
+
+export function isSamePhotoUrl(a: unknown, b: unknown): boolean {
+  const cleanA = stripAvatarCropHash(a);
+  const cleanB = stripAvatarCropHash(b);
+  if (!cleanA || !cleanB) return false;
+  return cleanA === cleanB;
+}
+
 export function parseAvatarUrlAndCrop(raw: unknown): { url: string | null; crop: AvatarCropData | null } {
   if (typeof raw !== 'string' || !raw.trim()) return { url: null, crop: null };
   const clean = raw.trim();
@@ -36,20 +50,29 @@ export function parseAvatarUrlAndCrop(raw: unknown): { url: string | null; crop:
 }
 
 export function formatAvatarUrlWithCrop(url: string | null, crop: AvatarCropData | null): string {
-  if (!url) return '';
-  if (!crop) return url;
-  return `${url}#crop=${crop.x},${crop.y},${crop.z}`;
+  const cleanUrl = stripAvatarCropHash(url);
+  if (!cleanUrl) return '';
+  if (!crop) return cleanUrl;
+  return `${cleanUrl}#crop=${crop.x},${crop.y},${crop.z}`;
 }
 
 interface CachedProfileData {
   photos: UserPhoto[];
-  avatarRaw: string | null;
+  avatarRaw?: string | null;
+  avatarUrl?: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
   lastSeenAt: string | null;
   bios: ProfileBios;
   ownerTheme: ProfileThemeId;
+}
+
+function readCachedAvatarRaw(cached: CachedProfileData | null): string | null {
+  if (!cached) return null;
+  if (typeof cached.avatarRaw === 'string' && cached.avatarRaw.trim()) return cached.avatarRaw.trim();
+  if (typeof cached.avatarUrl === 'string' && cached.avatarUrl.trim()) return cached.avatarUrl.trim();
+  return null;
 }
 
 function parseGender(raw: unknown): UserGender | null {
@@ -90,7 +113,9 @@ export function useProfilePhotos(
   const profileCacheKey = `profile::${profileAuthor.trim().toLowerCase()}`;
 
   const [photos, setPhotos] = useState<UserPhoto[]>(() => readCache<CachedProfileData>(profileCacheKey)?.photos || []);
-  const [avatarRaw, setAvatarRaw] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.avatarRaw ?? null);
+  const [avatarRaw, setAvatarRaw] = useState<string | null>(() =>
+    readCachedAvatarRaw(readCache<CachedProfileData>(profileCacheKey))
+  );
   const [city, setCity] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.city ?? null);
   const [gender, setGender] = useState<UserGender | null>(() => readCache<CachedProfileData>(profileCacheKey)?.gender ?? null);
   const [birthDate, setBirthDate] = useState<string | null>(() => readCache<CachedProfileData>(profileCacheKey)?.birthDate ?? null);
@@ -114,9 +139,11 @@ export function useProfilePhotos(
   const persistProfileCache = useCallback(
     (patch: Partial<CachedProfileData>) => {
       const prev = readCache<CachedProfileData>(profileCacheKey);
+      const nextRaw = patch.avatarRaw !== undefined ? patch.avatarRaw : readCachedAvatarRaw(prev) ?? avatarRaw;
       const next: CachedProfileData = {
         photos: patch.photos !== undefined ? patch.photos : prev?.photos || photos,
-        avatarRaw: patch.avatarRaw !== undefined ? patch.avatarRaw : prev?.avatarRaw ?? avatarRaw,
+        avatarRaw: nextRaw,
+        avatarUrl: stripAvatarCropHash(nextRaw),
         city: patch.city !== undefined ? patch.city : prev?.city ?? city,
         gender: patch.gender !== undefined ? patch.gender : prev?.gender ?? gender,
         birthDate: patch.birthDate !== undefined ? patch.birthDate : prev?.birthDate ?? birthDate,
@@ -134,7 +161,7 @@ export function useProfilePhotos(
     const cached = readCache<CachedProfileData>(profileCacheKey);
     if (cached) {
       setPhotos(cached.photos);
-      setAvatarRaw(cached.avatarRaw);
+      setAvatarRaw(readCachedAvatarRaw(cached));
       setCity(cached.city);
       setGender(cached.gender);
       setBirthDate(cached.birthDate);
@@ -166,7 +193,7 @@ export function useProfilePhotos(
         ? photosRes.data.map((row: any) => ({ ...row, sort_order: row.sort_order ?? 0 }))
         : cached?.photos || [];
 
-    const nextAvatarRaw = avatarRes.data?.url ? String(avatarRes.data.url) : null;
+    const nextAvatarRaw = avatarRes.data?.url ? String(avatarRes.data.url).trim() : null;
     const nextCity = avatarRes.data?.city || null;
     const nextGender = parseGender(avatarRes.data?.gender);
     const nextBirthDate = parseBirthDate(avatarRes.data?.birth_date);
@@ -187,6 +214,7 @@ export function useProfilePhotos(
     writeCache<CachedProfileData>(profileCacheKey, {
       photos: nextPhotos,
       avatarRaw: nextAvatarRaw,
+      avatarUrl: stripAvatarCropHash(nextAvatarRaw),
       city: nextCity,
       gender: nextGender,
       birthDate: nextBirthDate,
@@ -348,9 +376,9 @@ export function useProfilePhotos(
     return true;
   };
 
-  const removeAvatar = async (silent = false) => {
-    if (!isOwner || (settingAvatar && !silent) || !avatarRaw) return;
-    if (!silent && !confirm('Убрать аватарку?')) return;
+  const removeAvatar = async (silent = false): Promise<boolean> => {
+    if (!isOwner || (settingAvatar && !silent) || !avatarRaw) return false;
+    if (!silent && !confirm('Убрать аватарку?')) return false;
 
     const prevRaw = avatarRaw;
     setAvatarRaw(null);
@@ -373,7 +401,9 @@ export function useProfilePhotos(
       persistProfileCache({ avatarRaw: prevRaw });
       onAvatarUpdated?.(prevRaw);
       alert('Ошибка: ' + error.message);
+      return false;
     }
+    return true;
   };
 
   const saveCroppedAvatar = async (photo: UserPhoto, crop: AvatarCropData): Promise<boolean> => {
@@ -470,9 +500,9 @@ export function useProfilePhotos(
     setUploadingPct(null);
   };
 
-  const deletePhoto = async (photo: UserPhoto, silent = false) => {
-    if (!isOwner || (deletingId && !silent)) return;
-    if (!silent && !confirm('Удалить эту фотографию?')) return;
+  const deletePhoto = async (photo: UserPhoto, silent = false): Promise<boolean> => {
+    if (!isOwner || (deletingId && !silent)) return false;
+    if (!silent && !confirm('Удалить эту фотографию?')) return false;
 
     setDeletingId(photo.id);
     if (!silent) {
@@ -483,20 +513,23 @@ export function useProfilePhotos(
 
     if (error) {
       alert('Ошибка удаления: ' + error.message);
-    } else {
-      setPhotos((prev) => {
-        const next = prev.filter((p) => p.id !== photo.id);
-        persistProfileCache({ photos: next });
-        return next;
-      });
-      if (avatarUrl === photo.url) {
-        await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
-        setAvatarRaw(null);
-        onAvatarUpdated?.(null);
-      }
-      if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
+      setDeletingId(null);
+      return false;
     }
+
+    setPhotos((prev) => {
+      const next = prev.filter((p) => p.id !== photo.id);
+      persistProfileCache({ photos: next });
+      return next;
+    });
+    if (isSamePhotoUrl(avatarUrl, photo.url)) {
+      await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
+      setAvatarRaw(null);
+      onAvatarUpdated?.(null);
+    }
+    if (photo.storage_path) await deleteChatFiles([photo.storage_path]);
     setDeletingId(null);
+    return true;
   };
 
   const savePhotosOrder = async (orderedList: UserPhoto[]) => {
@@ -539,7 +572,7 @@ export function useProfilePhotos(
         return false;
       }
 
-      if (avatarUrl && deletedPhotos.some((p) => p.url === avatarUrl)) {
+      if (avatarUrl && deletedPhotos.some((p) => isSamePhotoUrl(avatarUrl, p.url))) {
         await syncProfileRow(null, city, gender, birthDate, bios, ownerTheme);
         setAvatarRaw(null);
         onAvatarUpdated?.(null);
