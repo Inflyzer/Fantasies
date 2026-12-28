@@ -126,6 +126,7 @@ export default function ChatList({
   const prevFirstIdRef = useRef<string | null>(null);
   const prevLastIdRef = useRef<string | null>(null);
   const prevScrollHeightRef = useRef(0);
+  const prevClientHeightRef = useRef(0);
   const loadingMoreTriggerRef = useRef(false);
 
   const isListSearch = searchOpen && searchMode === 'list';
@@ -153,6 +154,30 @@ export default function ChatList({
   useEffect(() => {
     if (!effectiveLoadingMore) loadingMoreTriggerRef.current = false;
   }, [effectiveLoadingMore]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || isListSearch) return;
+
+    prevClientHeightRef.current = container.clientHeight;
+
+    const ro = new ResizeObserver(() => {
+      const nextH = container.clientHeight;
+      const prevH = prevClientHeightRef.current;
+      prevClientHeightRef.current = nextH;
+
+      if (prevH > 0 && nextH !== prevH) {
+        const delta = prevH - nextH;
+        const distFromBottom = container.scrollHeight - container.scrollTop - prevH;
+        if (delta > 0 && distFromBottom < 80) {
+          container.scrollTop += delta;
+        }
+      }
+    });
+
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [isListSearch]);
 
   const resolvedUnreadMsgId = useMemo(() => {
     if (firstUnreadId) return firstUnreadId;
