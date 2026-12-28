@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type ProfileThemeId, type RouteView } from './Types';
 import { useOutsideDismiss } from './Dismiss';
+import { triggerPhotoDragHaptic } from './Gridrag';
 
 const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
   { id: 'malachite', label: 'Изумруд' },
@@ -11,13 +12,15 @@ const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
 ];
 
 interface Props {
-  profileAuthor: string;
+  displayNick: string;
   isOwner: boolean;
   myCount: number;
   profileTheme: ProfileThemeId;
   copied: boolean;
   onBack: () => void;
   onOpenGallery: () => void;
+  onEditNick: () => void;
+  onOpenSettings: () => void;
   onSelectTheme: (theme: ProfileThemeId) => void;
   onGoTo: (nextView: RouteView) => void;
   onOpenDirect: () => void;
@@ -27,13 +30,15 @@ interface Props {
 }
 
 export default function Profilehead({
-  profileAuthor,
+  displayNick,
   isOwner,
   myCount,
   profileTheme,
   copied,
   onBack,
   onOpenGallery,
+  onEditNick,
+  onOpenSettings,
   onSelectTheme,
   onGoTo,
   onOpenDirect,
@@ -43,6 +48,51 @@ export default function Profilehead({
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
+
+  const holdTimerRef = useRef<number | null>(null);
+  const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressedRef = useRef(false);
+
+  const clearHold = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    startPosRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => clearHold();
+  }, []);
+
+  const beginNickHold = (x: number, y: number) => {
+    if (!isOwner) return;
+    clearHold();
+    longPressedRef.current = false;
+    startPosRef.current = { x, y };
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      startPosRef.current = null;
+      longPressedRef.current = true;
+      triggerPhotoDragHaptic();
+      onEditNick();
+    }, 340);
+  };
+
+  const moveNickHold = (x: number, y: number) => {
+    if (!startPosRef.current || holdTimerRef.current === null) return;
+    if (Math.hypot(x - startPosRef.current.x, y - startPosRef.current.y) >= 8) {
+      clearHold();
+    }
+  };
+
+  const handleTitleClick = () => {
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
+    onOpenGallery();
+  };
 
   const runMenuAction = (fn: () => void) => {
     setMenuOpen(false);
@@ -67,10 +117,27 @@ export default function Profilehead({
         <button
           type="button"
           className="breadcrumbs profile-top-title profile-top-title-btn"
-          onClick={onOpenGallery}
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            if (t) beginNickHold(t.clientX, t.clientY);
+          }}
+          onTouchMove={(e) => {
+            const t = e.touches[0];
+            if (t) moveNickHold(t.clientX, t.clientY);
+          }}
+          onTouchEnd={clearHold}
+          onTouchCancel={clearHold}
+          onMouseDown={(e) => {
+            if (e.button === 0) beginNickHold(e.clientX, e.clientY);
+          }}
+          onMouseMove={(e) => moveNickHold(e.clientX, e.clientY)}
+          onMouseUp={clearHold}
+          onMouseLeave={clearHold}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={handleTitleClick}
           aria-label="Открыть галерею"
         >
-          {profileAuthor}
+          {displayNick}
         </button>
 
         <div ref={menuRef} className="profile-menu-anchor">
@@ -103,6 +170,18 @@ export default function Profilehead({
                       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                     </svg>
                     <span>Мои желания ({myCount})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="profile-dropdown-item"
+                    onClick={() => runMenuAction(onOpenSettings)}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                    </svg>
+                    <span>Настройки</span>
                   </button>
 
                   <button

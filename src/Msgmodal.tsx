@@ -6,6 +6,7 @@ import { IconCopy, IconEdit, IconTrash } from './Acticons';
 interface Props {
   msg: ChatMessage;
   isMine: boolean;
+  displayAuthor?: string;
   onClose: () => void;
   onCopy: (text: string) => void;
   onEdit: (msg: ChatMessage) => void;
@@ -15,6 +16,7 @@ interface Props {
 export default function MsgModal({
   msg,
   isMine,
+  displayAuthor,
   onClose,
   onCopy,
   onEdit,
@@ -23,6 +25,7 @@ export default function MsgModal({
   const hasText = Boolean(msg.text && msg.text.trim());
   if (!hasText && !isMine) return null;
 
+  const shownName = displayAuthor || msg.author;
   const themeTarget = document.querySelector('.chat-overlay') || document.querySelector('.page-app') || document.body;
 
   return createPortal(
@@ -36,8 +39,8 @@ export default function MsgModal({
             tabIndex={0}
             aria-label="Закрыть меню сообщения"
           >
-            {!isMine && msg.author && (
-              <div className="msg-modal-author">{msg.author}</div>
+            {!isMine && shownName && (
+              <div className="msg-modal-author">{shownName}</div>
             )}
             <div className="msg-modal-text">{msg.text}</div>
           </div>

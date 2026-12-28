@@ -9,6 +9,9 @@ import { resolveDisplayWords } from './Stats';
 import { useAppNavigation } from './Nav';
 import { useUnreadCounters } from './Unreadhook';
 import { readCache, writeCache, removeCacheByPrefix } from './Cache';
+import { parseNickDisplayMode, parseProfileNicks } from './Nicks';
+import { parseThemeId } from './Profiledata';
+import { putCachedIdentity } from './Identity';
 
 const CHAINS_CACHE_KEY = 'chains_all';
 
@@ -20,8 +23,7 @@ export function useAppSession() {
   const [loadError, setLoadError] = useState('');
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
 
-  const displayName =
-    user?.user_metadata?.display_name || user?.email?.split('@')[0] || '';
+  const displayName = user?.id || '';
 
   const nav = useAppNavigation(displayName);
   const unread = useUnreadCounters(displayName);
@@ -102,13 +104,44 @@ export function useAppSession() {
 
     supabase
       .from('user_avatars')
-      .select('url')
+      .select('url, nicks, nick_mode, profile_theme')
       .eq('author', displayName)
       .maybeSingle()
-      .then(({ data }) => {
-        const url = data?.url || null;
+      .then(async ({ data }) => {
+        if (!data) {
+          const nowIso = new Date().toISOString();
+          await supabase.from('user_avatars').upsert([
+            {
+              author: displayName,
+              url: '',
+              nicks: {},
+              nick_mode: 'category',
+              profile_theme: 'malachite',
+              last_seen_at: nowIso,
+              updated_at: nowIso,
+            },
+          ]);
+          setMyAvatarUrl(null);
+          writeCache(avatarCacheKey, null);
+          putCachedIdentity({
+            author: displayName,
+            avatarUrl: null,
+            nicks: {},
+            nickMode: 'category',
+            ownerTheme: 'malachite',
+          });
+          return;
+        }
+        const url = data.url || null;
         setMyAvatarUrl(url);
         writeCache(avatarCacheKey, url);
+        putCachedIdentity({
+          author: displayName,
+          avatarUrl: url,
+          nicks: parseProfileNicks(data.nicks),
+          nickMode: parseNickDisplayMode(data.nick_mode),
+          ownerTheme: parseThemeId(data.profile_theme) || 'malachite',
+        });
       });
   }, [displayName]);
 

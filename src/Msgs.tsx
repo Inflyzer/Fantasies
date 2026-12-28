@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type ChatMessage } from './Types';
-import { supabase } from './Client';
+import { type CategoryId, type ChatMessage } from './Types';
+import { fetchUserIdentities, formatAuthorNick, type UserIdentityRecord } from './Identity';
 import { useHistoryGuard } from './History';
 import MsgModal from './Msgmodal';
 import Bubble from './Bubble';
@@ -10,6 +10,7 @@ interface Props {
   messages: ChatMessage[];
   loading: boolean;
   currentAuthor: string;
+  category?: CategoryId;
   editingMsgId: string | null;
   isDirect?: boolean;
   peerAuthor?: string;
@@ -55,7 +56,7 @@ function formatMsgTime(iso: string) {
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
 }
 
 function renderHighlightedText(text: string, query: string) {
@@ -95,6 +96,7 @@ export default function ChatList({
   messages,
   loading,
   currentAuthor,
+  category,
   editingMsgId,
   isDirect = false,
   firstUnreadSeq = null,
@@ -118,7 +120,7 @@ export default function ChatList({
   const unreadRef = useRef<HTMLDivElement>(null);
   const msgNodesRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [previewImg, setPreviewImg] = useState<string | null>(null);
-  const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
+  const [identities, setIdentities] = useState<Map<string, UserIdentityRecord>>(new Map());
   const [activeMsg, setActiveMsg] = useState<{ msg: ChatMessage; isMine: boolean } | null>(null);
 
   const initialPositionedRef = useRef(false);
@@ -288,42 +290,43 @@ export default function ChatList({
   };
 
   const authorsKey = useMemo(() => {
-    if (isDirect) return '';
     const set = new Set<string>();
     for (const m of messages) {
       if (!m.author || m.author === currentAuthor) continue;
       set.add(m.author);
     }
     return Array.from(set).sort().join('|');
-  }, [messages, currentAuthor, isDirect]);
+  }, [messages, currentAuthor]);
 
   useEffect(() => {
     if (!authorsKey) return;
     let cancelled = false;
 
-    supabase
-      .from('user_avatars')
-      .select('author, url')
-      .in('author', authorsKey.split('|'))
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        const next: Record<string, string> = {};
-        for (const row of data) {
-          if (row.author && row.url) next[row.author.toLowerCase()] = row.url;
-        }
-        setAvatarsMap((prev) => ({ ...prev, ...next }));
-      });
+    fetchUserIdentities(authorsKey.split('|')).then((map) => {
+      if (!cancelled) setIdentities(map);
+    });
 
     return () => {
       cancelled = true;
     };
   }, [authorsKey]);
 
+  const resolveDisplayAuthor = (author: string) => {
+    const rec = identities.get(author.toLowerCase());
+    return formatAuthorNick(
+      author,
+      rec,
+      isDirect ? 'direct' : 'category',
+      category
+    );
+  };
+
   if (isListSearch) {
     return (
       <Searchlist
         messages={messages}
         currentAuthor={currentAuthor}
+        category={isDirect ? undefined : category}
         searchQuery={searchQuery}
         formatMsgTime={formatMsgTime}
         renderHighlighted={renderHighlightedText}
@@ -346,6 +349,7 @@ export default function ChatList({
         messages.map((m) => {
           const isMine = m.author === currentAuthor;
           const showUnreadBar = resolvedUnreadMsgId === m.id;
+          const rec = identities.get(m.author.toLowerCase());
 
           return (
             <React.Fragment key={m.id}>
@@ -359,7 +363,8 @@ export default function ChatList({
                 msg={m}
                 isMine={isMine}
                 isDirect={isDirect}
-                avatarUrl={avatarsMap[m.author.toLowerCase()]}
+                displayAuthor={isMine ? undefined : resolveDisplayAuthor(m.author)}
+                avatarUrl={rec?.avatarUrl || undefined}
                 isActiveMatch={activeMatchId === m.id}
                 isMenuTarget={activeMsg?.msg.id === m.id}
                 searchQuery={searchQuery}
@@ -380,6 +385,9 @@ export default function ChatList({
         <MsgModal
           msg={activeMsg.msg}
           isMine={activeMsg.isMine}
+          displayAuthor={
+            activeMsg.isMine ? undefined : resolveDisplayAuthor(activeMsg.msg.author)
+          }
           onClose={closeMsgMenu}
           onCopy={copyTextToClipboard}
           onEdit={onEdit}

@@ -1,6 +1,7 @@
 import { supabase } from './Client';
 import { type ChatMessage, type UploadedAttachment } from './Types';
 import { getAllLocalDrafts } from './Drafts';
+import { fetchUserIdentities, formatAuthorNick } from './Identity';
 import {
   makeDirectRoomKey,
   getPeerFromRoomKey,
@@ -22,6 +23,7 @@ export {
 export interface DirectRoomItem {
   roomKey: string;
   peerAuthor: string;
+  peerDisplayNick: string;
   peerAvatar: string | null;
   lastText: string;
   draftText: string | null;
@@ -195,16 +197,7 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
     };
   });
 
-  const avatarsMap: Record<string, string> = {};
-  if (peerNames.size > 0) {
-    const { data: avatars } = await supabase
-      .from('user_avatars')
-      .select('author, url')
-      .in('author', Array.from(peerNames));
-    for (const row of avatars || []) {
-      if (row.author && row.url) avatarsMap[String(row.author)] = row.url;
-    }
-  }
+  const identities = await fetchUserIdentities(Array.from(peerNames));
 
   const items: DirectRoomItem[] = rawRooms.map((r) => {
     const lastMsg = r.lastMsg;
@@ -221,11 +214,13 @@ export async function fetchDirectRooms(currentAuthor: string): Promise<DirectRoo
     }
 
     const effectiveTs = r.draft?.updatedAt || lastMsg?.created_at || '';
+    const rec = identities.get(r.peerAuthor.toLowerCase());
 
     return {
       roomKey: r.roomKey,
       peerAuthor: r.peerAuthor,
-      peerAvatar: avatarsMap[r.peerAuthor] || null,
+      peerDisplayNick: formatAuthorNick(r.peerAuthor, rec, 'direct'),
+      peerAvatar: rec?.avatarUrl || null,
       lastText,
       draftText: r.draft ? r.draft.text.trim() : null,
       lastTime: formatRoomTime(effectiveTs),

@@ -95,6 +95,7 @@ export default function Chat({
           firstUnreadId={c.firstUnreadId}
           onLoadOlder={c.loadOlderMessages}
           currentAuthor={currentAuthor}
+          category={category}
           editingMsgId={c.editingMsgId}
           searchOpen={s.searchOpen}
           searchMode={s.searchMode}

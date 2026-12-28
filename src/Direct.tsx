@@ -8,9 +8,9 @@ import {
 } from './Dmlist';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { useHistoryGuard } from './History';
-import { useOutsideDismiss } from './Dismiss';
 import { readCache, writeCache } from './Cache';
 import { SparkArt } from './Arts';
+import Dmheader from './Dmheader';
 import DirectChat from './Dmchat';
 import Dmhits from './Dmhits';
 
@@ -40,7 +40,6 @@ export default function DirectRooms({
   const [openPeer, setOpenPeer] = useState<string | null>(initialPeer);
   const [openFocusMsgId, setOpenFocusMsgId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'peers' | 'messages'>('peers');
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,9 +90,7 @@ export default function DirectRooms({
 
   const scheduleLoad = useCallback(() => {
     if (reloadTimerRef.current) window.clearTimeout(reloadTimerRef.current);
-    reloadTimerRef.current = window.setTimeout(() => {
-      load();
-    }, 300);
+    reloadTimerRef.current = window.setTimeout(load, 300);
   }, [load]);
 
   useEffect(() => {
@@ -102,7 +99,6 @@ export default function DirectRooms({
       if (scope && scope !== 'direct') return;
       setRooms((prev) => applyLocalDraftsToDirectRooms(prev, currentAuthor));
     };
-
     window.addEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
     return () => window.removeEventListener(DRAFT_CHANGED_EVENT, onDraftChanged);
   }, [currentAuthor]);
@@ -131,29 +127,12 @@ export default function DirectRooms({
   const filteredRooms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!searchOpen || searchMode !== 'peers' || !q) return rooms;
-    return rooms.filter((r) => r.peerAuthor.toLowerCase().includes(q));
+    return rooms.filter((r) => (r.peerDisplayNick || r.peerAuthor).toLowerCase().includes(q));
   }, [rooms, searchOpen, searchMode, searchQuery]);
 
   const hasRooms = !loading && rooms.length > 0;
-  const hasQuery = searchQuery.trim().length > 0;
   const counterLabel =
-    hasQuery && searchMode === 'peers' ? `${filteredRooms.length}/${rooms.length}` : '';
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      onGoHome();
-    }
-  };
-
-  const handleOpenSearch = () => {
-    if (!hasRooms) return;
-    setMenuOpen(false);
-    setSearchOpen(true);
-    setSearchMode('peers');
-    setSearchQuery('');
-  };
+    searchQuery.trim() && searchMode === 'peers' ? `${filteredRooms.length}/${rooms.length}` : '';
 
   const handleCloseSearch = () => {
     if (window.history.state?.__directSearch) {
@@ -180,15 +159,7 @@ export default function DirectRooms({
     <div className="direct-page-wrap">
       {searchOpen ? (
         <div className="chat-top-bar">
-          <button
-            type="button"
-            className="chat-sq-btn"
-            onClick={handleCloseSearch}
-            aria-label="Закрыть поиск"
-          >
-            ✕
-          </button>
-
+          <button type="button" className="chat-sq-btn" onClick={handleCloseSearch} aria-label="Закрыть поиск">✕</button>
           <div className="chat-search-field">
             <input
               ref={searchInputRef}
@@ -201,173 +172,76 @@ export default function DirectRooms({
               data-form-type="other"
               data-lpignore="true"
               className="chat-search-input"
-              placeholder={
-                searchMode === 'peers'
-                  ? 'Поиск по имени...'
-                  : 'Поиск по сообщениям...'
-              }
+              placeholder={searchMode === 'peers' ? 'Поиск по имени...' : 'Поиск по сообщениям...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             {counterLabel && <span className="chat-search-count">{counterLabel}</span>}
           </div>
-
           <button
             type="button"
             className="chat-sq-btn"
-            onClick={() =>
-              setSearchMode((m) => (m === 'peers' ? 'messages' : 'peers'))
-            }
-            aria-label={
-              searchMode === 'peers'
-                ? 'Искать по сообщениям'
-                : 'Искать по собеседникам'
-            }
-            title={
-              searchMode === 'peers'
-                ? 'Искать по сообщениям'
-                : 'Искать по собеседникам'
-            }
+            onClick={() => setSearchMode((m) => (m === 'peers' ? 'messages' : 'peers'))}
+            aria-label="Переключить режим поиска"
           >
-            {searchMode === 'peers' ? (
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-              </svg>
-            ) : (
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="9" cy="8" r="3.5" />
-                <path d="M3 19a6 6 0 0 1 12 0" />
-                <circle cx="17" cy="9" r="2.5" />
-                <path d="M16 19a4.5 4.5 0 0 1 5-4.3" />
-              </svg>
-            )}
+            {searchMode === 'peers' ? '💬' : '👤'}
           </button>
         </div>
       ) : (
-        <div className="chat-top-bar">
-          <button
-            type="button"
-            className="chat-sq-btn"
-            onClick={handleBack}
-            aria-label="Назад"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-          </button>
-
-          <div className="chat-top-title">Личка</div>
-
-          <div ref={menuRef} className="chat-menu-anchor">
-            <button
-              type="button"
-              className="chat-sq-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Меню лички"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6" />
-                <line x1="8" y1="12" x2="21" y2="12" />
-                <line x1="8" y1="18" x2="21" y2="18" />
-                <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
-                <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
-                <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
-
-            {menuOpen && (
-              <div className="chat-dropdown-menu">
-                <button
-                  type="button"
-                  className="chat-dropdown-item"
-                  disabled={!hasRooms}
-                  onClick={handleOpenSearch}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                  <span>Поиск</span>
-                </button>
-
-                <div className="chat-dropdown-divider" />
-
-                <button
-                  type="button"
-                  className="chat-dropdown-item is-danger"
-                  disabled={!hasRooms}
-                  onClick={handleHideAll}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                  <span>Убрать все диалоги</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <Dmheader
+          menuOpen={menuOpen}
+          hasRooms={hasRooms}
+          onBack={() => (window.history.length > 1 ? window.history.back() : onGoHome())}
+          onToggleMenu={() => setMenuOpen((v) => !v)}
+          onCloseMenu={() => setMenuOpen(false)}
+          onOpenSearch={() => {
+            if (!hasRooms) return;
+            setMenuOpen(false);
+            setSearchOpen(true);
+            setSearchMode('peers');
+            setSearchQuery('');
+          }}
+          onHideAll={handleHideAll}
+        />
       )}
 
       {loading ? (
-        <div className="direct-rooms-frame is-empty">
-          <p className="empty-text">Загрузка...</p>
-        </div>
+        <div className="direct-rooms-frame is-empty"><p className="empty-text">Загрузка...</p></div>
       ) : searchOpen && searchMode === 'messages' ? (
-        <Dmhits
-          rooms={rooms}
-          currentAuthor={currentAuthor}
-          searchQuery={searchQuery}
-          onSelectHit={(peer, msgId) => handleOpenRoom(peer, msgId)}
-        />
+        <Dmhits rooms={rooms} currentAuthor={currentAuthor} searchQuery={searchQuery} onSelectHit={(peer, msgId) => handleOpenRoom(peer, msgId)} />
       ) : rooms.length === 0 ? (
-        <div className="direct-rooms-frame is-empty">
-          <p className="empty-text">Пока пусто</p>
-        </div>
+        <div className="direct-rooms-frame is-empty"><p className="empty-text">Пока пусто</p></div>
       ) : filteredRooms.length === 0 ? (
-        <div className="direct-rooms-frame is-empty">
-          <p className="empty-text">Ничего не найдено</p>
-        </div>
+        <div className="direct-rooms-frame is-empty"><p className="empty-text">Ничего не найдено</p></div>
       ) : (
         <div className="direct-rooms-list">
-          {filteredRooms.map((r) => (
-            <div
-              key={r.roomKey}
-              className="direct-room-card"
-              onClick={() => handleOpenRoom(r.peerAuthor)}
-            >
-              <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
-                {r.peerAvatar ? (
-                  <img src={r.peerAvatar} alt={r.peerAuthor} />
-                ) : (
-                  <SparkArt />
-                )}
-              </div>
-
-              <div className="direct-room-body">
-                <div className="direct-room-row">
-                  <span className="direct-room-name">{r.peerAuthor}</span>
-                  {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+          {filteredRooms.map((r) => {
+            const shownName = r.peerDisplayNick || r.peerAuthor;
+            return (
+              <div key={r.roomKey} className="direct-room-card" onClick={() => handleOpenRoom(r.peerAuthor)}>
+                <div className={`direct-room-avatar ${!r.peerAvatar ? 'is-placeholder' : ''}`}>
+                  {r.peerAvatar ? <img src={r.peerAvatar} alt={shownName} /> : <SparkArt />}
                 </div>
-
-                <div className="direct-room-row">
-                  {r.draftText ? (
-                    <span className="direct-room-last">
-                      <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>
-                        Черновик:{' '}
+                <div className="direct-room-body">
+                  <div className="direct-room-row">
+                    <span className="direct-room-name">{shownName}</span>
+                    {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+                  </div>
+                  <div className="direct-room-row">
+                    {r.draftText ? (
+                      <span className="direct-room-last">
+                        <span style={{ color: 'var(--t-danger-text)', fontWeight: 700 }}>Черновик: </span>
+                        {r.draftText}
                       </span>
-                      {r.draftText}
-                    </span>
-                  ) : (
-                    <span className="direct-room-last">{r.lastText}</span>
-                  )}
-                  {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
+                    ) : (
+                      <span className="direct-room-last">{r.lastText}</span>
+                    )}
+                    {r.lastTime && <span className="direct-room-time">{r.lastTime}</span>}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

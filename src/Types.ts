@@ -4,6 +4,10 @@ export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | '
 
 export type ProfileBios = Partial<Record<ProfileThemeId, string>>;
 
+export type ProfileNicks = Partial<Record<ProfileThemeId, string>>;
+
+export type NickDisplayMode = 'category' | 'theme';
+
 export type UserGender = 'male' | 'female';
 
 export type RouteView =

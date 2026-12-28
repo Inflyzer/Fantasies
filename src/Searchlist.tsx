@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './Client';
+import { type CategoryId } from './Types';
+import { fetchUserIdentities, formatAuthorNick, type UserIdentityRecord } from './Identity';
 import { SparkArt } from './Arts';
 
 interface Props {
   messages: { id: string; author: string; text: string; created_at: string }[];
   currentAuthor: string;
+  category?: CategoryId;
   searchQuery: string;
   formatMsgTime: (iso: string) => string;
   renderHighlighted: (text: string, query: string) => React.ReactNode;
@@ -14,12 +16,13 @@ interface Props {
 export default function Searchlist({
   messages,
   currentAuthor,
+  category,
   searchQuery,
   formatMsgTime,
   renderHighlighted,
   onSelectResult,
 }: Props) {
-  const [avatarsMap, setAvatarsMap] = useState<Record<string, string>>({});
+  const [identities, setIdentities] = useState<Map<string, UserIdentityRecord>>(new Map());
 
   const q = searchQuery.trim().toLowerCase();
   const matches = q
@@ -35,18 +38,9 @@ export default function Searchlist({
     const authors = Array.from(new Set(matches.map((m) => m.author).filter(Boolean)));
     if (authors.length === 0) return;
 
-    supabase
-      .from('user_avatars')
-      .select('author, url')
-      .in('author', authors)
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        const next: Record<string, string> = {};
-        for (const row of data) {
-          if (row.author && row.url) next[row.author.toLowerCase()] = row.url;
-        }
-        setAvatarsMap((prev) => ({ ...prev, ...next }));
-      });
+    fetchUserIdentities(authors).then((map) => {
+      if (!cancelled) setIdentities(map);
+    });
 
     return () => {
       cancelled = true;
@@ -73,8 +67,16 @@ export default function Searchlist({
     <div className="chat-search-results">
       {matches.map((m) => {
         const isMine = m.author === currentAuthor;
-        const avatarUrl = avatarsMap[m.author.toLowerCase()];
-        const senderLabel = isMine ? 'Ты' : m.author;
+        const rec = identities.get(m.author.toLowerCase());
+        const avatarUrl = rec?.avatarUrl || null;
+        const senderLabel = isMine
+          ? 'Ты'
+          : formatAuthorNick(
+              m.author,
+              rec,
+              category ? 'category' : 'direct',
+              category
+            );
         return (
           <div
             key={m.id}

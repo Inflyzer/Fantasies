@@ -7,6 +7,7 @@ interface Props {
   msg: ChatMessage;
   isMine: boolean;
   isDirect: boolean;
+  displayAuthor?: string;
   avatarUrl?: string;
   isActiveMatch: boolean;
   isMenuTarget: boolean;
@@ -45,6 +46,7 @@ export default function Bubble({
   msg,
   isMine,
   isDirect,
+  displayAuthor,
   avatarUrl,
   isActiveMatch,
   isMenuTarget,
@@ -58,6 +60,7 @@ export default function Bubble({
   const files = getOrderedFiles(msg);
   const hasText = Boolean(msg.text && msg.text.trim());
   const canOpenMenu = isMine || hasText;
+  const shownName = displayAuthor || msg.author;
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -120,9 +123,9 @@ export default function Bubble({
         type="button"
         className={`chat-msg-avatar ${!avatarUrl ? 'is-placeholder' : ''}`}
         onClick={() => openAuthorProfile(msg.author)}
-        aria-label={`Страница ${msg.author}`}
+        aria-label={`Страница ${shownName}`}
       >
-        {avatarUrl ? <img src={avatarUrl} alt={msg.author} /> : <SparkArt />}
+        {avatarUrl ? <img src={avatarUrl} alt={shownName} /> : <SparkArt />}
       </button>
 
       <div
@@ -132,7 +135,7 @@ export default function Bubble({
           isActiveMatch ? 'is-search-focus' : ''
         } ${isMenuTarget ? 'is-menu-target' : ''}`}
       >
-        <div className="chat-msg-author">{msg.author}</div>
+        <div className="chat-msg-author">{shownName}</div>
         {files.map((f, i) => (
           <MsgFile key={i} file={f} onPreview={onPreviewImg} />
         ))}

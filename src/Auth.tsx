@@ -10,7 +10,14 @@ interface PasswordInputProps {
   marginBottom?: number;
 }
 
-function PasswordInput({ value, placeholder, show, onToggle, onChange, marginBottom = 18 }: PasswordInputProps) {
+function PasswordInput({
+  value,
+  placeholder,
+  show,
+  onToggle,
+  onChange,
+  marginBottom = 18,
+}: PasswordInputProps) {
   return (
     <div className="input-wrapper" style={{ marginBottom }}>
       <input
@@ -41,20 +48,20 @@ function PasswordInput({ value, placeholder, show, onToggle, onChange, marginBot
 
 function formatAuthError(message: string): string {
   const msg = message.toLowerCase();
-  if (msg.includes('invalid login credentials')) return 'Неверный ник или пароль';
-  if (msg.includes('user already registered')) return 'Этот ник уже занят';
+  if (msg.includes('invalid login credentials')) return 'Неверная почта или пароль';
+  if (msg.includes('user already registered')) return 'Эта почта уже зарегистрирована';
   if (msg.includes('rate limit') || msg.includes('too many requests')) {
     return 'Слишком много попыток. Попробуйте позже';
   }
   if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
-    return 'Ник должен содержать только латинские буквы, цифры, «_» или «-»';
+    return 'Введите корректный адрес электронной почты';
   }
   return 'Ошибка авторизации: ' + message;
 }
 
 export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?: string }) {
   const [isReg, setIsReg] = useState(false);
-  const [nick, setNick] = useState('');
+  const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -65,19 +72,18 @@ export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?:
     e.preventDefault();
     setErr('');
 
-    const cleanNick = nick.trim();
-    if (!cleanNick) return setErr('Введите ник');
-    if (!/^[a-zA-Z0-9_-]+$/.test(cleanNick)) {
-      return setErr('Ник должен содержать только латинские буквы, цифры, «_» или «-»');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return setErr('Введите почту');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return setErr('Введите корректный адрес электронной почты');
     }
     if (pass.length < 6) return setErr('Пароль должен быть от 6 символов');
     if (isReg && pass !== confirmPass) return setErr('Пароли не совпадают');
 
     setLoading(true);
-    const email = `${cleanNick.toLowerCase()}@app.local`;
     const res = isReg
-      ? await supabase.auth.signUp({ email, password: pass, options: { data: { display_name: cleanNick } } })
-      : await supabase.auth.signInWithPassword({ email, password: pass });
+      ? await supabase.auth.signUp({ email: cleanEmail, password: pass })
+      : await supabase.auth.signInWithPassword({ email: cleanEmail, password: pass });
     setLoading(false);
 
     if (res.error) setErr(formatAuthError(res.error.message));
@@ -97,9 +103,11 @@ export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?:
 
         <input
           className="input"
-          placeholder="Ник (латиницей)"
-          value={nick}
-          onChange={(e) => setNick(e.target.value)}
+          type="email"
+          autoComplete="email"
+          placeholder="Почта"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
 
         <PasswordInput
