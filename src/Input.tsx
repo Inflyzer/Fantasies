@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type PendingFileItem } from './Types';
 import { useVoiceRecorder, formatVoiceDuration } from './Mic';
-import AudioPlayer from './Audio';
+import { useHistoryGuard } from './History';
 import PendingGallery from './Pending';
+import EmojiBar from './Emoji';
 
 interface Props {
   text: string;
@@ -31,10 +32,26 @@ export default function ChatInputBar({
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
   const voice = useVoiceRecorder((audioFile) => {
     onFilesSelect([audioFile]);
   });
+
+  useHistoryGuard(emojiOpen, '__chatEmojiPanel', () => {
+    setEmojiOpen(false);
+    return true;
+  });
+
+  useEffect(() => {
+    if (voice.recording && emojiOpen) {
+      if (window.history.state?.__chatEmojiPanel) {
+        window.history.back();
+      } else {
+        setEmojiOpen(false);
+      }
+    }
+  }, [voice.recording, emojiOpen]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -47,16 +64,39 @@ export default function ChatInputBar({
   const isAnyUploading = pendingFiles.some((f) => f.uploading);
   const hasContent = Boolean(text.trim()) || pendingFiles.length > 0;
   const canSend = !sending && !isAnyUploading && hasContent;
-  const showMicButton = !editingMsgId && !hasContent && !sending;
 
-  const voiceDraft =
-    pendingFiles.length === 1 &&
-    pendingFiles[0].type.startsWith('audio/') &&
-    pendingFiles[0].name.startsWith('voice_')
-      ? pendingFiles[0]
-      : null;
+  const closeEmoji = () => {
+    if (!emojiOpen) return;
+    if (window.history.state?.__chatEmojiPanel) {
+      window.history.back();
+      return;
+    }
+    setEmojiOpen(false);
+  };
 
-  const otherPendingFiles = voiceDraft ? [] : pendingFiles;
+  const handleOpenEmoji = () => {
+    textareaRef.current?.blur();
+    setEmojiOpen(true);
+  };
+
+  const handlePickEmoji = (em: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      if (text.length + em.length <= 500) onTextChange(text + em);
+      return;
+    }
+    const start = typeof el.selectionStart === 'number' ? el.selectionStart : text.length;
+    const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : text.length;
+    const next = text.slice(0, start) + em + text.slice(end);
+    if (next.length > 500) return;
+    onTextChange(next);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      const pos = start + em.length;
+      textareaRef.current.selectionStart = pos;
+      textareaRef.current.selectionEnd = pos;
+    });
+  };
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
@@ -71,8 +111,21 @@ export default function ChatInputBar({
     if (valid.length > 0) onFilesSelect(valid);
   };
 
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSend) return;
+    if (emojiOpen) {
+      if (window.history.state?.__chatEmojiPanel) {
+        window.history.back();
+      } else {
+        setEmojiOpen(false);
+      }
+    }
+    onSubmit(e);
+  };
+
   return (
-    <>
+    <div className="chat-composer">
       {editingMsgId && (
         <div className="chat-edit-banner">
           <span>Редактирование сообщения</span>
@@ -82,155 +135,126 @@ export default function ChatInputBar({
         </div>
       )}
 
-      <PendingGallery items={otherPendingFiles} onRemove={onRemoveFile} />
+      <PendingGallery items={pendingFiles} onRemove={onRemoveFile} />
 
-      {voice.recording ? (
-        <div className="chat-form">
-          <button
-            type="button"
-            className="chat-voice-cancel-btn"
-            onClick={voice.cancel}
-            title="Удалить запись"
-          >
-            ✕
-          </button>
+      <form className="chat-form-col" autoComplete="off" onSubmit={handleFormSubmit}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFilePick}
+        />
 
-          <div className="chat-voice-bar">
-            <span className={`chat-voice-dot ${voice.paused ? 'is-paused' : ''}`} />
-            <span className="chat-voice-timer">{formatVoiceDuration(voice.seconds)}</span>
-            <span className="chat-voice-label">
-              {voice.paused ? 'Пауза' : 'Запись...'}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            className="chat-mic-btn"
-            onClick={voice.togglePause}
-            title={voice.paused ? 'Продолжить запись' : 'Поставить на паузу'}
-            aria-label={voice.paused ? 'Продолжить запись' : 'Поставить на паузу'}
-          >
-            {voice.paused ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="6,4 20,12 6,20" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="5" width="4" height="14" rx="1.2" />
-                <rect x="14" y="5" width="4" height="14" rx="1.2" />
-              </svg>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className="chat-send-btn"
-            onClick={voice.finishForPreview}
-            title="Завершить и прослушать"
-            aria-label="Завершить и прослушать"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-            </svg>
-          </button>
-        </div>
-      ) : voiceDraft ? (
-        voiceDraft.uploading ? (
-          <div className="chat-form">
-            <button
-              type="button"
-              className="chat-voice-cancel-btn"
-              onClick={() => onRemoveFile(voiceDraft.id)}
-              title="Отменить загрузку"
-            >
-              ✕
-            </button>
-
-            <div className="chat-voice-preview">
-              <span className="chat-voice-label">Загрузка...</span>
-              <div className="pending-bar" style={{ flex: 1 }}>
-                <div className="pending-bar-fill" style={{ width: `${voiceDraft.progress}%` }} />
-              </div>
-              <span className="chat-voice-upload-pct">{voiceDraft.progress}%</span>
-            </div>
-          </div>
-        ) : (
-          <form className="chat-form" autoComplete="off" onSubmit={onSubmit}>
-            <button
-              type="button"
-              className="chat-voice-cancel-btn"
-              onClick={() => onRemoveFile(voiceDraft.id)}
-              disabled={sending}
-              title="Удалить голосовое"
-            >
-              ✕
-            </button>
-
-            <div className="chat-voice-preview">
-              <AudioPlayer src={voiceDraft.previewUrl} compact />
-            </div>
-
-            <button
-              type="submit"
-              className="chat-send-btn"
-              disabled={sending}
-              title="Отправить голосовое"
-            >
-              {sending ? '⏳' : '↑'}
-            </button>
-          </form>
-        )
-      ) : (
-        <form className="chat-form" autoComplete="off" onSubmit={onSubmit}>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            style={{ display: 'none' }}
-            onChange={handleFilePick}
+        <div className="chat-input-wrap" onClick={closeEmoji}>
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            name="chat_message_body"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="sentences"
+            spellCheck={false}
+            enterKeyHint="enter"
+            data-form-type="other"
+            data-lpignore="true"
+            className="chat-input"
+            placeholder={
+              editingMsgId
+                ? 'Новый текст сообщения...'
+                : pendingFiles.length > 0
+                ? 'Добавить подпись...'
+                : 'Написать сообщение...'
+            }
+            value={text}
+            onFocus={closeEmoji}
+            onChange={(e) => onTextChange(e.target.value)}
+            disabled={sending}
+            maxLength={500}
           />
-          {!editingMsgId && (
+        </div>
+
+        {voice.recording ? (
+          <div className="chat-bottom-row">
+            <button
+              type="button"
+              className="chat-voice-cancel-btn"
+              onClick={voice.cancel}
+              title="Удалить запись"
+            >
+              ✕
+            </button>
+
+            <div className="chat-voice-bar">
+              <span className={`chat-voice-dot ${voice.paused ? 'is-paused' : ''}`} />
+              <span className="chat-voice-timer">{formatVoiceDuration(voice.seconds)}</span>
+              <span className="chat-voice-label">
+                {voice.paused ? 'Пауза' : 'Запись...'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="chat-mic-btn"
+              onClick={voice.togglePause}
+              title={voice.paused ? 'Продолжить запись' : 'Поставить на паузу'}
+              aria-label={voice.paused ? 'Продолжить запись' : 'Поставить на паузу'}
+            >
+              {voice.paused ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6,4 20,12 6,20" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1.2" />
+                  <rect x="14" y="5" width="4" height="14" rx="1.2" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="chat-send-btn"
+              onClick={voice.finishForPreview}
+              title="Завершить запись"
+              aria-label="Завершить запись"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+            </button>
+          </div>
+        ) : emojiOpen ? (
+          <EmojiBar onPick={handlePickEmoji} />
+        ) : (
+          <div className="chat-bottom-row chat-actions-4">
             <button
               type="button"
               className="chat-attach-btn"
               onClick={() => fileInputRef.current?.click()}
-              disabled={sending}
+              disabled={sending || Boolean(editingMsgId)}
               title="Прикрепить файлы"
+              aria-label="Прикрепить файлы"
             >
               📎
             </button>
-          )}
-          <div className="chat-input-wrap">
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              name="chat_message_body"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="sentences"
-              spellCheck={false}
-              enterKeyHint="enter"
-              data-form-type="other"
-              data-lpignore="true"
-              className="chat-input"
-              placeholder={
-                editingMsgId
-                  ? 'Новый текст сообщения...'
-                  : pendingFiles.length > 0
-                  ? 'Добавить подпись...'
-                  : 'Написать сообщение...'
-              }
-              value={text}
-              onChange={(e) => onTextChange(e.target.value)}
+
+            <button
+              type="button"
+              className="chat-emoji-trigger-btn"
+              onClick={handleOpenEmoji}
               disabled={sending}
-              maxLength={500}
-            />
-          </div>
-          {showMicButton ? (
+              title="Смайлы"
+              aria-label="Смайлы"
+            >
+              😊
+            </button>
+
             <button
               type="button"
               className="chat-mic-btn"
               onClick={voice.start}
+              disabled={sending || Boolean(editingMsgId)}
               title="Записать голосовое сообщение"
               aria-label="Записать голосовое сообщение"
             >
@@ -241,13 +265,19 @@ export default function ChatInputBar({
                 <line x1="8" y1="21" x2="16" y2="21" />
               </svg>
             </button>
-          ) : (
-            <button type="submit" className="chat-send-btn" disabled={!canSend}>
+
+            <button
+              type="submit"
+              className="chat-send-btn"
+              disabled={!canSend}
+              title={editingMsgId ? 'Сохранить' : 'Отправить'}
+              aria-label={editingMsgId ? 'Сохранить' : 'Отправить'}
+            >
               {sending ? '⏳' : editingMsgId ? '✓' : '↑'}
             </button>
-          )}
-        </form>
-      )}
-    </>
+          </div>
+        )}
+      </form>
+    </div>
   );
 }

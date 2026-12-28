@@ -12,52 +12,86 @@ export default function PendingGallery({ items, onRemove }: Props) {
 
   if (items.length === 0) return null;
 
+  const mediaItems = items.filter((it) => !it.type.startsWith('audio/'));
+  const audioItems = items.filter((it) => it.type.startsWith('audio/'));
+
   return (
     <>
-      <div className="pending-gallery">
-        {items.map((item) => {
-          const isImg = item.type.startsWith('image/');
-          const isVid = item.type.startsWith('video/');
-          const isAud = item.type.startsWith('audio/');
-          return (
-            <div key={item.id} className="pending-thumb" onClick={() => setInspectItem(item)}>
-              {isImg ? (
-                <img src={item.previewUrl} alt={item.name} />
-              ) : isVid ? (
-                <video src={item.previewUrl} muted playsInline />
-              ) : (
-                <div className="pending-doc">
-                  <span>{isAud ? '🎤' : '📄'}</span>
-                  <small>{isAud ? 'Аудио' : item.name}</small>
-                </div>
-              )}
+      {mediaItems.length > 0 && (
+        <div className="pending-gallery">
+          {mediaItems.map((item) => {
+            const isImg = item.type.startsWith('image/');
+            const isVid = item.type.startsWith('video/');
+            return (
+              <div key={item.id} className="pending-thumb" onClick={() => setInspectItem(item)}>
+                {isImg ? (
+                  <img src={item.previewUrl} alt={item.name} />
+                ) : isVid ? (
+                  <video src={item.previewUrl} muted playsInline />
+                ) : (
+                  <div className="pending-doc">
+                    <span>📄</span>
+                    <small>{item.name}</small>
+                  </div>
+                )}
 
-              {isVid && <span className="pending-vid-badge">▶</span>}
+                {isVid && <span className="pending-vid-badge">▶</span>}
 
-              {item.uploading && (
-                <div className="pending-overlay">
-                  <span>{item.progress}%</span>
-                  <div className="pending-bar">
+                {item.uploading && (
+                  <div className="pending-overlay">
+                    <span>{item.progress}%</span>
+                    <div className="pending-bar">
+                      <div className="pending-bar-fill" style={{ width: `${item.progress}%` }} />
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="pending-remove-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove(item.id);
+                  }}
+                  title="Удалить файл"
+                >
+                  ✕
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {audioItems.length > 0 && (
+        <div className="pending-audio-list">
+          {audioItems.map((item) => (
+            <div key={item.id} className="pending-audio-row">
+              {item.uploading ? (
+                <div className="pending-audio-uploading">
+                  <span className="chat-voice-label">Загрузка аудио...</span>
+                  <div className="pending-bar" style={{ flex: 1 }}>
                     <div className="pending-bar-fill" style={{ width: `${item.progress}%` }} />
                   </div>
+                  <span className="chat-voice-upload-pct">{item.progress}%</span>
                 </div>
+              ) : (
+                <AudioPlayer src={item.previewUrl} compact />
               )}
 
               <button
                 type="button"
-                className="pending-remove-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemove(item.id);
-                }}
-                title="Удалить файл"
+                className="pending-audio-remove"
+                onClick={() => onRemove(item.id)}
+                title="Удалить аудио"
+                aria-label="Удалить аудио"
               >
                 ✕
               </button>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
       {inspectItem && (
         <div className="img-lightbox" onClick={() => setInspectItem(null)}>
@@ -72,10 +106,6 @@ export default function PendingGallery({ items, onRemove }: Props) {
             />
           ) : inspectItem.type.startsWith('image/') ? (
             <img src={inspectItem.previewUrl} alt={inspectItem.name} />
-          ) : inspectItem.type.startsWith('audio/') ? (
-            <div className="glass-box" onClick={(e) => e.stopPropagation()}>
-              <AudioPlayer src={inspectItem.previewUrl} />
-            </div>
           ) : (
             <div className="glass-box" style={{ textAlign: 'center' }}>
               {inspectItem.name}
