@@ -26,9 +26,30 @@
   box-sizing: border-box;
 }
 
-.pending-audio-list {
+.pending-audio-box {
   position: relative;
   z-index: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pending-audio-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.pending-audio-list {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -37,22 +58,7 @@
   margin: 0;
   padding: 0;
   gap: 0;
-  border-radius: 12px;
-  background: transparent !important;
-  border: none !important;
-  flex-shrink: 0;
-  box-sizing: border-box;
-}
-
-.pending-audio-list::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 12px;
   background: var(--t-card);
-  border: 1px solid var(--t-border);
-  pointer-events: none;
   box-sizing: border-box;
 }
 
