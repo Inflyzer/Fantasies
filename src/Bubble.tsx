@@ -18,12 +18,22 @@ interface Props {
   onOpenMenu: (msg: ChatMessage, isMine: boolean) => void;
 }
 
-function getFiles(m: ChatMessage): AttachmentItem[] {
-  if (Array.isArray(m.attachments) && m.attachments.length > 0) return m.attachments;
-  if (m.file_url) {
-    return [{ url: m.file_url, name: m.file_name || 'Файл', type: m.file_type || '' }];
+function getOrderedFiles(m: ChatMessage): AttachmentItem[] {
+  let raw: AttachmentItem[] = [];
+  if (Array.isArray(m.attachments) && m.attachments.length > 0) {
+    raw = m.attachments;
+  } else if (m.file_url) {
+    raw = [{ url: m.file_url, name: m.file_name || 'Файл', type: m.file_type || '' }];
   }
-  return [];
+  if (raw.length <= 1) return raw;
+
+  const media: AttachmentItem[] = [];
+  const audio: AttachmentItem[] = [];
+  for (const item of raw) {
+    if ((item.type || '').startsWith('audio/')) audio.push(item);
+    else media.push(item);
+  }
+  return [...media, ...audio];
 }
 
 function openAuthorProfile(author: string) {
@@ -45,7 +55,7 @@ export default function Bubble({
   onPreviewImg,
   onOpenMenu,
 }: Props) {
-  const files = getFiles(msg);
+  const files = getOrderedFiles(msg);
   const hasText = Boolean(msg.text && msg.text.trim());
   const canOpenMenu = isMine || hasText;
 
