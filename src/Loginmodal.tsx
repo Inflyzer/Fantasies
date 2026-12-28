@@ -6,7 +6,7 @@ interface Props {
   currentLogin: string | null;
   saving: boolean;
   onClose: () => void;
-  onSave: (nextLogin: string | null) => Promise<boolean>;
+  onSave: (login: string | null) => Promise<boolean>;
 }
 
 export default function Loginmodal({
@@ -16,40 +16,11 @@ export default function Loginmodal({
   onClose,
   onSave,
 }: Props) {
-  const [draftLogin, setDraftLogin] = useState(currentLogin || '');
-  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
+  const [draft, setDraft] = useState(currentLogin || '');
 
   useEffect(() => {
-    if (open) setDraftLogin(currentLogin || '');
+    if (open) setDraft(currentLogin || '');
   }, [open, currentLogin]);
-
-  useEffect(() => {
-    if (!open) {
-      setVvBox(null);
-      return;
-    }
-
-    const syncViewport = () => {
-      const vv = window.visualViewport;
-      if (vv) {
-        setVvBox({ top: vv.offsetTop, height: vv.height });
-      } else {
-        setVvBox({ top: 0, height: window.innerHeight });
-      }
-    };
-
-    syncViewport();
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
-    return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-    };
-  }, [open]);
 
   useHistoryGuard(open, '__loginModal', () => {
     onClose();
@@ -59,6 +30,7 @@ export default function Loginmodal({
   if (!open) return null;
 
   const handleClose = () => {
+    if (saving) return;
     if (window.history.state?.__loginModal) {
       window.history.back();
       return;
@@ -66,32 +38,32 @@ export default function Loginmodal({
     onClose();
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await onSave(draftLogin);
+    if (saving) return;
+    const clean = draft.trim();
+    if (!clean) return;
+    const ok = await onSave(clean);
     if (ok) handleClose();
   };
 
   const handleDelete = async () => {
+    if (saving) return;
     if (!confirm('Удалить логин? Входить можно будет только по почте.')) return;
     const ok = await onSave(null);
     if (ok) handleClose();
   };
 
   return (
-    <div
-      className="bio-modal-backdrop"
-      style={vvBox ? { top: `${vvBox.top}px`, height: `${vvBox.height}px` } : undefined}
-      onClick={handleClose}
-    >
+    <div className="city-modal-backdrop" onClick={handleClose}>
       <form
-        className="glass-box bio-modal-box"
+        className="glass-box city-modal-box"
         autoComplete="off"
-        onSubmit={handleSave}
+        onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="city-modal-head">
-          <h3 className="city-modal-title">{currentLogin ? 'Изменить логин' : 'Добавить логин'}</h3>
+          <h3 className="city-modal-title">Логин</h3>
           <button
             type="button"
             className="city-modal-close"
@@ -102,34 +74,29 @@ export default function Loginmodal({
           </button>
         </div>
 
-        <div className="bio-textarea-wrap">
-          <input
-            type="text"
-            name="no_autofill_custom_login"
-            autoComplete="one-time-code"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            data-form-type="other"
-            data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
-            className="input"
-            style={{ marginBottom: 0 }}
-            placeholder="От 3 до 20 символов (без @)"
-            value={draftLogin}
-            maxLength={20}
-            autoFocus
-            onChange={(e) => setDraftLogin(e.target.value)}
-          />
-          <div className="bio-char-counter">{draftLogin.trim().length} / 20</div>
-        </div>
+        <input
+          className="input"
+          type="text"
+          name="account_handle_caption"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          data-form-type="other"
+          data-lpignore="true"
+          style={{ marginBottom: 0 }}
+          placeholder="От 3 до 20 символов (без @)"
+          value={draft}
+          maxLength={20}
+          autoFocus
+          onChange={(e) => setDraft(e.target.value)}
+        />
 
         <button
           type="submit"
           className="btn-pink"
-          style={{ padding: '11px', fontSize: 15 }}
-          disabled={saving || !draftLogin.trim()}
+          style={{ padding: '12px', fontSize: 15 }}
+          disabled={saving || !draft.trim()}
         >
           {saving ? 'Сохраняем...' : 'Сохранить'}
         </button>
@@ -141,7 +108,7 @@ export default function Loginmodal({
             disabled={saving}
             onClick={handleDelete}
           >
-            {saving ? 'Сохраняем...' : 'Удалить логин'}
+            {saving ? 'Удаляем...' : 'Удалить логин'}
           </button>
         )}
       </form>

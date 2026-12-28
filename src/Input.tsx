@@ -147,16 +147,14 @@ export default function ChatInputBar({
           <textarea
             ref={textareaRef}
             rows={1}
-            name="no_autofill_msg"
-            autoComplete="one-time-code"
+            name="chat_message_body"
+            autoComplete="off"
             autoCorrect="off"
             autoCapitalize="sentences"
             spellCheck={false}
             enterKeyHint="enter"
             data-form-type="other"
             data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
             className="chat-input"
             placeholder={
               editingMsgId

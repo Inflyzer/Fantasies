@@ -164,17 +164,14 @@ export default function DirectRooms({
             <input
               ref={searchInputRef}
               type="text"
-              inputMode="search"
-              name="no_autofill_dm_search"
-              autoComplete="one-time-code"
+              name="dialog_filter_phrase"
+              autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
               enterKeyHint="search"
               data-form-type="other"
               data-lpignore="true"
-              data-1p-ignore="true"
-              data-bwignore="true"
               className="chat-search-input"
               placeholder={searchMode === 'peers' ? 'Поиск по имени...' : 'Поиск по сообщениям...'}
               value={searchQuery}

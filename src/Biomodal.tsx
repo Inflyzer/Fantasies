@@ -100,14 +100,12 @@ export default function Biomodal({
         <div className="bio-textarea-wrap">
           <textarea
             className="input bio-textarea"
-            name="no_autofill_bio"
-            autoComplete="one-time-code"
+            name="profile_story_body"
+            autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
             data-form-type="other"
             data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
             placeholder="Напиши о себе..."
             value={draftBio}
             maxLength={1000}
