@@ -211,7 +211,7 @@ export default function ChatList({
       const distanceFromBottom =
         container.scrollHeight - container.scrollTop - container.clientHeight;
       if (isMineNew || distanceFromBottom < 180) {
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        container.scrollTop = container.scrollHeight;
       }
     }
 
@@ -352,6 +352,8 @@ export default function ChatList({
           );
         })
       )}
+
+      <div className="chat-bottom-anchor" aria-hidden="true" />
 
       {activeMsg && (
         <MsgModal

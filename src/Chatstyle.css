@@ -45,6 +45,7 @@ body.kb-open .chat-overlay {
   min-height: 0;
   margin: 0;
   overflow-y: auto;
+  overflow-anchor: auto;
   padding: 12px;
   border-radius: 12px;
   background: var(--t-card);
@@ -53,6 +54,18 @@ body.kb-open .chat-overlay {
   flex-direction: column;
   gap: 8px;
   box-sizing: border-box;
+}
+
+.chat-messages > * {
+  overflow-anchor: none;
+}
+
+.chat-bottom-anchor {
+  overflow-anchor: auto;
+  height: 1px;
+  min-height: 1px;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
 .chat-empty {
@@ -246,13 +259,23 @@ body.kb-open .chat-overlay {
 }
 
 @keyframes msgModalFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes msgModalPop {
-  from { opacity: 0; transform: scale(0.92); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .chat-msg-author {
