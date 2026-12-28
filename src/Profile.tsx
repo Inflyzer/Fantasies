@@ -1,17 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import { type ProfileThemeId, type RouteView } from './Types';
+import { getProfileDisplayNick } from './Nicks';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
-import { DEFAULT_THEME_NICKS, getNickForTheme } from './Nicks';
 import { useProfilePhotos } from './Albumhook';
 import Profilehead from './Profilehead';
 import Stage from './Stage';
 import Biomodal from './Biomodal';
-import Nickmodal from './Nickmodal';
-import Settingsmodal from './Settingsmodal';
 import Citymodal from './Citymodal';
 import Gendermodal from './Gendermodal';
 import Agemodal from './Agemodal';
+import Settingsmodal from './Settingsmodal';
 import Album from './Album';
 
 interface Props {
@@ -57,7 +56,6 @@ export default function Profile({
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
   const [ageModalOpen, setAgeModalOpen] = useState(false);
   const [bioModalOpen, setBioModalOpen] = useState(false);
-  const [nickModalOpen, setNickModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
   const isOwnPage = profileAuthor.toLowerCase() === currentAuthor.toLowerCase();
@@ -116,15 +114,12 @@ export default function Profile({
     }
   };
 
+  const currentDisplayNick = getProfileDisplayNick(nicks, profileTheme);
   const currentBioText = bios[profileTheme] || '';
-  const currentThemeNick = getNickForTheme(nicks, profileTheme);
-  const customNickForTheme = nicks[profileTheme] || '';
-  const defaultNickForTheme = DEFAULT_THEME_NICKS[profileTheme];
-
   const { isCopied, triggerShare } = useShareCopy();
 
   const handleShare = () => {
-    triggerShare(buildProfileShareUrl(profileAuthor), `Страница пользователя ${currentThemeNick}`);
+    triggerShare(buildProfileShareUrl(profileAuthor), `Страница пользователя ${currentDisplayNick}`);
   };
 
   const handleBack = () => {
@@ -138,17 +133,18 @@ export default function Profile({
   return (
     <div className="feed-container profile-page-wrap">
       <Profilehead
-        displayNick={currentThemeNick}
+        displayNick={currentDisplayNick}
         isOwner={isOwner}
         myCount={myCount}
         profileTheme={profileTheme}
+        savingNick={savingNick}
         copied={isCopied()}
         onBack={handleBack}
         onOpenGallery={() => onAlbumChange('grid', 0, false)}
-        onEditNick={() => isOwner && setNickModalOpen(true)}
-        onOpenSettings={() => isOwner && setSettingsModalOpen(true)}
+        onSaveNick={(rawNick) => updateNick(profileTheme, rawNick)}
         onSelectTheme={handleThemeSelect}
         onGoTo={onGoTo}
+        onOpenSettings={() => setSettingsModalOpen(true)}
         onOpenDirect={() => onOpenDirectWith(profileAuthor)}
         onShare={handleShare}
         onSignOut={onSignOut}
@@ -156,7 +152,7 @@ export default function Profile({
       />
 
       <Stage
-        profileAuthor={currentThemeNick}
+        profileAuthor={profileAuthor}
         photos={photos}
         avatarUrl={avatarUrl}
         city={city}
@@ -175,15 +171,6 @@ export default function Profile({
 
       {isOwner && (
         <>
-          <Nickmodal
-            open={nickModalOpen}
-            initialNick={customNickForTheme}
-            defaultNick={defaultNickForTheme}
-            saving={savingNick}
-            onClose={() => setNickModalOpen(false)}
-            onSave={(text) => updateNick(profileTheme, text)}
-          />
-
           <Settingsmodal
             open={settingsModalOpen}
             nickMode={nickMode}

@@ -12,6 +12,7 @@ import './Composer.css';
 import './Attachstyle.css';
 import './Audiostyle.css';
 import './Herostyle.css';
+import './Nickedit.css';
 import './Gridstyle.css';
 import './Slidecss.css';
 import './Avacrop.css';

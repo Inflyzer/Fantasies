@@ -1,0 +1,41 @@
+.profile-sq-btn.is-confirm {
+  color: #ffffff;
+}
+
+.profile-sq-btn.is-confirm::before {
+  background: var(--t-grad);
+  border-color: var(--t-border-hi);
+}
+
+.profile-sq-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.profile-top-title.is-editing::before {
+  background: var(--t-deep);
+  border-color: var(--t-border-hi);
+  box-shadow: inset 0 0 12px var(--t-glow);
+}
+
+.profile-nick-input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none !important;
+  background: transparent !important;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: center;
+  outline: none !important;
+  box-sizing: border-box;
+}
+
+.profile-nick-input::placeholder {
+  color: var(--t-accent);
+  opacity: 0.65;
+  font-weight: 600;
+}
