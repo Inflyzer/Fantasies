@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST } from './Catalog';
@@ -7,6 +7,7 @@ import {
   applyLocalDraftsToBranchRooms,
   type ChatRoomItem,
 } from './Roomlist';
+import { resolveDisplayWords } from './Stats';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { readCache, writeCache } from './Cache';
 import BranchChat from './Chat';
@@ -15,7 +16,9 @@ import Roomcard from './Roomcard';
 interface Props {
   currentAuthor: string;
   fantasies: Fantasy[];
-  onChatOpenChange?: (isOpen: boolean) => void;
+  activeCategory: CategoryId;
+  activeChatKey: string | null;
+  onSelectChat: (category: CategoryId, comboKey: string | null) => void;
   onUnreadChanged: () => void;
   onGoHome: () => void;
 }
@@ -23,7 +26,9 @@ interface Props {
 export default function MyChats({
   currentAuthor,
   fantasies,
-  onChatOpenChange,
+  activeCategory,
+  activeChatKey,
+  onSelectChat,
   onUnreadChanged,
   onGoHome,
 }: Props) {
@@ -34,18 +39,14 @@ export default function MyChats({
   });
   const [loading, setLoading] = useState(() => readCache<ChatRoomItem[]>(cacheKey) === null);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
-  const [openChat, setOpenChat] = useState<{ category: CategoryId; path: string[] } | null>(null);
   const reloadTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    onChatOpenChange?.(openChat !== null);
-  }, [openChat, onChatOpenChange]);
-
-  useEffect(() => {
-    return () => {
-      onChatOpenChange?.(false);
-    };
-  }, [onChatOpenChange]);
+  const openChatPath = useMemo(() => {
+    if (activeChatKey === null) return null;
+    if (activeChatKey === '__GLOBAL__' || activeChatKey === '') return [];
+    const catFantasies = fantasies.filter((f) => f.category === activeCategory);
+    return resolveDisplayWords(activeChatKey.split('|||').filter(Boolean), catFantasies);
+  }, [activeChatKey, activeCategory, fantasies]);
 
   const load = useCallback(async () => {
     const data = await fetchMyRooms(currentAuthor, fantasies);
@@ -134,6 +135,17 @@ export default function MyChats({
     onUnreadChanged();
   };
 
+  const handleCloseChat = () => {
+    setRooms((prev) => applyLocalDraftsToBranchRooms(prev, currentAuthor));
+    if (window.location.hash.includes('c=')) {
+      window.history.back();
+      return;
+    }
+    onSelectChat(activeCategory, null);
+    load();
+    onUnreadChanged();
+  };
+
   const filteredRooms =
     filterCat === 'all' ? rooms : rooms.filter((r) => r.category === filterCat);
 
@@ -190,7 +202,7 @@ export default function MyChats({
               <Roomcard
                 key={`${r.category}::${r.comboKey}`}
                 room={r}
-                onOpen={(room) => setOpenChat({ category: room.category, path: room.displayPath })}
+                onOpen={(room) => onSelectChat(room.category, room.comboKey)}
                 onToggleLike={toggleLike}
                 onUnsubscribe={unsubscribe}
               />
@@ -199,20 +211,15 @@ export default function MyChats({
         </div>
       )}
 
-      {openChat !== null && (
+      {openChatPath !== null && (
         <BranchChat
-          category={openChat.category}
-          path={openChat.path}
+          category={activeCategory}
+          path={openChatPath}
           currentAuthor={currentAuthor}
           onRead={onUnreadChanged}
-          onClose={() => {
-            setOpenChat(null);
-            setRooms((prev) => applyLocalDraftsToBranchRooms(prev, currentAuthor));
-            load();
-            onUnreadChanged();
-          }}
+          onClose={handleCloseChat}
           onGoHome={() => {
-            setOpenChat(null);
+            onSelectChat(activeCategory, null);
             onUnreadChanged();
             onGoHome();
           }}

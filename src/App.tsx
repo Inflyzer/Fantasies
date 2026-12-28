@@ -23,7 +23,6 @@ export default function App() {
     return saved && VALID_THEMES.includes(saved) ? saved : 'malachite';
   });
   const [guestTheme, setGuestTheme] = useState<ProfileThemeId>('malachite');
-  const [roomChatOpen, setRoomChatOpen] = useState(false);
 
   const handleSelectTheme = (nextTheme: ProfileThemeId) => {
     setProfileTheme(nextTheme);
@@ -57,6 +56,8 @@ export default function App() {
       : s.view === 'profile'
       ? `ptheme-${activeProfileTheme}`
       : `ptheme-${profileTheme}`;
+
+  const isRoomChatOpen = s.view === 'chats' && s.sharedChatKey !== null;
 
   return (
     <div className={`page page-app ${scopeThemeClass}`}>
@@ -98,12 +99,11 @@ export default function App() {
         <MyChats
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
-          onChatOpenChange={setRoomChatOpen}
+          activeCategory={s.category}
+          activeChatKey={s.sharedChatKey}
+          onSelectChat={(cat, key) => s.openRoomChat(cat, key)}
           onUnreadChanged={s.refreshTotalUnread}
-          onGoHome={() => {
-            setRoomChatOpen(false);
-            s.goTo('hub');
-          }}
+          onGoHome={() => s.goTo('hub')}
         />
       ) : s.view === 'bookmarks' ? (
         <Bookmarks
@@ -152,14 +152,11 @@ export default function App() {
         isOwnProfile={isOwnProfile}
         isAlbumOpen={s.albumMode !== null}
         isDirectChatOpen={Boolean(s.directPeer)}
-        isRoomChatOpen={roomChatOpen}
+        isRoomChatOpen={isRoomChatOpen}
         myAvatarUrl={s.myAvatarUrl}
         directUnread={s.directUnread}
         totalUnread={s.totalUnread}
-        onSelect={(next) => {
-          setRoomChatOpen(false);
-          s.goTo(next);
-        }}
+        onSelect={(next) => s.goTo(next)}
       />
 
       <Exit open={s.exitConfirmOpen} onStay={s.handleStayInApp} />
