@@ -56,7 +56,7 @@ function formatMsgTime(iso: string) {
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function renderHighlightedText(text: string, query: string) {
