@@ -135,8 +135,8 @@ export default function Feed({
         </div>
       ) : (
         <div className="nav-actions">
-          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
+          <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
+          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
         </div>
       )}
 
@@ -183,9 +183,8 @@ export default function Feed({
 
       {!loading && !error && currentCards.length > 0 && (
         <div className="search-box">
-          <input
-            className="input search-input"
-            type="text"
+          <textarea
+            rows={1}
             name="feed_filter_phrase"
             autoComplete="off"
             autoCorrect="off"
@@ -193,9 +192,13 @@ export default function Feed({
             enterKeyHint="search"
             data-form-type="other"
             data-lpignore="true"
+            className="input search-input"
             placeholder={`Поиск в этой категории (${currentCards.length})...`}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.preventDefault();
+            }}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>

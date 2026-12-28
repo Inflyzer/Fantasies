@@ -44,7 +44,7 @@ export default function DirectRooms({
   const [searchMode, setSearchMode] = useState<'peers' | 'messages'>('peers');
   const [searchQuery, setSearchQuery] = useState('');
   const reloadTimerRef = useRef<number | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     setOpenPeer(initialPeer ?? null);
@@ -161,13 +161,12 @@ export default function DirectRooms({
         <div className="chat-top-bar">
           <button type="button" className="chat-sq-btn" onClick={handleCloseSearch} aria-label="Закрыть поиск">✕</button>
           <div className="chat-search-field">
-            <input
+            <textarea
               ref={searchInputRef}
-              type="text"
+              rows={1}
               name="dialog_filter_phrase"
               autoComplete="off"
               autoCorrect="off"
-              autoCapitalize="off"
               spellCheck={false}
               enterKeyHint="search"
               data-form-type="other"
@@ -175,7 +174,10 @@ export default function DirectRooms({
               className="chat-search-input"
               placeholder={searchMode === 'peers' ? 'Поиск по имени...' : 'Поиск по сообщениям...'}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+              onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
             />
             {counterLabel && <span className="chat-search-count">{counterLabel}</span>}
           </div>

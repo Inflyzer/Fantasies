@@ -23,7 +23,7 @@ export default function ChatSearchBar({
   onNext,
   onClose,
 }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -37,6 +37,20 @@ export default function ChatSearchBar({
     : viewMode === 'list'
     ? `${totalMatches}`
     : `${activeMatchIndex + 1}/${totalMatches}`;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (viewMode === 'chat' && totalMatches > 0) {
+        onPrev();
+      }
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const clean = e.target.value.replace(/\r?\n/g, ' ');
+    onQueryChange(clean);
+  };
 
   return (
     <div className="chat-top-bar">
@@ -73,9 +87,9 @@ export default function ChatSearchBar({
       </button>
 
       <div className="chat-search-field">
-        <input
+        <textarea
           ref={inputRef}
-          type="text"
+          rows={1}
           name="chat_filter_phrase"
           autoComplete="off"
           autoCorrect="off"
@@ -86,7 +100,8 @@ export default function ChatSearchBar({
           className="chat-search-input"
           placeholder="Поиск по сообщениям..."
           value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
         />
         {counterLabel && <span className="chat-search-counter">{counterLabel}</span>}
       </div>

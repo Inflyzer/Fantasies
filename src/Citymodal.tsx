@@ -65,9 +65,8 @@ export default function Citymodal({
         </div>
 
         <div className="search-box">
-          <input
-            className="input search-input"
-            type="text"
+          <textarea
+            rows={1}
             name="town_filter_phrase"
             autoComplete="off"
             autoCorrect="off"
@@ -75,9 +74,13 @@ export default function Citymodal({
             enterKeyHint="search"
             data-form-type="other"
             data-lpignore="true"
+            className="input search-input"
             placeholder="Поиск города..."
             value={cityQuery}
-            onChange={(e) => setCityQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.preventDefault();
+            }}
+            onChange={(e) => setCityQuery(e.target.value.replace(/\r?\n/g, ' '))}
             autoFocus
           />
           {cityQuery && (

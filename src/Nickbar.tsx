@@ -20,7 +20,7 @@ export default function Nickbar({
   onCancel,
   onConfirm,
 }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -30,7 +30,7 @@ export default function Nickbar({
     el.setSelectionRange(len, len);
   }, []);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       onConfirm();
@@ -38,6 +38,11 @@ export default function Nickbar({
       e.preventDefault();
       onCancel();
     }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const clean = e.target.value.replace(/\r?\n/g, ' ').slice(0, 32);
+    onChange(clean);
   };
 
   return (
@@ -53,13 +58,14 @@ export default function Nickbar({
       </button>
 
       <div className="breadcrumbs profile-top-title is-editing">
-        <input
+        <textarea
           ref={inputRef}
-          type="text"
+          rows={1}
           name="theme_alias_caption"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="done"
           data-form-type="other"
           data-lpignore="true"
           className="profile-nick-input"
@@ -67,7 +73,7 @@ export default function Nickbar({
           maxLength={32}
           disabled={saving}
           placeholder={DEFAULT_THEME_NICKS[profileTheme]}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           aria-label="Ник для текущей темы"
         />
