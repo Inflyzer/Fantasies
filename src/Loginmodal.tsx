@@ -66,13 +66,14 @@ export default function Loginmodal({
     onClose();
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async () => {
+    if (saving) return;
     const ok = await onSave(draftLogin);
     if (ok) handleClose();
   };
 
   const handleClear = async () => {
+    if (saving) return;
     const ok = await onSave(null);
     if (ok) handleClose();
   };
@@ -83,10 +84,8 @@ export default function Loginmodal({
       style={vvBox ? { top: `${vvBox.top}px`, height: `${vvBox.height}px` } : undefined}
       onClick={handleClose}
     >
-      <form
+      <div
         className="glass-box bio-modal-box"
-        autoComplete="off"
-        onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="city-modal-head">
@@ -128,9 +127,7 @@ export default function Loginmodal({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                if (!saving) {
-                  void handleSave(e as unknown as React.FormEvent);
-                }
+                void handleSave();
               }
             }}
             onChange={(e) =>
@@ -141,10 +138,11 @@ export default function Loginmodal({
         </div>
 
         <button
-          type="submit"
+          type="button"
           className="btn-pink"
           style={{ padding: '11px', fontSize: 15 }}
           disabled={saving}
+          onClick={handleSave}
         >
           {saving ? 'Сохраняем...' : 'Сохранить'}
         </button>
@@ -159,7 +157,7 @@ export default function Loginmodal({
             {saving ? 'Сохраняем...' : 'Удалить логин'}
           </button>
         )}
-      </form>
+      </div>
     </div>
   );
 }

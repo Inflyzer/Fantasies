@@ -6,31 +6,52 @@ interface Props {
   open: boolean;
   currentEmail: string;
   onClose: () => void;
-  onUpdated: (nextEmail: string) => void;
 }
 
-export default function Emailmodal({
-  open,
-  currentEmail,
-  onClose,
-  onUpdated,
-}: Props) {
-  const [newEmail, setNewEmail] = useState('');
+export default function Emailmodal({ open, currentEmail, onClose }: Props) {
+  const [draftEmail, setDraftEmail] = useState(currentEmail);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  const [info, setInfo] = useState('');
+  const [doneMsg, setDoneMsg] = useState('');
+  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
     if (open) {
-      setNewEmail(currentEmail);
+      setDraftEmail(currentEmail);
       setErr('');
-      setInfo('');
-      setSaving(false);
+      setDoneMsg('');
     }
   }, [open, currentEmail]);
 
+  useEffect(() => {
+    if (!open) {
+      setVvBox(null);
+      return;
+    }
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        setVvBox({ top: vv.offsetTop, height: vv.height });
+      } else {
+        setVvBox({ top: 0, height: window.innerHeight });
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [open]);
+
   useHistoryGuard(open, '__emailModal', () => {
-    if (saving) return false;
     onClose();
     return true;
   });
@@ -38,7 +59,6 @@ export default function Emailmodal({
   if (!open) return null;
 
   const handleClose = () => {
-    if (saving) return;
     if (window.history.state?.__emailModal) {
       window.history.back();
       return;
@@ -46,14 +66,13 @@ export default function Emailmodal({
     onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async () => {
     if (saving) return;
     setErr('');
-    setInfo('');
+    setDoneMsg('');
 
-    const clean = newEmail.trim().toLowerCase();
-    if (!clean) return setErr('Введите адрес почты');
+    const clean = draftEmail.trim().toLowerCase();
+    if (!clean) return setErr('Введите новую почту');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
       return setErr('Введите корректный адрес электронной почты');
     }
@@ -63,38 +82,35 @@ export default function Emailmodal({
     }
 
     setSaving(true);
-    const { data, error } = await supabase.auth.updateUser({ email: clean });
+    const { error } = await supabase.auth.updateUser({ email: clean });
     setSaving(false);
 
     if (error) {
       const msg = error.message.toLowerCase();
-      if (msg.includes('already') || msg.includes('registered')) {
-        setErr('Эта почта уже привязана к другому аккаунту');
+      if (msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
+        setErr('Эта почта уже занята другим аккаунтом');
       } else if (msg.includes('rate limit') || msg.includes('too many')) {
         setErr('Слишком много попыток. Попробуйте позже');
       } else {
         setErr('Ошибка: ' + error.message);
       }
-      return;
-    }
-
-    if (data?.user?.email && data.user.email.toLowerCase() === clean) {
-      onUpdated(clean);
-      handleClose();
     } else {
-      setInfo('Письмо для подтверждения отправлено на новую почту. Перейдите по ссылке в письме.');
+      setDoneMsg('Письмо для подтверждения отправлено на новую почту.');
     }
   };
 
   return (
-    <div className="city-modal-backdrop" onClick={handleClose}>
-      <form
-        className="glass-box city-modal-box"
-        onSubmit={handleSubmit}
+    <div
+      className="bio-modal-backdrop"
+      style={vvBox ? { top: `${vvBox.top}px`, height: `${vvBox.height}px` } : undefined}
+      onClick={handleClose}
+    >
+      <div
+        className="glass-box bio-modal-box"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="city-modal-head">
-          <h3 className="city-modal-title">Изменить почту</h3>
+          <h3 className="city-modal-title">Смена почты</h3>
           <button
             type="button"
             className="city-modal-close"
@@ -107,48 +123,38 @@ export default function Emailmodal({
 
         <input
           type="email"
+          autoComplete="email"
           className="input"
           style={{ marginBottom: 0 }}
-          autoComplete="email"
-          autoCapitalize="none"
           placeholder="Новая почта"
-          value={newEmail}
+          value={draftEmail}
           autoFocus
-          onChange={(e) => {
-            setNewEmail(e.target.value);
-            if (err) setErr('');
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void handleSave();
+            }
           }}
+          onChange={(e) => setDraftEmail(e.target.value)}
         />
 
-        {err && (
-          <p className="error-text" style={{ marginTop: 0 }}>
-            {err}
-          </p>
-        )}
-
-        {info && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: 13,
-              lineHeight: 1.4,
-              color: 'var(--t-accent)',
-              textAlign: 'center',
-            }}
-          >
-            {info}
+        {err && <p className="error-text" style={{ margin: 0 }}>{err}</p>}
+        {doneMsg && (
+          <p style={{ margin: 0, fontSize: 13, color: '#6ee7b7', textAlign: 'center' }}>
+            {doneMsg}
           </p>
         )}
 
         <button
-          type="submit"
+          type="button"
           className="btn-pink"
           style={{ padding: '11px', fontSize: 15 }}
           disabled={saving}
+          onClick={handleSave}
         >
           {saving ? 'Сохраняем...' : 'Сохранить'}
         </button>
-      </form>
+      </div>
     </div>
   );
 }
