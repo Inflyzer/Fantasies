@@ -75,14 +75,18 @@ export default function ChatSearchBar({
       <div className="chat-search-field">
         <input
           ref={inputRef}
-          type="search"
-          name="chat_search_query"
+          type="text"
+          inputMode="search"
+          name="no_autofill_chat_search"
           autoComplete="one-time-code"
           autoCorrect="off"
+          autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="search"
           data-form-type="other"
           data-lpignore="true"
+          data-1p-ignore="true"
+          data-bwignore="true"
           className="chat-search-input"
           placeholder="Поиск по сообщениям..."
           value={query}

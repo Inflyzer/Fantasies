@@ -138,6 +138,14 @@ export default function Floorcard({
           <div key={blockIdx} className="block-field">
             <textarea
               className="input block-textarea"
+              name={`no_autofill_block_${floorIdx}_${blockIdx}`}
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              spellCheck={false}
+              data-form-type="other"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
               rows={Math.max(1, block.text.split(String.fromCharCode(10)).length, Math.ceil(block.text.length / 26))}
               placeholder={`Новый блок (до ${limit} слов)`}
               value={block.text}

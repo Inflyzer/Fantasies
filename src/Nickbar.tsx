@@ -56,6 +56,14 @@ export default function Nickbar({
         <input
           ref={inputRef}
           type="text"
+          name="no_autofill_nick"
+          autoComplete="one-time-code"
+          autoCorrect="off"
+          spellCheck={false}
+          data-form-type="other"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-bwignore="true"
           className="profile-nick-input"
           value={draftNick}
           maxLength={32}

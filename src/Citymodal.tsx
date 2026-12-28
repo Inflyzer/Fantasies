@@ -68,6 +68,16 @@ export default function Citymodal({
           <input
             className="input search-input"
             type="text"
+            inputMode="search"
+            name="no_autofill_city_search"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            data-form-type="other"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
             placeholder="Поиск города..."
             value={cityQuery}
             onChange={(e) => setCityQuery(e.target.value)}

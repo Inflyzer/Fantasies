@@ -135,8 +135,8 @@ export default function Feed({
         </div>
       ) : (
         <div className="nav-actions">
-          <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
+          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
+          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
         </div>
       )}
 
@@ -186,6 +186,16 @@ export default function Feed({
           <input
             className="input search-input"
             type="text"
+            inputMode="search"
+            name="no_autofill_feed_search"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            data-form-type="other"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
             placeholder={`Поиск в этой категории (${currentCards.length})...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
