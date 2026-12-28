@@ -11,19 +11,19 @@ import Agemodal from './Agemodal';
 
 interface Props {
   profileTheme: ProfileThemeId;
-  nickMode: NickDisplayMode;
-  login: string | null;
   currentEmail: string;
-  bioText: string;
+  login: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
-  savingNickMode: boolean;
+  currentBioText: string;
+  nickMode: NickDisplayMode;
   savingLogin: boolean;
-  savingBio: boolean;
   savingCity: boolean;
   savingGender: boolean;
   savingBirthDate: boolean;
+  savingBio: boolean;
+  savingNickMode: boolean;
   settingsOpen: boolean;
   bioOpen: boolean;
   cityOpen: boolean;
@@ -34,12 +34,12 @@ interface Props {
   onCloseCity: () => void;
   onCloseGender: () => void;
   onCloseAge: () => void;
-  onSelectNickMode: (mode: NickDisplayMode) => Promise<boolean>;
-  onSaveLogin: (nextLogin: string | null) => Promise<boolean>;
-  onSaveBio: (theme: ProfileThemeId, text: string) => Promise<boolean>;
-  onSaveCity: (city: string | null) => Promise<boolean>;
-  onSaveGender: (gender: UserGender | null) => Promise<boolean>;
-  onSaveBirthDate: (iso: string | null) => Promise<boolean>;
+  onUpdateLogin: (login: string | null) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateCity: (city: string | null) => Promise<boolean>;
+  onUpdateGender: (gender: UserGender | null) => Promise<boolean>;
+  onUpdateBirthDate: (iso: string | null) => Promise<boolean>;
+  onUpdateBio: (theme: ProfileThemeId, text: string) => Promise<boolean>;
+  onUpdateNickMode: (mode: NickDisplayMode) => Promise<boolean>;
   onDeleteAccount: () => void;
 }
 
@@ -60,7 +60,7 @@ export default function Profilemodals(props: Props) {
         currentEmail={props.currentEmail}
         saving={props.savingNickMode}
         onClose={props.onCloseSettings}
-        onSelectMode={props.onSelectNickMode}
+        onSelectMode={props.onUpdateNickMode}
         onOpenLogin={() => setLoginModalOpen(true)}
         onOpenEmail={() => setEmailModalOpen(true)}
         onOpenPassword={() => setPassModalOpen(true)}
@@ -72,7 +72,7 @@ export default function Profilemodals(props: Props) {
         currentLogin={props.login}
         saving={props.savingLogin}
         onClose={() => setLoginModalOpen(false)}
-        onSave={props.onSaveLogin}
+        onSave={props.onUpdateLogin}
       />
 
       <Emailmodal
@@ -88,11 +88,11 @@ export default function Profilemodals(props: Props) {
 
       <Biomodal
         open={props.bioOpen}
-        initialText={props.bioText}
+        initialText={props.currentBioText}
         saving={props.savingBio}
         onClose={props.onCloseBio}
-        onSave={(text) => props.onSaveBio(props.profileTheme, text)}
-        onClear={() => props.onSaveBio(props.profileTheme, '')}
+        onSave={(text) => props.onUpdateBio(props.profileTheme, text)}
+        onClear={() => props.onUpdateBio(props.profileTheme, '')}
       />
 
       <Citymodal
@@ -100,7 +100,7 @@ export default function Profilemodals(props: Props) {
         currentCity={props.city}
         saving={props.savingCity}
         onClose={props.onCloseCity}
-        onSelect={props.onSaveCity}
+        onSelect={props.onUpdateCity}
       />
 
       <Gendermodal
@@ -108,7 +108,7 @@ export default function Profilemodals(props: Props) {
         currentGender={props.gender}
         saving={props.savingGender}
         onClose={props.onCloseGender}
-        onSelect={props.onSaveGender}
+        onSelect={props.onUpdateGender}
       />
 
       <Agemodal
@@ -116,7 +116,7 @@ export default function Profilemodals(props: Props) {
         birthDate={props.birthDate}
         saving={props.savingBirthDate}
         onClose={props.onCloseAge}
-        onSave={props.onSaveBirthDate}
+        onSave={props.onUpdateBirthDate}
       />
     </>
   );

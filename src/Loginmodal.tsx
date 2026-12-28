@@ -6,7 +6,7 @@ interface Props {
   currentLogin: string | null;
   saving: boolean;
   onClose: () => void;
-  onSave: (login: string | null) => Promise<boolean>;
+  onSave: (login: string | null) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export default function Loginmodal({
@@ -17,10 +17,14 @@ export default function Loginmodal({
   onSave,
 }: Props) {
   const [draftLogin, setDraftLogin] = useState(currentLogin || '');
+  const [err, setErr] = useState('');
   const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
-    if (open) setDraftLogin(currentLogin || '');
+    if (open) {
+      setDraftLogin(currentLogin || '');
+      setErr('');
+    }
   }, [open, currentLogin]);
 
   useEffect(() => {
@@ -68,14 +72,24 @@ export default function Loginmodal({
 
   const handleSave = async () => {
     if (saving) return;
-    const ok = await onSave(draftLogin);
-    if (ok) handleClose();
+    setErr('');
+    const res = await onSave(draftLogin);
+    if (res.ok) {
+      handleClose();
+    } else if (res.error) {
+      setErr(res.error);
+    }
   };
 
   const handleClear = async () => {
     if (saving) return;
-    const ok = await onSave(null);
-    if (ok) handleClose();
+    setErr('');
+    const res = await onSave(null);
+    if (res.ok) {
+      handleClose();
+    } else if (res.error) {
+      setErr(res.error);
+    }
   };
 
   return (
@@ -130,12 +144,16 @@ export default function Loginmodal({
                 void handleSave();
               }
             }}
-            onChange={(e) =>
-              setDraftLogin(e.target.value.replace(/\r?\n/g, '').replace(/\s+/g, '').slice(0, 20))
-            }
+            onChange={(e) => {
+              setErr('');
+              setDraftLogin(e.target.value.replace(/?
+/g, '').replace(/\s+/g, '').slice(0, 20));
+            }}
           />
           <div className="bio-char-counter">{draftLogin.length} / 20</div>
         </div>
+
+        {err && <p className="error-text" style={{ margin: 0 }}>{err}</p>}
 
         <button
           type="button"
