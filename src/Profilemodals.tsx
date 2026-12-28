@@ -1,34 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import {
-  type NickDisplayMode,
-  type ProfileThemeId,
-  type UserGender,
-} from './Types';
-import { supabase } from './Client';
-import Biomodal from './Biomodal';
-import Citymodal from './Citymodal';
-import Gendermodal from './Gendermodal';
-import Agemodal from './Agemodal';
+import React, { useState } from 'react';
+import { type NickDisplayMode, type ProfileThemeId, type UserGender } from './Types';
 import Settingsmodal from './Settingsmodal';
 import Loginmodal from './Loginmodal';
 import Emailmodal from './Emailmodal';
 import Passmodal from './Passmodal';
+import Biomodal from './Biomodal';
+import Citymodal from './Citymodal';
+import Gendermodal from './Gendermodal';
+import Agemodal from './Agemodal';
 
 interface Props {
   profileTheme: ProfileThemeId;
-  currentEmail: string;
+  nickMode: NickDisplayMode;
   login: string | null;
+  currentEmail: string;
+  bioText: string;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
-  currentBioText: string;
-  nickMode: NickDisplayMode;
+  savingNickMode: boolean;
   savingLogin: boolean;
+  savingBio: boolean;
   savingCity: boolean;
   savingGender: boolean;
   savingBirthDate: boolean;
-  savingBio: boolean;
-  savingNickMode: boolean;
   settingsOpen: boolean;
   bioOpen: boolean;
   cityOpen: boolean;
@@ -39,12 +34,12 @@ interface Props {
   onCloseCity: () => void;
   onCloseGender: () => void;
   onCloseAge: () => void;
-  onUpdateLogin: (raw: string | null) => Promise<{ ok: boolean; error?: string }>;
-  onUpdateCity: (city: string | null) => Promise<boolean>;
-  onUpdateGender: (gender: UserGender | null) => Promise<boolean>;
-  onUpdateBirthDate: (iso: string | null) => Promise<boolean>;
-  onUpdateBio: (theme: ProfileThemeId, text: string) => Promise<boolean>;
-  onUpdateNickMode: (mode: NickDisplayMode) => Promise<boolean>;
+  onSelectNickMode: (mode: NickDisplayMode) => Promise<boolean>;
+  onSaveLogin: (nextLogin: string | null) => Promise<boolean>;
+  onSaveBio: (theme: ProfileThemeId, text: string) => Promise<boolean>;
+  onSaveCity: (city: string | null) => Promise<boolean>;
+  onSaveGender: (gender: UserGender | null) => Promise<boolean>;
+  onSaveBirthDate: (iso: string | null) => Promise<boolean>;
   onDeleteAccount: () => void;
 }
 
@@ -52,44 +47,23 @@ export default function Profilemodals(props: Props) {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [passModalOpen, setPassModalOpen] = useState(false);
-  const [emailText, setEmailText] = useState(props.currentEmail);
 
-  useEffect(() => {
-    setEmailText(props.currentEmail);
-  }, [props.currentEmail]);
-
-  useEffect(() => {
-    if (!props.settingsOpen) return;
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user?.email) {
-        setEmailText(data.user.email);
-      }
-    });
-  }, [props.settingsOpen]);
-
-  const openSubFromSettings = (openTarget: () => void) => {
-    if (window.history.state?.__settingsModal) {
-      window.history.back();
-    }
-    props.onCloseSettings();
-    window.setTimeout(() => {
-      openTarget();
-    }, 30);
-  };
+  const hasChildModal = loginModalOpen || emailModalOpen || passModalOpen;
 
   return (
     <>
       <Settingsmodal
         open={props.settingsOpen}
+        childOpen={hasChildModal}
         nickMode={props.nickMode}
         currentLogin={props.login}
-        currentEmail={emailText}
+        currentEmail={props.currentEmail}
         saving={props.savingNickMode}
         onClose={props.onCloseSettings}
-        onSelectMode={props.onUpdateNickMode}
-        onOpenLogin={() => openSubFromSettings(() => setLoginModalOpen(true))}
-        onOpenEmail={() => openSubFromSettings(() => setEmailModalOpen(true))}
-        onOpenPassword={() => openSubFromSettings(() => setPassModalOpen(true))}
+        onSelectMode={props.onSelectNickMode}
+        onOpenLogin={() => setLoginModalOpen(true)}
+        onOpenEmail={() => setEmailModalOpen(true)}
+        onOpenPassword={() => setPassModalOpen(true)}
         onDeleteAccount={props.onDeleteAccount}
       />
 
@@ -98,14 +72,13 @@ export default function Profilemodals(props: Props) {
         currentLogin={props.login}
         saving={props.savingLogin}
         onClose={() => setLoginModalOpen(false)}
-        onSave={props.onUpdateLogin}
+        onSave={props.onSaveLogin}
       />
 
       <Emailmodal
         open={emailModalOpen}
-        currentEmail={emailText}
+        currentEmail={props.currentEmail}
         onClose={() => setEmailModalOpen(false)}
-        onUpdated={(next) => setEmailText(next)}
       />
 
       <Passmodal
@@ -115,11 +88,11 @@ export default function Profilemodals(props: Props) {
 
       <Biomodal
         open={props.bioOpen}
-        initialText={props.currentBioText}
+        initialText={props.bioText}
         saving={props.savingBio}
         onClose={props.onCloseBio}
-        onSave={(text) => props.onUpdateBio(props.profileTheme, text)}
-        onClear={() => props.onUpdateBio(props.profileTheme, '')}
+        onSave={(text) => props.onSaveBio(props.profileTheme, text)}
+        onClear={() => props.onSaveBio(props.profileTheme, '')}
       />
 
       <Citymodal
@@ -127,7 +100,7 @@ export default function Profilemodals(props: Props) {
         currentCity={props.city}
         saving={props.savingCity}
         onClose={props.onCloseCity}
-        onSelect={props.onUpdateCity}
+        onSelect={props.onSaveCity}
       />
 
       <Gendermodal
@@ -135,7 +108,7 @@ export default function Profilemodals(props: Props) {
         currentGender={props.gender}
         saving={props.savingGender}
         onClose={props.onCloseGender}
-        onSelect={props.onUpdateGender}
+        onSelect={props.onSaveGender}
       />
 
       <Agemodal
@@ -143,7 +116,7 @@ export default function Profilemodals(props: Props) {
         birthDate={props.birthDate}
         saving={props.savingBirthDate}
         onClose={props.onCloseAge}
-        onSave={props.onUpdateBirthDate}
+        onSave={props.onSaveBirthDate}
       />
     </>
   );
