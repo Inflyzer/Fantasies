@@ -339,6 +339,14 @@
   box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
 }
 
+.profile-seen-pill.is-map {
+  border-color: rgba(96, 165, 250, 0.62);
+  background: rgba(37, 99, 235, 0.28);
+  color: #93c5fd;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.32);
+}
+
 .profile-seen-pill.is-clickable {
   cursor: pointer;
 }

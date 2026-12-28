@@ -30,6 +30,13 @@ interface Props {
   onAlbumChange: (mode: 'grid' | 'carousel' | null, idx: number, fromGrid: boolean) => void;
 }
 
+function openYandexMapForCity(cityName: string | null) {
+  const clean = cityName?.trim();
+  if (!clean) return;
+  const url = `https://yandex.ru/maps/?text=${encodeURIComponent(clean)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 export default function Stage({
   profileAuthor,
   photos,
@@ -85,6 +92,7 @@ export default function Stage({
     onAlbumChange('carousel', resolvedAvatarIdx, false);
   };
 
+  const hasCity = Boolean(city && city.trim());
   const genderEmoji = getGenderEmoji(gender);
   const age = calcAgeFromIso(birthDate);
   const hasAge = age !== null;
@@ -131,16 +139,23 @@ export default function Stage({
             {isOwner ? (
               <button
                 type="button"
-                className={`profile-city-plain profile-city-name is-clickable ${!city ? 'is-empty' : ''}`}
+                className={`profile-city-plain profile-city-name is-clickable ${!hasCity ? 'is-empty' : ''}`}
                 onClick={onOpenCityPicker}
-                aria-label={city ? `Город: ${city}` : 'Выбрать город'}
+                aria-label={hasCity ? `Город: ${city}` : 'Выбрать город'}
               >
                 {city || '🏙️'}
               </button>
+            ) : hasCity ? (
+              <button
+                type="button"
+                className="profile-city-plain profile-city-name is-clickable"
+                onClick={() => openYandexMapForCity(city)}
+                aria-label={`Открыть ${city} на Яндекс Картах`}
+              >
+                {city}
+              </button>
             ) : (
-              <span className={`profile-city-plain profile-city-name ${!city ? 'is-empty' : ''}`}>
-                {city || '🏙️'}
-              </span>
+              <span className="profile-city-plain profile-city-name is-empty">🏙️</span>
             )}
 
             <span className="profile-meta-sep" aria-hidden="true">|</span>
@@ -175,25 +190,33 @@ export default function Stage({
               <span className="profile-city-plain is-empty">🎂</span>
             )}
 
-            {!isOwner && (
-              <>
-                <span className="profile-meta-sep" aria-hidden="true">|</span>
+            <span className="profile-meta-sep" aria-hidden="true">|</span>
 
-                <button
-                  type="button"
-                  className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
-                    hasLastSeen ? 'is-clickable' : ''
-                  }`}
-                  disabled={!hasLastSeen}
-                  onClick={() => {
-                    if (hasLastSeen) {
-                      setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
-                    }
-                  }}
-                >
-                  {seenInfo.text}
-                </button>
-              </>
+            {isOwner ? (
+              <button
+                type="button"
+                className={`profile-seen-pill ${hasCity ? 'is-map is-clickable' : ''}`}
+                disabled={!hasCity}
+                onClick={() => openYandexMapForCity(city)}
+                aria-label={hasCity ? `Открыть ${city} на Яндекс Картах` : 'Город не выбран'}
+              >
+                карта
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
+                  hasLastSeen ? 'is-clickable' : ''
+                }`}
+                disabled={!hasLastSeen}
+                onClick={() => {
+                  if (hasLastSeen) {
+                    setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
+                  }
+                }}
+              >
+                {seenInfo.text}
+              </button>
             )}
           </div>
 
