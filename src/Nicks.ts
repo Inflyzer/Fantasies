@@ -5,6 +5,14 @@ import {
   type ProfileThemeId,
 } from './Types';
 
+export const VALID_PROFILE_THEMES: ProfileThemeId[] = [
+  'malachite',
+  'startups',
+  'travel',
+  'stories',
+  'fantasies',
+];
+
 export const DEFAULT_THEME_NICKS: Record<ProfileThemeId, string> = {
   malachite: '✨ Мечтатель',
   startups: '🚀 Новатор',
@@ -19,6 +27,22 @@ export const CATEGORY_TO_THEME: Record<CategoryId, ProfileThemeId> = {
   stories: 'stories',
   fantasies: 'fantasies',
 };
+
+export function parseNickDisplayMode(raw: unknown): NickDisplayMode {
+  return raw === 'theme' ? 'theme' : 'category';
+}
+
+export function parseProfileNicks(raw: unknown): ProfileNicks {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: ProfileNicks = {};
+  for (const key of VALID_PROFILE_THEMES) {
+    const val = (raw as Record<string, unknown>)[key];
+    if (typeof val === 'string' && val.trim()) {
+      out[key] = val.trim().slice(0, 32);
+    }
+  }
+  return out;
+}
 
 export function getNickForTheme(
   nicks: ProfileNicks | null | undefined,
@@ -45,7 +69,7 @@ export function resolveUserDisplayNick(params: {
   category?: CategoryId | null;
   isDirect?: boolean;
 }): string {
-  const mode: NickDisplayMode = params.nickMode === 'theme' ? 'theme' : 'category';
+  const mode = parseNickDisplayMode(params.nickMode);
   const activeTheme: ProfileThemeId = params.ownerTheme || 'malachite';
 
   if (mode === 'theme') {
