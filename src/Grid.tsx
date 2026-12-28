@@ -266,7 +266,16 @@ export default function Grid({
     suppressClickRef.current || holdMenu.suppressClickRef.current || Boolean(draggingId);
 
   const handleQuickMakeFirst = async (idx: number) => {
-    if (isClickBlocked() || !isOwner || savingOrder || photos.length <= 1 || idx <= 0) return;
+    if (isClickBlocked() || !isOwner || savingOrder || displayedPhotos.length <= 1 || idx <= 0) return;
+
+    if (editMode) {
+      captureCurrentRects();
+      const next = moveArrayItem(displayedPhotos, idx, 0);
+      setLocalOrderedPhotos(next);
+      onEditCommitOrder?.(next);
+      return;
+    }
+
     if (!confirm('Сделать это фото первым?')) return;
     captureCurrentRects();
     await onQuickSaveOrder(moveArrayItem(photos, idx, 0));
