@@ -146,8 +146,7 @@ export default function Loginmodal({
             }}
             onChange={(e) => {
               setErr('');
-              setDraftLogin(e.target.value.replace(/?
-/g, '').replace(/\s+/g, '').slice(0, 20));
+              setDraftLogin(e.target.value.replace(/\r?\n/g, '').replace(/\s+/g, '').slice(0, 20));
             }}
           />
           <div className="bio-char-counter">{draftLogin.length} / 20</div>
