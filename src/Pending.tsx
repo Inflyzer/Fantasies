@@ -7,6 +7,40 @@ interface Props {
   onRemove: (id: string) => void;
 }
 
+function CircularProgress({ progress }: { progress: number }) {
+  const radius = 17;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(100, progress));
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="pending-ring-wrap">
+      <svg className="pending-ring-svg" width="42" height="42" viewBox="0 0 42 42">
+        <circle
+          className="pending-ring-bg"
+          cx="21"
+          cy="21"
+          r={radius}
+          fill="none"
+          strokeWidth="3"
+        />
+        <circle
+          className="pending-ring-fg"
+          cx="21"
+          cy="21"
+          r={radius}
+          fill="none"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="pending-ring-pct">{clamped}%</span>
+    </div>
+  );
+}
+
 export default function PendingGallery({ items, onRemove }: Props) {
   const [inspectItem, setInspectItem] = useState<PendingFileItem | null>(null);
 
@@ -39,10 +73,7 @@ export default function PendingGallery({ items, onRemove }: Props) {
 
                 {item.uploading && (
                   <div className="pending-overlay">
-                    <span>{item.progress}%</span>
-                    <div className="pending-bar">
-                      <div className="pending-bar-fill" style={{ width: `${item.progress}%` }} />
-                    </div>
+                    <CircularProgress progress={item.progress} />
                   </div>
                 )}
 
@@ -67,7 +98,7 @@ export default function PendingGallery({ items, onRemove }: Props) {
         <div className="pending-audio-list">
           {audioItems.map((item) => (
             <div key={item.id} className="pending-audio-row">
-              <div className="pending-audio-box">
+              <div className="pending-audio-inner">
                 {item.uploading ? (
                   <div className="pending-audio-uploading">
                     <div className="pending-bar" style={{ flex: 1 }}>

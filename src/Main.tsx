@@ -8,6 +8,8 @@ import './Feedbase.css';
 import './Roomstyle.css';
 import './Formstyle.css';
 import './Chatstyle.css';
+import './Composer.css';
+import './Attachstyle.css';
 import './Audiostyle.css';
 import './Herostyle.css';
 import './Gridstyle.css';
