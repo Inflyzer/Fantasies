@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type PendingFileItem } from './Types';
 import { useVoiceRecorder, formatVoiceDuration } from './Mic';
 import { useHistoryGuard } from './History';
@@ -34,24 +34,35 @@ export default function ChatInputBar({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
 
+  const emojiOpenRef = useRef(false);
+  emojiOpenRef.current = emojiOpen;
+  const closingHistoryRef = useRef(false);
+
   const voice = useVoiceRecorder((audioFile) => {
     onFilesSelect([audioFile]);
   });
 
   useHistoryGuard(emojiOpen, '__chatEmojiPanel', () => {
+    closingHistoryRef.current = false;
     setEmojiOpen(false);
     return true;
   });
 
+  const closeEmoji = useCallback(() => {
+    if (!emojiOpenRef.current || closingHistoryRef.current) return;
+    emojiOpenRef.current = false;
+    setEmojiOpen(false);
+    if (window.history.state?.__chatEmojiPanel) {
+      closingHistoryRef.current = true;
+      window.history.back();
+    }
+  }, []);
+
   useEffect(() => {
     if (voice.recording && emojiOpen) {
-      if (window.history.state?.__chatEmojiPanel) {
-        window.history.back();
-      } else {
-        setEmojiOpen(false);
-      }
+      closeEmoji();
     }
-  }, [voice.recording, emojiOpen]);
+  }, [voice.recording, emojiOpen, closeEmoji]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -65,15 +76,8 @@ export default function ChatInputBar({
   const hasContent = Boolean(text.trim()) || pendingFiles.length > 0;
   const canSend = !sending && !isAnyUploading && hasContent;
 
-  const closeEmoji = () => {
-    if (!emojiOpen) return;
-    if (window.history.state?.__chatEmojiPanel) {
-      window.history.replaceState({ __inApp: true }, '', window.location.href);
-    }
-    setEmojiOpen(false);
-  };
-
   const handleOpenEmoji = () => {
+    closingHistoryRef.current = false;
     textareaRef.current?.blur();
     setEmojiOpen(true);
   };
@@ -113,12 +117,7 @@ export default function ChatInputBar({
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSend) return;
-    if (emojiOpen) {
-      if (window.history.state?.__chatEmojiPanel) {
-        window.history.replaceState({ __inApp: true }, '', window.location.href);
-      }
-      setEmojiOpen(false);
-    }
+    closeEmoji();
     onSubmit(e);
   };
 
