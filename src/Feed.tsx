@@ -135,8 +135,8 @@ export default function Feed({
         </div>
       ) : (
         <div className="nav-actions">
-          <button className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
+          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
+          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
         </div>
       )}
 
@@ -201,8 +201,7 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/?
-/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
