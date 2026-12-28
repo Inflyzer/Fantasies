@@ -68,8 +68,7 @@ export default function ChatInputBar({
   const closeEmoji = () => {
     if (!emojiOpen) return;
     if (window.history.state?.__chatEmojiPanel) {
-      window.history.back();
-      return;
+      window.history.replaceState({ __inApp: true }, '', window.location.href);
     }
     setEmojiOpen(false);
   };
@@ -116,10 +115,9 @@ export default function ChatInputBar({
     if (!canSend) return;
     if (emojiOpen) {
       if (window.history.state?.__chatEmojiPanel) {
-        window.history.back();
-      } else {
-        setEmojiOpen(false);
+        window.history.replaceState({ __inApp: true }, '', window.location.href);
       }
+      setEmojiOpen(false);
     }
     onSubmit(e);
   };
