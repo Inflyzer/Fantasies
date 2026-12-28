@@ -67,17 +67,18 @@ export default function PendingGallery({ items, onRemove }: Props) {
         <div className="pending-audio-list">
           {audioItems.map((item) => (
             <div key={item.id} className="pending-audio-row">
-              {item.uploading ? (
-                <div className="pending-audio-uploading">
-                  <span className="chat-voice-label">Загрузка аудио...</span>
-                  <div className="pending-bar" style={{ flex: 1 }}>
-                    <div className="pending-bar-fill" style={{ width: `${item.progress}%` }} />
+              <div className="pending-audio-box">
+                {item.uploading ? (
+                  <div className="pending-audio-uploading">
+                    <div className="pending-bar" style={{ flex: 1 }}>
+                      <div className="pending-bar-fill" style={{ width: `${item.progress}%` }} />
+                    </div>
+                    <span className="chat-voice-upload-pct">{item.progress}%</span>
                   </div>
-                  <span className="chat-voice-upload-pct">{item.progress}%</span>
-                </div>
-              ) : (
-                <AudioPlayer src={item.previewUrl} compact />
-              )}
+                ) : (
+                  <AudioPlayer src={item.previewUrl} compact />
+                )}
+              </div>
 
               <button
                 type="button"

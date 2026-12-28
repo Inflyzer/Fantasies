@@ -746,24 +746,39 @@ body.kb-open .chat-overlay {
   overflow-y: auto;
   margin: 0;
   padding: 0;
+  gap: 0;
   flex-shrink: 0;
   box-sizing: border-box;
 }
 
 .pending-audio-row {
-  position: relative;
-  z-index: 1;
   width: 100%;
   height: 44px;
   min-height: 44px;
-  padding: 0 8px 0 10px;
+  max-height: 44px;
+  margin: 0;
+  padding: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
+  gap: 0;
+  flex-shrink: 0;
   box-sizing: border-box;
 }
 
-.pending-audio-row::before {
+.pending-audio-box {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.pending-audio-box::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -784,22 +799,40 @@ body.kb-open .chat-overlay {
 }
 
 .pending-audio-remove {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  max-height: 44px;
   padding: 0;
   margin: 0;
-  border-radius: 8px !important;
-  border: 1px solid var(--t-danger-border) !important;
-  background: var(--t-danger-bg) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--t-danger-text);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pending-audio-remove::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border: 1px solid var(--t-danger-border);
+  background: var(--t-danger-bg);
+  pointer-events: none;
+  box-sizing: border-box;
 }
 
 .pending-thumb {
