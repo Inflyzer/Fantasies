@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { type UserGender, type UserPhoto } from './Types';
 import { SparkArt } from './Arts';
 import { isPhotoAvatarSource } from './Avacrop';
+import { useHistoryGuard } from './History';
 import {
   getGenderEmoji,
   calcAgeFromIso,
@@ -52,18 +54,24 @@ export default function Stage({
     setActiveTip(null);
   }, [profileAuthor, birthDate, lastSeenAt]);
 
-  useEffect(() => {
-    if (!activeTip) return;
-    const hideTip = () => setActiveTip(null);
-    document.addEventListener('pointerdown', hideTip);
-    return () => document.removeEventListener('pointerdown', hideTip);
-  }, [activeTip]);
+  useHistoryGuard(Boolean(activeTip), '__metaTipModal', () => {
+    setActiveTip(null);
+    return true;
+  });
 
   useEffect(() => {
     if (isOwner) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, [isOwner]);
+
+  const closeTip = () => {
+    if (window.history.state?.__metaTipModal) {
+      window.history.back();
+      return;
+    }
+    setActiveTip(null);
+  };
 
   const avatarIdx = avatarUrl ? photos.findIndex((p) => isPhotoAvatarSource(avatarUrl, p)) : -1;
   const resolvedAvatarIdx = avatarIdx !== -1 ? avatarIdx : 0;
@@ -94,6 +102,15 @@ export default function Stage({
   const hasLastSeen = Boolean(lastSeenAt && seenInfo.text !== '—');
   const trimmedBio = bioText.trim();
   const showBioCard = isOwner || Boolean(trimmedBio);
+
+  const tipValue =
+    activeTip === 'age' && hasAge
+      ? formatBirthDateDigits(birthDate)
+      : activeTip === 'seen' && hasLastSeen
+      ? formatLastSeenExact(lastSeenAt)
+      : null;
+
+  const themeTarget = document.querySelector('.page-app') || document.body;
 
   return (
     <>
@@ -145,59 +162,37 @@ export default function Stage({
 
             <span className="profile-meta-sep" aria-hidden="true">|</span>
 
-            <div
-              className="profile-age-anchor"
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {!isOwner && activeTip === 'age' && hasAge && (
-                <div className="profile-age-popover" role="status">
-                  {formatBirthDateDigits(birthDate)}
-                </div>
-              )}
-
-              {canClickAge ? (
-                <button
-                  type="button"
-                  className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
-                  onClick={handleAgeClick}
-                  aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
-                >
-                  {hasAge ? age : '🎂'}
-                </button>
-              ) : (
-                <span className="profile-city-plain is-empty">🎂</span>
-              )}
-            </div>
+            {canClickAge ? (
+              <button
+                type="button"
+                className={`profile-city-plain is-clickable ${!hasAge ? 'is-empty' : ''}`}
+                onClick={handleAgeClick}
+                aria-label={hasAge ? `Возраст: ${age}` : 'Указать дату рождения'}
+              >
+                {hasAge ? age : '🎂'}
+              </button>
+            ) : (
+              <span className="profile-city-plain is-empty">🎂</span>
+            )}
 
             {!isOwner && (
               <>
                 <span className="profile-meta-sep" aria-hidden="true">|</span>
 
-                <div
-                  className="profile-age-anchor"
-                  onPointerDown={(e) => e.stopPropagation()}
+                <button
+                  type="button"
+                  className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
+                    hasLastSeen ? 'is-clickable' : ''
+                  }`}
+                  disabled={!hasLastSeen}
+                  onClick={() => {
+                    if (hasLastSeen) {
+                      setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
+                    }
+                  }}
                 >
-                  {activeTip === 'seen' && hasLastSeen && (
-                    <div className="profile-age-popover" role="status">
-                      {formatLastSeenExact(lastSeenAt)}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    className={`profile-seen-pill ${seenInfo.isOnline ? 'is-online' : ''} ${
-                      hasLastSeen ? 'is-clickable' : ''
-                    }`}
-                    disabled={!hasLastSeen}
-                    onClick={() => {
-                      if (hasLastSeen) {
-                        setActiveTip((prev) => (prev === 'seen' ? null : 'seen'));
-                      }
-                    }}
-                  >
-                    {seenInfo.text}
-                  </button>
-                </div>
+                  {seenInfo.text}
+                </button>
               </>
             )}
           </div>
@@ -223,6 +218,14 @@ export default function Stage({
           )}
         </>
       )}
+
+      {tipValue &&
+        createPortal(
+          <div className="meta-tip-backdrop" onClick={closeTip}>
+            <div className="glass-box meta-tip-card">{tipValue}</div>
+          </div>,
+          themeTarget
+        )}
     </>
   );
 }
