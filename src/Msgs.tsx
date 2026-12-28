@@ -167,11 +167,7 @@ export default function ChatList({
       prevClientHeightRef.current = nextH;
 
       if (prevH > 0 && nextH !== prevH) {
-        const delta = prevH - nextH;
-        const distFromBottom = container.scrollHeight - container.scrollTop - prevH;
-        if (delta > 0 && distFromBottom < 80) {
-          container.scrollTop += delta;
-        }
+        container.scrollTop += prevH - nextH;
       }
     });
 
