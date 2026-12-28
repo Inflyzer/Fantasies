@@ -6,16 +6,13 @@ import { useShareCopy } from './Share';
 import { useProfilePhotos } from './Albumhook';
 import Profilehead from './Profilehead';
 import Stage from './Stage';
-import Biomodal from './Biomodal';
-import Citymodal from './Citymodal';
-import Gendermodal from './Gendermodal';
-import Agemodal from './Agemodal';
-import Settingsmodal from './Settingsmodal';
+import Profilemodals from './Profilemodals';
 import Album from './Album';
 
 interface Props {
   profileAuthor: string;
   currentAuthor: string;
+  currentEmail: string;
   albumMode: 'grid' | 'carousel' | null;
   albumIndex: number;
   albumFromGrid: boolean;
@@ -37,6 +34,7 @@ interface Props {
 export default function Profile({
   profileAuthor,
   currentAuthor,
+  currentEmail,
   albumMode,
   albumIndex,
   albumFromGrid,
@@ -73,6 +71,7 @@ export default function Profile({
     isOwner,
     photos,
     avatarUrl,
+    login,
     city,
     gender,
     birthDate,
@@ -80,12 +79,14 @@ export default function Profile({
     bios,
     nicks,
     nickMode,
+    savingLogin,
     savingCity,
     savingGender,
     savingBirthDate,
     savingBio,
     savingNick,
     savingNickMode,
+    updateLogin,
     updateCity,
     updateGender,
     updateBirthDate,
@@ -148,7 +149,6 @@ export default function Profile({
         onOpenDirect={() => onOpenDirectWith(profileAuthor)}
         onShare={handleShare}
         onSignOut={onSignOut}
-        onDeleteAccount={onDeleteAccount}
       />
 
       <Stage
@@ -170,48 +170,39 @@ export default function Profile({
       />
 
       {isOwner && (
-        <>
-          <Settingsmodal
-            open={settingsModalOpen}
-            nickMode={nickMode}
-            saving={savingNickMode}
-            onClose={() => setSettingsModalOpen(false)}
-            onSelectMode={updateNickMode}
-          />
-
-          <Biomodal
-            open={bioModalOpen}
-            initialText={currentBioText}
-            saving={savingBio}
-            onClose={() => setBioModalOpen(false)}
-            onSave={(text) => updateBio(profileTheme, text)}
-            onClear={() => updateBio(profileTheme, '')}
-          />
-
-          <Citymodal
-            open={cityPickerOpen}
-            currentCity={city}
-            saving={savingCity}
-            onClose={() => setCityPickerOpen(false)}
-            onSelect={updateCity}
-          />
-
-          <Gendermodal
-            open={genderPickerOpen}
-            currentGender={gender}
-            saving={savingGender}
-            onClose={() => setGenderPickerOpen(false)}
-            onSelect={updateGender}
-          />
-
-          <Agemodal
-            open={ageModalOpen}
-            birthDate={birthDate}
-            saving={savingBirthDate}
-            onClose={() => setAgeModalOpen(false)}
-            onSave={updateBirthDate}
-          />
-        </>
+        <Profilemodals
+          profileTheme={profileTheme}
+          currentEmail={currentEmail}
+          login={login}
+          city={city}
+          gender={gender}
+          birthDate={birthDate}
+          currentBioText={currentBioText}
+          nickMode={nickMode}
+          savingLogin={savingLogin}
+          savingCity={savingCity}
+          savingGender={savingGender}
+          savingBirthDate={savingBirthDate}
+          savingBio={savingBio}
+          savingNickMode={savingNickMode}
+          settingsOpen={settingsModalOpen}
+          bioOpen={bioModalOpen}
+          cityOpen={cityPickerOpen}
+          genderOpen={genderPickerOpen}
+          ageOpen={ageModalOpen}
+          onCloseSettings={() => setSettingsModalOpen(false)}
+          onCloseBio={() => setBioModalOpen(false)}
+          onCloseCity={() => setCityPickerOpen(false)}
+          onCloseGender={() => setGenderPickerOpen(false)}
+          onCloseAge={() => setAgeModalOpen(false)}
+          onUpdateLogin={updateLogin}
+          onUpdateCity={updateCity}
+          onUpdateGender={updateGender}
+          onUpdateBirthDate={updateBirthDate}
+          onUpdateBio={updateBio}
+          onUpdateNickMode={updateNickMode}
+          onDeleteAccount={onDeleteAccount}
+        />
       )}
 
       {albumMode !== null && (

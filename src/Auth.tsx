@@ -48,7 +48,7 @@ function PasswordInput({
 
 function formatAuthError(message: string): string {
   const msg = message.toLowerCase();
-  if (msg.includes('invalid login credentials')) return 'Неверная почта или пароль';
+  if (msg.includes('invalid login credentials')) return 'Неверный логин, почта или пароль';
   if (msg.includes('user already registered')) return 'Эта почта уже зарегистрирована';
   if (msg.includes('rate limit') || msg.includes('too many requests')) {
     return 'Слишком много попыток. Попробуйте позже';
@@ -61,7 +61,7 @@ function formatAuthError(message: string): string {
 
 export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?: string }) {
   const [isReg, setIsReg] = useState(false);
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [pass, setPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -72,18 +72,51 @@ export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?:
     e.preventDefault();
     setErr('');
 
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return setErr('Введите почту');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return setErr('Введите корректный адрес электронной почты');
+    const rawInput = identifier.trim();
+    if (!rawInput) {
+      return setErr(isReg ? 'Введите почту' : 'Введите почту или логин');
     }
+
     if (pass.length < 6) return setErr('Пароль должен быть от 6 символов');
     if (isReg && pass !== confirmPass) return setErr('Пароли не совпадают');
 
+    if (isReg) {
+      const cleanEmail = rawInput.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return setErr('Введите корректный адрес электронной почты');
+      }
+      setLoading(true);
+      const res = await supabase.auth.signUp({ email: cleanEmail, password: pass });
+      setLoading(false);
+      if (res.error) setErr(formatAuthError(res.error.message));
+      return;
+    }
+
     setLoading(true);
-    const res = isReg
-      ? await supabase.auth.signUp({ email: cleanEmail, password: pass })
-      : await supabase.auth.signInWithPassword({ email: cleanEmail, password: pass });
+    let targetEmail = rawInput.toLowerCase();
+
+    if (!rawInput.includes('@')) {
+      const { data: resolvedEmail, error: rpcErr } = await supabase.rpc('get_email_by_login', {
+        p_login: rawInput,
+      });
+
+      if (rpcErr) {
+        setLoading(false);
+        return setErr('Ошибка проверки логина: ' + rpcErr.message);
+      }
+
+      if (!resolvedEmail || typeof resolvedEmail !== 'string') {
+        setLoading(false);
+        return setErr('Неверный логин, почта или пароль');
+      }
+
+      targetEmail = resolvedEmail.trim().toLowerCase();
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setLoading(false);
+      return setErr('Введите корректный адрес электронной почты');
+    }
+
+    const res = await supabase.auth.signInWithPassword({ email: targetEmail, password: pass });
     setLoading(false);
 
     if (res.error) setErr(formatAuthError(res.error.message));
@@ -103,11 +136,13 @@ export default function Auth({ themeClass = 'ptheme-malachite' }: { themeClass?:
 
         <input
           className="input"
-          type="email"
-          autoComplete="email"
-          placeholder="Почта"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          type={isReg ? 'email' : 'text'}
+          autoComplete={isReg ? 'email' : 'username'}
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder={isReg ? 'Почта' : 'Почта или логин'}
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
         />
 
         <PasswordInput

@@ -17,6 +17,7 @@ import { readCache, writeCache } from './Cache';
 export interface CachedProfileData {
   photos: UserPhoto[];
   avatarUrl: string | null;
+  login: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
@@ -47,6 +48,12 @@ export function parseBirthDate(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const clean = raw.trim();
   return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
+}
+
+export function parseLogin(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const clean = raw.trim();
+  return clean ? clean : null;
 }
 
 export function parseThemeId(raw: unknown): ProfileThemeId | null {
@@ -80,7 +87,7 @@ export async function fetchProfileBundle(
       .order('created_at', { ascending: false }),
     supabase
       .from('user_avatars')
-      .select('url, city, gender, birth_date, last_seen_at, bios, nicks, nick_mode, profile_theme')
+      .select('url, login, city, gender, birth_date, last_seen_at, bios, nicks, nick_mode, profile_theme')
       .ilike('author', profileAuthor)
       .maybeSingle(),
   ]);
@@ -93,6 +100,7 @@ export async function fetchProfileBundle(
   return {
     photos,
     avatarUrl: avatarRes.data?.url || null,
+    login: parseLogin(avatarRes.data?.login),
     city: avatarRes.data?.city || null,
     gender: parseGender(avatarRes.data?.gender),
     birthDate: parseBirthDate(avatarRes.data?.birth_date),
@@ -107,6 +115,7 @@ export async function fetchProfileBundle(
 export async function saveProfileRow(params: {
   author: string;
   avatarUrl: string | null;
+  login?: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
@@ -116,21 +125,25 @@ export async function saveProfileRow(params: {
   ownerTheme: ProfileThemeId;
 }) {
   const nowIso = new Date().toISOString();
-  const { error } = await supabase.from('user_avatars').upsert([
-    {
-      author: params.author,
-      url: params.avatarUrl || '',
-      city: params.city || null,
-      gender: params.gender || null,
-      birth_date: params.birthDate || null,
-      bios: params.bios,
-      nicks: params.nicks,
-      nick_mode: params.nickMode,
-      profile_theme: params.ownerTheme,
-      last_seen_at: nowIso,
-      updated_at: nowIso,
-    },
-  ]);
+  const payload: Record<string, any> = {
+    author: params.author,
+    url: params.avatarUrl || '',
+    city: params.city || null,
+    gender: params.gender || null,
+    birth_date: params.birthDate || null,
+    bios: params.bios,
+    nicks: params.nicks,
+    nick_mode: params.nickMode,
+    profile_theme: params.ownerTheme,
+    last_seen_at: nowIso,
+    updated_at: nowIso,
+  };
+
+  if (params.login !== undefined) {
+    payload.login = params.login || null;
+  }
+
+  const { error } = await supabase.from('user_avatars').upsert([payload]);
 
   return { error, nowIso };
 }

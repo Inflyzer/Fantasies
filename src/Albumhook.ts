@@ -40,6 +40,7 @@ export function useProfilePhotos(
 
   const [photos, setPhotos] = useState<UserPhoto[]>(() => readProfileCache(profileAuthor)?.photos || []);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => readProfileCache(profileAuthor)?.avatarUrl ?? null);
+  const [login, setLogin] = useState<string | null>(() => readProfileCache(profileAuthor)?.login ?? null);
   const [city, setCity] = useState<string | null>(() => readProfileCache(profileAuthor)?.city ?? null);
   const [gender, setGender] = useState<UserGender | null>(() => readProfileCache(profileAuthor)?.gender ?? null);
   const [birthDate, setBirthDate] = useState<string | null>(() => readProfileCache(profileAuthor)?.birthDate ?? null);
@@ -53,6 +54,7 @@ export function useProfilePhotos(
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [settingAvatar, setSettingAvatar] = useState(false);
+  const [savingLogin, setSavingLogin] = useState(false);
   const [savingCity, setSavingCity] = useState(false);
   const [savingGender, setSavingGender] = useState(false);
   const [savingBirthDate, setSavingBirthDate] = useState(false);
@@ -66,6 +68,7 @@ export function useProfilePhotos(
       const next: CachedProfileData = {
         photos: patch.photos !== undefined ? patch.photos : prev?.photos || photos,
         avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : prev?.avatarUrl ?? avatarUrl,
+        login: patch.login !== undefined ? patch.login : prev?.login ?? login,
         city: patch.city !== undefined ? patch.city : prev?.city ?? city,
         gender: patch.gender !== undefined ? patch.gender : prev?.gender ?? gender,
         birthDate: patch.birthDate !== undefined ? patch.birthDate : prev?.birthDate ?? birthDate,
@@ -84,7 +87,7 @@ export function useProfilePhotos(
         ownerTheme: next.ownerTheme,
       });
     },
-    [profileAuthor, photos, avatarUrl, city, gender, birthDate, lastSeenAt, bios, nicks, nickMode, ownerTheme]
+    [profileAuthor, photos, avatarUrl, login, city, gender, birthDate, lastSeenAt, bios, nicks, nickMode, ownerTheme]
   );
 
   const loadPhotos = useCallback(async () => {
@@ -93,6 +96,7 @@ export function useProfilePhotos(
     if (cached) {
       setPhotos(cached.photos);
       setAvatarUrl(cached.avatarUrl);
+      setLogin(cached.login ?? null);
       setCity(cached.city);
       setGender(cached.gender);
       setBirthDate(cached.birthDate);
@@ -110,6 +114,7 @@ export function useProfilePhotos(
     const fresh = await fetchProfileBundle(profileAuthor, cached?.photos || []);
     setPhotos(fresh.photos);
     setAvatarUrl(fresh.avatarUrl);
+    setLogin(fresh.login);
     setCity(fresh.city);
     setGender(fresh.gender);
     setBirthDate(fresh.birthDate);
@@ -142,11 +147,13 @@ export function useProfilePhotos(
     nextBios: ProfileBios,
     nextNicks: ProfileNicks,
     nextNickMode: NickDisplayMode,
-    nextTheme: ProfileThemeId
+    nextTheme: ProfileThemeId,
+    nextLogin: string | null = login
   ) => {
     const { error, nowIso } = await saveProfileRow({
       author: currentAuthor,
       avatarUrl: nextAvatar,
+      login: nextLogin,
       city: nextCity,
       gender: nextGender,
       birthDate: nextBirthDate,
@@ -159,6 +166,7 @@ export function useProfilePhotos(
       setLastSeenAt(nowIso);
       persistProfileCache({
         avatarUrl: nextAvatar,
+        login: nextLogin,
         city: nextCity,
         gender: nextGender,
         birthDate: nextBirthDate,
@@ -170,6 +178,48 @@ export function useProfilePhotos(
       });
     }
     return { error };
+  };
+
+  const updateLogin = async (rawLogin: string | null): Promise<{ ok: boolean; error?: string }> => {
+    if (!isOwner || savingLogin) return { ok: false };
+    const clean = rawLogin && rawLogin.trim() ? rawLogin.trim() : null;
+
+    if (clean) {
+      if (clean.includes('@')) {
+        return { ok: false, error: 'Логин не должен содержать символ @' };
+      }
+      if (!/^[a-zA-Z0-9._-]{3,20}$/.test(clean)) {
+        return {
+          ok: false,
+          error: 'Логин: от 3 до 20 символов (латиница, цифры, точка, дефис или _)',
+        };
+      }
+    }
+
+    setSavingLogin(true);
+    const { error } = await syncProfileRow(
+      avatarUrl,
+      city,
+      gender,
+      birthDate,
+      bios,
+      nicks,
+      nickMode,
+      ownerTheme,
+      clean
+    );
+    setSavingLogin(false);
+
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('unique') || msg.includes('duplicate')) {
+        return { ok: false, error: 'Этот логин уже занят' };
+      }
+      return { ok: false, error: 'Не удалось сохранить логин: ' + error.message };
+    }
+
+    setLogin(clean);
+    return { ok: true };
   };
 
   const updateOwnerTheme = async (nextTheme: ProfileThemeId) => {
@@ -504,6 +554,7 @@ export function useProfilePhotos(
     isOwner,
     photos,
     avatarUrl,
+    login,
     city,
     gender,
     birthDate,
@@ -511,12 +562,14 @@ export function useProfilePhotos(
     bios,
     nicks,
     nickMode,
+    savingLogin,
     savingCity,
     savingGender,
     savingBirthDate,
     savingBio,
     savingNick,
     savingNickMode,
+    updateLogin,
     updateCity,
     updateGender,
     updateBirthDate,

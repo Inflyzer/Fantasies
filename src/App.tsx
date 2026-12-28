@@ -67,6 +67,7 @@ export default function App() {
         <Profile
           profileAuthor={s.activeProfileAuthor || s.displayName}
           currentAuthor={s.displayName}
+          currentEmail={s.user?.email || ''}
           albumMode={s.albumMode}
           albumIndex={s.albumIndex}
           albumFromGrid={s.albumFromGrid}
