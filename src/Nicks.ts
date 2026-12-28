@@ -83,3 +83,13 @@ export function resolveUserDisplayNick(params: {
   const targetTheme = CATEGORY_TO_THEME[params.category] || 'malachite';
   return getNickForTheme(params.nicks, targetTheme);
 }
+
+export function resolvePublicNick(params: {
+  nicks?: ProfileNicks | null;
+  nickMode?: NickDisplayMode | null;
+  ownerTheme?: ProfileThemeId | null;
+  category?: CategoryId | null;
+  isDirect?: boolean;
+}): string {
+  return resolveUserDisplayNick(params);
+}
