@@ -51,10 +51,11 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
     const categories = ['startups', 'travel', 'stories', 'fantasies'];
 
-    const [{ data: msgKeysRows }, { data: subs }, { data: likes }] = await Promise.all([
+    const [{ data: msgKeysRows }, { data: subs }, { data: likes }, { data: views }] = await Promise.all([
       supabase.from('branch_messages').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
       supabase.from('chat_subs').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
       supabase.from('branch_likes').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
+      supabase.from('branch_views').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
     ]);
 
     const extractPath = (url?: string | null, bucket?: Set<string>) => {
@@ -81,6 +82,7 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
 
       const orphanMsgKeys = new Set<string>();
       const orphanLikeKeys = new Set<string>();
+      const orphanViewKeys = new Set<string>();
 
       for (const m of msgKeysRows || []) {
         if ((m.category || 'fantasies') !== cat) continue;
@@ -93,6 +95,13 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         if ((l.category || 'fantasies') !== cat) continue;
         if (!validKeys.has(l.combo_key) && !activeSubKeys.has(l.combo_key)) {
           orphanLikeKeys.add(l.combo_key);
+        }
+      }
+
+      for (const v of views || []) {
+        if ((v.category || 'fantasies') !== cat) continue;
+        if (!validKeys.has(v.combo_key) && !activeSubKeys.has(v.combo_key)) {
+          orphanViewKeys.add(v.combo_key);
         }
       }
 
@@ -125,6 +134,15 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         tasks.push(
           Promise.resolve(
             supabase.from('branch_likes').delete().eq('category', cat).in('combo_key', likeArr)
+          )
+        );
+      }
+
+      if (orphanViewKeys.size > 0) {
+        const viewArr = Array.from(orphanViewKeys);
+        tasks.push(
+          Promise.resolve(
+            supabase.from('branch_views').delete().eq('category', cat).in('combo_key', viewArr)
           )
         );
       }

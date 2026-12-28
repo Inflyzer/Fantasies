@@ -57,6 +57,11 @@ export default function Roomcard({ room, onOpen, onToggleLike, onUnsubscribe }: 
         >
           💬 Открыть
         </button>
+        {!room.isGlobal && (
+          <div className="room-stat-pill" style={{ flex: '0 0 auto' }} title="Уникальные посетители">
+            <span>👁️ {room.viewsCount}</span>
+          </div>
+        )}
         <button
           type="button"
           className={`room-action-btn room-like-btn ${room.likedByMe ? 'liked' : ''}`}

@@ -13,6 +13,7 @@ export interface FeedCardItem {
 interface Props {
   category: CategoryId;
   card: FeedCardItem;
+  viewsCount: number;
   likesCount: number;
   isLiked: boolean;
   isLiking: boolean;
@@ -26,6 +27,7 @@ interface Props {
 export default function FeedCard({
   category,
   card,
+  viewsCount,
   likesCount,
   isLiked,
   isLiking,
@@ -53,6 +55,10 @@ export default function FeedCard({
         {card.nextCount > 0 && (
           <span className="card-meta-pill">↳ {card.nextCount}</span>
         )}
+
+        <span className="card-meta-pill" title="Уникальные посетители">
+          👁️ {viewsCount}
+        </span>
 
         <button
           type="button"

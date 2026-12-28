@@ -72,6 +72,7 @@ export default function Chat({
             path={path}
             isSubscribed={c.isSubscribed}
             subLoading={c.subLoading}
+            viewsCount={c.localViews}
             likesCount={c.localLikes}
             isLiked={c.localLiked}
             likeDisabled={c.localLiking}

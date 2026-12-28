@@ -51,6 +51,10 @@ export default function Markcard({ item, isLiking, onOpen, onRemove, onToggleLik
           </div>
         )}
 
+        <div className="room-stat-pill" style={{ flex: '0 0 auto' }} title="Уникальные посетители">
+          <span>👁️ {item.viewsCount}</span>
+        </div>
+
         <button
           type="button"
           className="room-action-btn room-hide-btn"

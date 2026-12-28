@@ -15,6 +15,43 @@ export function resolveDisplayWords(words: string[], fantasies: Fantasy[]): stri
   return words.map((w) => dict.get(norm(w)) || w);
 }
 
+export async function recordBranchView(
+  category: CategoryId,
+  comboKey: string,
+  author: string
+): Promise<void> {
+  if (!author || !comboKey || comboKey === '__GLOBAL__') return;
+  await supabase
+    .from('branch_views')
+    .upsert([{ category, combo_key: comboKey, author }], { ignoreDuplicates: true });
+}
+
+export async function fetchCardsViews(
+  category: CategoryId,
+  keys: string[],
+  author?: string
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (keys.length === 0) return map;
+
+  const { data } = await supabase
+    .from('branch_views')
+    .select('combo_key, author')
+    .eq('category', category)
+    .in('combo_key', keys);
+
+  const normAuthor = author ? author.trim().toLowerCase() : '';
+
+  for (const row of data || []) {
+    const rowAuthor = String(row.author || '').trim().toLowerCase();
+    if (normAuthor && rowAuthor === normAuthor) continue;
+    const key = String(row.combo_key);
+    map.set(key, (map.get(key) || 0) + 1);
+  }
+
+  return map;
+}
+
 export async function countUnreadForAuthor(
   author: string,
   category?: CategoryId,
@@ -75,8 +112,14 @@ export async function fetchFeedBranchStats(
   comboKey: string,
   author?: string,
   needLikes = false
-): Promise<{ msgCount: number; unreadCount: number; likesCount: number; isLiked: boolean }> {
-  const [totalRes, unreadCount, likesRes] = await Promise.all([
+): Promise<{
+  msgCount: number;
+  unreadCount: number;
+  likesCount: number;
+  isLiked: boolean;
+  viewsCount: number;
+}> {
+  const [totalRes, unreadCount, likesRes, viewsRes] = await Promise.all([
     supabase
       .from('branch_messages')
       .select('id', { count: 'exact', head: true })
@@ -90,6 +133,13 @@ export async function fetchFeedBranchStats(
           .eq('category', category)
           .eq('combo_key', comboKey)
       : Promise.resolve({ data: null }),
+    needLikes
+      ? supabase
+          .from('branch_views')
+          .select('author')
+          .eq('category', category)
+          .eq('combo_key', comboKey)
+      : Promise.resolve({ data: null }),
   ]);
 
   const msgCount = totalRes.count || 0;
@@ -97,7 +147,13 @@ export async function fetchFeedBranchStats(
   const likesCount = likesList.length;
   const isLiked = Boolean(author && likesList.some((l: any) => l.author === author));
 
-  return { msgCount, unreadCount, likesCount, isLiked };
+  const normAuthor = author ? author.trim().toLowerCase() : '';
+  const viewsList = viewsRes.data || [];
+  const viewsCount = viewsList.filter(
+    (v: any) => !normAuthor || String(v.author || '').trim().toLowerCase() !== normAuthor
+  ).length;
+
+  return { msgCount, unreadCount, likesCount, isLiked, viewsCount };
 }
 
 export async function fetchCardsLikes(

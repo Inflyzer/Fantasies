@@ -3,7 +3,7 @@ import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST, isValidCategory } from './Catalog';
 import { getCardsForPath, isPathPossible } from './Tree';
-import { resolveDisplayWords, fetchCardsLikes } from './Stats';
+import { resolveDisplayWords, fetchCardsLikes, fetchCardsViews } from './Stats';
 import Markcard from './Markcard';
 
 export interface BookmarkItem {
@@ -11,6 +11,7 @@ export interface BookmarkItem {
   comboKey: string;
   words: string[];
   nextCount: number;
+  viewsCount: number;
   likesCount: number;
   isLiked: boolean;
 }
@@ -73,12 +74,18 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     }
 
     const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
+    const viewsByCat = new Map<CategoryId, Map<string, number>>();
     await Promise.all(
       CATEGORY_LIST.map(async (catMeta) => {
         const catId = catMeta.id;
         const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
         if (catKeys.length > 0) {
-          likesByCat.set(catId, await fetchCardsLikes(catId, catKeys, currentAuthor));
+          const [likesMap, viewsMap] = await Promise.all([
+            fetchCardsLikes(catId, catKeys, currentAuthor),
+            fetchCardsViews(catId, catKeys, currentAuthor),
+          ]);
+          likesByCat.set(catId, likesMap);
+          viewsByCat.set(catId, viewsMap);
         }
       })
     );
@@ -86,8 +93,10 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     setItems(
       validEntries.map((v) => {
         const likeInfo = likesByCat.get(v.category)?.get(v.comboKey) || { count: 0, liked: false };
+        const viewsCount = viewsByCat.get(v.category)?.get(v.comboKey) ?? 0;
         return {
           ...v,
+          viewsCount,
           likesCount: likeInfo.count,
           isLiked: likeInfo.liked,
         };

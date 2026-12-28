@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './Client';
 import { type CategoryId } from './Types';
-import { fetchFeedBranchStats, fetchCardsLikes } from './Stats';
+import {
+  fetchFeedBranchStats,
+  fetchCardsLikes,
+  fetchCardsViews,
+  recordBranchView,
+} from './Stats';
 
 export function useFeedStats(
   category: CategoryId,
@@ -15,8 +20,10 @@ export function useFeedStats(
   const [unreadCount, setUnreadCount] = useState(0);
   const [likesCount, setLikesCount] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
+  const [viewsCount, setViewsCount] = useState(0);
   const [liking, setLiking] = useState(false);
   const [cardLikesMap, setCardLikesMap] = useState<Map<string, { count: number; liked: boolean }>>(new Map());
+  const [cardViewsMap, setCardViewsMap] = useState<Map<string, number>>(new Map());
   const [likingCardKey, setLikingCardKey] = useState<string | null>(null);
 
   const loadStats = useCallback(async () => {
@@ -25,20 +32,32 @@ export function useFeedStats(
     setUnreadCount(stats.unreadCount);
     setLikesCount(stats.likesCount);
     setIsLiked(stats.isLiked);
+    setViewsCount(stats.viewsCount);
   }, [category, comboKey, currentAuthor, hasPath]);
 
-  const loadCardsLikes = useCallback(async () => {
-    if (cardKeys.length === 0) return setCardLikesMap(new Map());
-    const map = await fetchCardsLikes(category, cardKeys, currentAuthor);
-    setCardLikesMap(map);
+  const loadCardsMeta = useCallback(async () => {
+    if (cardKeys.length === 0) {
+      setCardLikesMap(new Map());
+      setCardViewsMap(new Map());
+      return;
+    }
+    const [likesMap, viewsMap] = await Promise.all([
+      fetchCardsLikes(category, cardKeys, currentAuthor),
+      fetchCardsViews(category, cardKeys, currentAuthor),
+    ]);
+    setCardLikesMap(likesMap);
+    setCardViewsMap(viewsMap);
   }, [category, cardKeys, currentAuthor]);
 
   useEffect(() => {
     if (!paused) {
+      if (hasPath && currentAuthor) {
+        recordBranchView(category, comboKey, currentAuthor);
+      }
       loadStats();
-      loadCardsLikes();
+      loadCardsMeta();
     }
-  }, [loadStats, loadCardsLikes, paused]);
+  }, [category, comboKey, currentAuthor, hasPath, paused, loadStats, loadCardsMeta]);
 
   useEffect(() => {
     const channel = supabase
@@ -98,7 +117,7 @@ export function useFeedStats(
           .eq('author', currentAuthor);
     if (error) {
       alert('Ошибка: ' + error.message);
-      await loadCardsLikes();
+      await loadCardsMeta();
     }
     setLikingCardKey(null);
   };
@@ -109,9 +128,11 @@ export function useFeedStats(
     setUnreadCount,
     likesCount,
     isLiked,
+    viewsCount,
     liking,
     toggleLike,
     cardLikesMap,
+    cardViewsMap,
     likingCardKey,
     toggleCardLike,
   };

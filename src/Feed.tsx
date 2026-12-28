@@ -68,8 +68,8 @@ export default function Feed({
   );
 
   const {
-    msgCount, unreadCount, setUnreadCount, likesCount, isLiked, liking,
-    toggleLike, cardLikesMap, likingCardKey, toggleCardLike,
+    msgCount, unreadCount, setUnreadCount, likesCount, isLiked, viewsCount, liking,
+    toggleLike, cardLikesMap, cardViewsMap, likingCardKey, toggleCardLike,
   } = useFeedStats(category, comboKey, cardKeys, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
@@ -157,6 +157,9 @@ export default function Feed({
         </button>
         {path.length > 0 && (
           <>
+            <div className="btn-ghost like-branch-btn" style={{ cursor: 'default' }} title="Уникальные посетители">
+              👁️ {viewsCount}
+            </div>
             <button
               type="button"
               className="btn-ghost share-branch-btn"
@@ -198,7 +201,8 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/?
+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
@@ -223,11 +227,13 @@ export default function Feed({
         <div className="cards-list">
           {filteredCards.map((card) => {
             const likeInfo = cardLikesMap.get(card.cardComboKey) || { count: 0, liked: false };
+            const viewsCountCard = cardViewsMap.get(card.cardComboKey) ?? 0;
             return (
               <FeedCard
                 key={norm(card.text)}
                 category={category}
                 card={card}
+                viewsCount={viewsCountCard}
                 likesCount={likeInfo.count}
                 isLiked={likeInfo.liked}
                 isLiking={likingCardKey === card.cardComboKey}
