@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
@@ -53,8 +53,18 @@ export default function Feed({
   onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [readyOpen, setReadyOpen] = useState(false);
+  const [readyOpen, setReadyOpen] = useState(() => Boolean(window.history.state?.__readyDialogScreen));
   const { isCopied, triggerShare } = useShareCopy();
+
+  useEffect(() => {
+    const syncReadyFromHistory = () => {
+      if (window.history.state?.__readyDialogScreen) {
+        setReadyOpen(true);
+      }
+    };
+    window.addEventListener('popstate', syncReadyFromHistory);
+    return () => window.removeEventListener('popstate', syncReadyFromHistory);
+  }, []);
 
   const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path), [path]);
