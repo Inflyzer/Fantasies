@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
@@ -8,8 +8,8 @@ import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
 import { useBranchBookmarks } from './Markhook';
 import Chat from './Chat';
-import ReadyScreen from './Ready';
 import FeedCard from './Card';
+import ReadyScreen from './Ready';
 
 interface Props {
   category: CategoryId;
@@ -30,21 +30,21 @@ interface Props {
 }
 
 const ForkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="6" cy="5" r="2.5" />
-    <circle cx="18" cy="5" r="2.5" />
-    <circle cx="12" cy="19" r="2.5" />
-    <path d="M6 7.5v2a3.5 3.5 0 0 0 3.5 3.5h5A3.5 3.5 0 0 0 18 9.5v-2" />
-    <line x1="12" y1="13" x2="12" y2="16.5" />
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="18" r="3" />
+    <circle cx="6" cy="6" r="3" />
+    <circle cx="18" cy="6" r="3" />
+    <path d="M18 9v1a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9" />
+    <path d="M12 12v3" />
   </svg>
 );
 
 const PeopleIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="9" cy="7" r="3.5" />
-    <path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" />
-    <circle cx="16.5" cy="8.5" r="2.8" />
-    <path d="M16.5 13.5a5 5 0 0 1 5 5" />
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
   </svg>
 );
 
@@ -58,10 +58,6 @@ export default function Feed({
 
   const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path), [path]);
-
-  useEffect(() => {
-    setReadyOpen(false);
-  }, [category, comboKey, sharedChatKey]);
 
   const sharedChatWords = useMemo(() => {
     if (!sharedChatKey || sharedChatKey === '__GLOBAL__') return [];
@@ -93,13 +89,7 @@ export default function Feed({
   );
 
   const {
-    msgCount,
-    unreadCount,
-    setUnreadCount,
-    readyCount,
-    isReady,
-    togglingReady,
-    toggleReady,
+    msgCount, unreadCount, setUnreadCount, readyCount, isReady, readyToggling, toggleReady,
   } = useFeedStats(category, comboKey, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
@@ -108,6 +98,7 @@ export default function Feed({
   }, [currentCards, searchQuery]);
 
   const updatePath = (nextPath: string[]) => {
+    setReadyOpen(false);
     onPathChange(nextPath);
     setSearchQuery('');
   };
@@ -182,7 +173,6 @@ export default function Feed({
             <ForkIcon />
           </button>
         )}
-
         <button
           className="btn-ghost open-chat-btn"
           onClick={() => {
@@ -194,7 +184,6 @@ export default function Feed({
           {msgCount > 0 && <span className="chat-total-muted">{msgCount}</span>}
           {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
         </button>
-
         {path.length > 0 && (
           <>
             <button
@@ -202,12 +191,10 @@ export default function Feed({
               className={`btn-ghost ready-branch-btn ${isReady ? 'is-ready' : ''}`}
               onClick={() => setReadyOpen(true)}
               title="Готовы к диалогу"
-              aria-label="Готовы к диалогу"
             >
               <PeopleIcon />
               <span>{readyCount}</span>
             </button>
-
             <button
               type="button"
               className="btn-ghost share-branch-btn"
@@ -216,7 +203,6 @@ export default function Feed({
             >
               {isCopied() ? '✓' : '↗'}
             </button>
-
             <button
               type="button"
               className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
@@ -247,8 +233,7 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/?
-/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/[\r\n]+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
@@ -289,10 +274,11 @@ export default function Feed({
         <ReadyScreen
           category={category}
           path={path}
+          comboKey={comboKey}
           currentAuthor={currentAuthor}
-          isJoined={isReady}
-          toggling={togglingReady}
-          onToggleJoin={toggleReady}
+          isReady={isReady}
+          readyToggling={readyToggling}
+          onToggleReady={toggleReady}
           onClose={() => setReadyOpen(false)}
         />
       )}
