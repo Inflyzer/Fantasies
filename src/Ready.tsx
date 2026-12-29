@@ -235,7 +235,7 @@ export default function ReadyScreen({
         <div className="chat-top-bar">
           <button
             type="button"
-            className="btn-ghost chat-back-btn"
+            className="chat-sq-btn"
             onClick={handleBack}
             aria-label="Назад"
           >
@@ -249,7 +249,7 @@ export default function ReadyScreen({
           <div ref={menuRef} className="chat-menu-anchor">
             <button
               type="button"
-              className="btn-ghost chat-home-btn"
+              className="chat-sq-btn"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Меню списка"
             >
