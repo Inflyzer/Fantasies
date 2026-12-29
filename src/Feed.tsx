@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
@@ -8,6 +8,7 @@ import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
 import { useBranchBookmarks } from './Markhook';
 import Chat from './Chat';
+import ReadyScreen from './Ready';
 import FeedCard from './Card';
 
 interface Props {
@@ -28,15 +29,39 @@ interface Props {
   onContinueBranch: () => void;
 }
 
+const ForkIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="6" cy="5" r="2.5" />
+    <circle cx="18" cy="5" r="2.5" />
+    <circle cx="12" cy="19" r="2.5" />
+    <path d="M6 7.5v2a3.5 3.5 0 0 0 3.5 3.5h5A3.5 3.5 0 0 0 18 9.5v-2" />
+    <line x1="12" y1="13" x2="12" y2="16.5" />
+  </svg>
+);
+
+const PeopleIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="9" cy="7" r="3.5" />
+    <path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" />
+    <circle cx="16.5" cy="8.5" r="2.8" />
+    <path d="M16.5 13.5a5 5 0 0 1 5 5" />
+  </svg>
+);
+
 export default function Feed({
   category, fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
   onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [readyOpen, setReadyOpen] = useState(false);
   const { isCopied, triggerShare } = useShareCopy();
 
   const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path), [path]);
+
+  useEffect(() => {
+    setReadyOpen(false);
+  }, [category, comboKey, sharedChatKey]);
 
   const sharedChatWords = useMemo(() => {
     if (!sharedChatKey || sharedChatKey === '__GLOBAL__') return [];
@@ -68,9 +93,14 @@ export default function Feed({
   );
 
   const {
-    msgCount, unreadCount, setUnreadCount, likesCount, isLiked, viewsCount, liking,
-    toggleLike, cardLikesMap, cardViewsMap, likingCardKey, toggleCardLike,
-  } = useFeedStats(category, comboKey, cardKeys, currentAuthor, path.length > 0, sharedChatKey !== null);
+    msgCount,
+    unreadCount,
+    setUnreadCount,
+    readyCount,
+    isReady,
+    togglingReady,
+    toggleReady,
+  } = useFeedStats(category, comboKey, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
     const q = norm(searchQuery);
@@ -142,8 +172,17 @@ export default function Feed({
 
       <div className="branch-top-actions">
         {path.length > 0 && (
-          <button type="button" className="btn-ghost grab-branch-btn" onClick={onContinueBranch}>Забрать</button>
+          <button
+            type="button"
+            className="btn-ghost grab-branch-btn"
+            onClick={onContinueBranch}
+            title="Забрать и продолжить ветку"
+            aria-label="Забрать и продолжить ветку"
+          >
+            <ForkIcon />
+          </button>
         )}
+
         <button
           className="btn-ghost open-chat-btn"
           onClick={() => {
@@ -155,11 +194,20 @@ export default function Feed({
           {msgCount > 0 && <span className="chat-total-muted">{msgCount}</span>}
           {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
         </button>
+
         {path.length > 0 && (
           <>
-            <div className="btn-ghost like-branch-btn" style={{ cursor: 'default' }} title="Уникальные посетители">
-              👁️ {viewsCount}
-            </div>
+            <button
+              type="button"
+              className={`btn-ghost ready-branch-btn ${isReady ? 'is-ready' : ''}`}
+              onClick={() => setReadyOpen(true)}
+              title="Готовы к диалогу"
+              aria-label="Готовы к диалогу"
+            >
+              <PeopleIcon />
+              <span>{readyCount}</span>
+            </button>
+
             <button
               type="button"
               className="btn-ghost share-branch-btn"
@@ -168,6 +216,7 @@ export default function Feed({
             >
               {isCopied() ? '✓' : '↗'}
             </button>
+
             <button
               type="button"
               className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
@@ -176,9 +225,6 @@ export default function Feed({
               title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
             >
               {isCurrentBookmarked ? '★' : '☆'}
-            </button>
-            <button type="button" className={`btn-ghost like-branch-btn ${isLiked ? 'liked' : ''}`} onClick={toggleLike} disabled={liking}>
-              {isLiked ? '❤️' : '🤍'} {likesCount}
             </button>
           </>
         )}
@@ -201,7 +247,8 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/?
+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
@@ -224,27 +271,30 @@ export default function Feed({
         <p className="empty-text">По запросу «{searchQuery}» ничего не найдено</p>
       ) : (
         <div className="cards-list">
-          {filteredCards.map((card) => {
-            const likeInfo = cardLikesMap.get(card.cardComboKey) || { count: 0, liked: false };
-            const viewsCountCard = cardViewsMap.get(card.cardComboKey) ?? 0;
-            return (
-              <FeedCard
-                key={norm(card.text)}
-                category={category}
-                card={card}
-                viewsCount={viewsCountCard}
-                likesCount={likeInfo.count}
-                isLiked={likeInfo.liked}
-                isLiking={likingCardKey === card.cardComboKey}
-                isBookmarked={bookmarkedSet.has(card.cardComboKey)}
-                isBookmarking={bookmarkingKey === card.cardComboKey}
-                onSelect={(word) => updatePath([...path, word])}
-                onToggleLike={toggleCardLike}
-                onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
-              />
-            );
-          })}
+          {filteredCards.map((card) => (
+            <FeedCard
+              key={norm(card.text)}
+              category={category}
+              card={card}
+              isBookmarked={bookmarkedSet.has(card.cardComboKey)}
+              isBookmarking={bookmarkingKey === card.cardComboKey}
+              onSelect={(word) => updatePath([...path, word])}
+              onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
+            />
+          ))}
         </div>
+      )}
+
+      {readyOpen && path.length > 0 && (
+        <ReadyScreen
+          category={category}
+          path={path}
+          currentAuthor={currentAuthor}
+          isJoined={isReady}
+          toggling={togglingReady}
+          onToggleJoin={toggleReady}
+          onClose={() => setReadyOpen(false)}
+        />
       )}
     </div>
   );

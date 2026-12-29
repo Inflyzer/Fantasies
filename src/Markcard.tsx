@@ -6,13 +6,11 @@ import { type BookmarkItem } from './Marks';
 
 interface Props {
   item: BookmarkItem;
-  isLiking: boolean;
   onOpen: (item: BookmarkItem) => void;
   onRemove: (e: React.MouseEvent, item: BookmarkItem) => void;
-  onToggleLike: (e: React.MouseEvent, item: BookmarkItem) => void;
 }
 
-export default function Markcard({ item, isLiking, onOpen, onRemove, onToggleLike }: Props) {
+export default function Markcard({ item, onOpen, onRemove }: Props) {
   const { isCopied, triggerShare } = useShareCopy();
   const isFinal = item.nextCount === 0;
   const cat = CATEGORIES_META[item.category];
@@ -51,10 +49,6 @@ export default function Markcard({ item, isLiking, onOpen, onRemove, onToggleLik
           </div>
         )}
 
-        <div className="room-stat-pill" style={{ flex: '0 0 auto' }} title="Уникальные посетители">
-          <span>👁️ {item.viewsCount}</span>
-        </div>
-
         <button
           type="button"
           className="room-action-btn room-hide-btn"
@@ -71,16 +65,6 @@ export default function Markcard({ item, isLiking, onOpen, onRemove, onToggleLik
           title="Поделиться веткой"
         >
           {isCopied(uid) ? '✓' : '↗'}
-        </button>
-
-        <button
-          type="button"
-          className={`room-action-btn room-like-btn ${item.isLiked ? 'liked' : ''}`}
-          onClick={(e) => onToggleLike(e, item)}
-          disabled={isLiking}
-          title="Лайкнуть ветку"
-        >
-          {item.isLiked ? '❤️' : '🤍'} {item.likesCount}
         </button>
       </div>
     </div>

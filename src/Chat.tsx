@@ -72,17 +72,12 @@ export default function Chat({
             path={path}
             isSubscribed={c.isSubscribed}
             subLoading={c.subLoading}
-            viewsCount={c.localViews}
-            likesCount={c.localLikes}
-            isLiked={c.localLiked}
-            likeDisabled={c.localLiking}
             onBack={async () => {
               await c.clearAllPending();
               await c.syncRead();
               onClose();
             }}
             onToggleSub={c.handleToggleSub}
-            onToggleLike={c.handleLocalLike}
             onOpenSearch={s.openSearch}
             onDeleteChat={handleDeleteChat}
           />

@@ -7,11 +7,10 @@ import { type ChatRoomItem } from './Roomlist';
 interface Props {
   room: ChatRoomItem;
   onOpen: (room: ChatRoomItem) => void;
-  onToggleLike: (room: ChatRoomItem) => void;
   onUnsubscribe: (room: ChatRoomItem) => void;
 }
 
-export default function Roomcard({ room, onOpen, onToggleLike, onUnsubscribe }: Props) {
+export default function Roomcard({ room, onOpen, onUnsubscribe }: Props) {
   const cat = CATEGORIES_META[room.category];
 
   return (
@@ -56,18 +55,6 @@ export default function Roomcard({ room, onOpen, onToggleLike, onUnsubscribe }: 
           onClick={() => onOpen(room)}
         >
           💬 Открыть
-        </button>
-        {!room.isGlobal && (
-          <div className="room-stat-pill" style={{ flex: '0 0 auto' }} title="Уникальные посетители">
-            <span>👁️ {room.viewsCount}</span>
-          </div>
-        )}
-        <button
-          type="button"
-          className={`room-action-btn room-like-btn ${room.likedByMe ? 'liked' : ''}`}
-          onClick={() => onToggleLike(room)}
-        >
-          {room.likedByMe ? '❤️' : '🤍'} {room.likesCount > 0 ? room.likesCount : ''}
         </button>
         {!room.isGlobal && (
           <button

@@ -10,13 +10,8 @@ interface Props {
   path: string[];
   isSubscribed: boolean;
   subLoading: boolean;
-  viewsCount: number;
-  likesCount: number;
-  isLiked: boolean;
-  likeDisabled: boolean;
   onBack: () => void;
   onToggleSub: () => void;
-  onToggleLike: () => void;
   onOpenSearch: () => void;
   onDeleteChat: () => void;
 }
@@ -52,13 +47,8 @@ export default function ChatHeader({
   path,
   isSubscribed,
   subLoading,
-  viewsCount,
-  likesCount,
-  isLiked,
-  likeDisabled,
   onBack,
   onToggleSub,
-  onToggleLike,
   onOpenSearch,
   onDeleteChat,
 }: Props) {
@@ -160,19 +150,6 @@ export default function ChatHeader({
           title="Поделиться чатом"
         >
           {isCopied() ? '✓' : '↗'}
-        </button>
-
-        <div className="chat-top-like" style={{ cursor: 'default' }} title="Уникальные посетители">
-          👁️ {viewsCount}
-        </div>
-
-        <button
-          type="button"
-          className={`btn-ghost chat-top-like ${isLiked ? 'liked' : ''}`}
-          onClick={onToggleLike}
-          disabled={likeDisabled}
-        >
-          {isLiked ? '❤️' : '🤍'} {likesCount}
         </button>
 
         <div ref={menuRef} className="chat-menu-anchor">

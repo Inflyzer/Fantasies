@@ -3,7 +3,7 @@ import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST, isValidCategory } from './Catalog';
 import { getCardsForPath, isPathPossible } from './Tree';
-import { resolveDisplayWords, fetchCardsLikes, fetchCardsViews } from './Stats';
+import { resolveDisplayWords } from './Stats';
 import Markcard from './Markcard';
 
 export interface BookmarkItem {
@@ -11,9 +11,6 @@ export interface BookmarkItem {
   comboKey: string;
   words: string[];
   nextCount: number;
-  viewsCount: number;
-  likesCount: number;
-  isLiked: boolean;
 }
 
 interface Props {
@@ -26,7 +23,6 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
   const [items, setItems] = useState<BookmarkItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCat, setFilterCat] = useState<'all' | CategoryId>('all');
-  const [likingKey, setLikingKey] = useState<string | null>(null);
 
   const loadBookmarks = useCallback(async () => {
     setLoading(true);
@@ -36,7 +32,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
       .eq('author', currentAuthor)
       .order('created_at', { ascending: false });
 
-    const validEntries: { category: CategoryId; comboKey: string; words: string[]; nextCount: number }[] = [];
+    const validEntries: BookmarkItem[] = [];
     const invalidRows: { category: CategoryId; combo_key: string }[] = [];
 
     for (const row of data || []) {
@@ -73,35 +69,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
       );
     }
 
-    const likesByCat = new Map<CategoryId, Map<string, { count: number; liked: boolean }>>();
-    const viewsByCat = new Map<CategoryId, Map<string, number>>();
-    await Promise.all(
-      CATEGORY_LIST.map(async (catMeta) => {
-        const catId = catMeta.id;
-        const catKeys = validEntries.filter((v) => v.category === catId).map((v) => v.comboKey);
-        if (catKeys.length > 0) {
-          const [likesMap, viewsMap] = await Promise.all([
-            fetchCardsLikes(catId, catKeys, currentAuthor),
-            fetchCardsViews(catId, catKeys, currentAuthor),
-          ]);
-          likesByCat.set(catId, likesMap);
-          viewsByCat.set(catId, viewsMap);
-        }
-      })
-    );
-
-    setItems(
-      validEntries.map((v) => {
-        const likeInfo = likesByCat.get(v.category)?.get(v.comboKey) || { count: 0, liked: false };
-        const viewsCount = viewsByCat.get(v.category)?.get(v.comboKey) ?? 0;
-        return {
-          ...v,
-          viewsCount,
-          likesCount: likeInfo.count,
-          isLiked: likeInfo.liked,
-        };
-      })
-    );
+    setItems(validEntries);
     setLoading(false);
   }, [currentAuthor, fantasies]);
 
@@ -125,39 +93,6 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
         prev.filter((x) => !(x.category === item.category && x.comboKey === item.comboKey))
       );
     }
-  };
-
-  const handleToggleLike = async (e: React.MouseEvent, item: BookmarkItem) => {
-    e.stopPropagation();
-    const uid = `${item.category}_${item.comboKey}`;
-    if (likingKey === uid) return;
-    setLikingKey(uid);
-
-    const nextLiked = !item.isLiked;
-    setItems((prev) =>
-      prev.map((r) =>
-        r.category === item.category && r.comboKey === item.comboKey
-          ? { ...r, isLiked: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
-          : r
-      )
-    );
-
-    const { error } = nextLiked
-      ? await supabase
-          .from('branch_likes')
-          .upsert([{ category: item.category, combo_key: item.comboKey, author: currentAuthor }])
-      : await supabase
-          .from('branch_likes')
-          .delete()
-          .eq('category', item.category)
-          .eq('combo_key', item.comboKey)
-          .eq('author', currentAuthor);
-
-    if (error) {
-      alert('Ошибка: ' + error.message);
-      await loadBookmarks();
-    }
-    setLikingKey(null);
   };
 
   const filteredItems =
@@ -209,10 +144,8 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
             <Markcard
               key={uid}
               item={item}
-              isLiking={likingKey === uid}
               onOpen={(target) => onOpenPath(target.category, target.words)}
               onRemove={handleRemove}
-              onToggleLike={handleToggleLike}
             />
           );
         })

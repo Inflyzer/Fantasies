@@ -15,9 +15,6 @@ export interface ChatRoomItem {
   lastTime: string;
   lastTs: string;
   unreadCount: number;
-  viewsCount: number;
-  likesCount: number;
-  likedByMe: boolean;
 }
 
 function formatRoomTime(iso?: string) {
@@ -76,7 +73,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     Infinity
   );
 
-  const [unreadRes, recentMsgsRes, likesRes, viewsRes] = await Promise.all([
+  const [unreadRes, recentMsgsRes] = await Promise.all([
     supabase
       .from('branch_messages')
       .select('seq_id, category, combo_key, author')
@@ -89,14 +86,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       .in('combo_key', keys)
       .order('seq_id', { ascending: false })
       .limit(Math.max(150, keys.length * 15)),
-    supabase
-      .from('branch_likes')
-      .select('category, combo_key, author')
-      .in('combo_key', keys),
-    supabase
-      .from('branch_views')
-      .select('category, combo_key, author')
-      .in('combo_key', keys),
   ]);
 
   const lastMsgMap = new Map<string, any>();
@@ -130,25 +119,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
     for (const item of fallbackRows) {
       if (item.msg) lastMsgMap.set(item.uid, item.msg);
     }
-  }
-
-  const likesMap = new Map<string, { count: number; liked: boolean }>();
-  for (const row of (likesRes.data || []) as any[]) {
-    const lCat: CategoryId = isValidCategory(row.category) ? row.category : 'fantasies';
-    const uid = `${lCat}::${row.combo_key}`;
-    const cur = likesMap.get(uid) || { count: 0, liked: false };
-    cur.count += 1;
-    if (row.author === author) cur.liked = true;
-    likesMap.set(uid, cur);
-  }
-
-  const normAuthor = author.trim().toLowerCase();
-  const viewsMap = new Map<string, number>();
-  for (const row of (viewsRes.data || []) as any[]) {
-    const vCat: CategoryId = isValidCategory(row.category) ? row.category : 'fantasies';
-    const uid = `${vCat}::${row.combo_key}`;
-    if (String(row.author || '').trim().toLowerCase() === normAuthor) continue;
-    viewsMap.set(uid, (viewsMap.get(uid) || 0) + 1);
   }
 
   const readSeqMap = new Map<string, number>();
@@ -187,7 +157,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       }
     }
 
-    const likeInfo = likesMap.get(uid) || { count: 0, liked: false };
     const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
     const catFantasies = fantasies.filter((f) => f.category === cat);
     const effectiveTs = draft?.updatedAt || lastMsg?.created_at || '';
@@ -203,9 +172,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       lastTime: formatRoomTime(effectiveTs),
       lastTs: effectiveTs,
       unreadCount,
-      viewsCount: viewsMap.get(uid) || 0,
-      likesCount: likeInfo.count,
-      likedByMe: likeInfo.liked,
     };
   });
 

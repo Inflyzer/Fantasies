@@ -97,29 +97,6 @@ export default function MyChats({
     };
   }, [currentAuthor, cacheKey, load, scheduleLoad]);
 
-  const toggleLike = async (room: ChatRoomItem) => {
-    const nextLiked = !room.likedByMe;
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.category === room.category && r.comboKey === room.comboKey
-          ? { ...r, likedByMe: nextLiked, likesCount: Math.max(0, r.likesCount + (nextLiked ? 1 : -1)) }
-          : r
-      )
-    );
-    if (nextLiked) {
-      await supabase
-        .from('branch_likes')
-        .upsert([{ category: room.category, author: currentAuthor, combo_key: room.comboKey }]);
-    } else {
-      await supabase
-        .from('branch_likes')
-        .delete()
-        .eq('category', room.category)
-        .eq('author', currentAuthor)
-        .eq('combo_key', room.comboKey);
-    }
-  };
-
   const unsubscribe = async (room: ChatRoomItem) => {
     setRooms((prev) => {
       const next = prev.filter((r) => !(r.category === room.category && r.comboKey === room.comboKey));
@@ -203,7 +180,6 @@ export default function MyChats({
                 key={`${r.category}::${r.comboKey}`}
                 room={r}
                 onOpen={(room) => onSelectChat(room.category, room.comboKey)}
-                onToggleLike={toggleLike}
                 onUnsubscribe={unsubscribe}
               />
             ))}

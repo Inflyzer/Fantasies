@@ -13,28 +13,18 @@ export interface FeedCardItem {
 interface Props {
   category: CategoryId;
   card: FeedCardItem;
-  viewsCount: number;
-  likesCount: number;
-  isLiked: boolean;
-  isLiking: boolean;
   isBookmarked: boolean;
   isBookmarking: boolean;
   onSelect: (text: string) => void;
-  onToggleLike: (e: React.MouseEvent, targetComboKey: string) => void;
   onToggleBookmark: (e: React.MouseEvent, targetComboKey: string) => void;
 }
 
 export default function FeedCard({
   category,
   card,
-  viewsCount,
-  likesCount,
-  isLiked,
-  isLiking,
   isBookmarked,
   isBookmarking,
   onSelect,
-  onToggleLike,
   onToggleBookmark,
 }: Props) {
   const { isCopied, triggerShare } = useShareCopy();
@@ -56,10 +46,6 @@ export default function FeedCard({
           <span className="card-meta-pill">↳ {card.nextCount}</span>
         )}
 
-        <span className="card-meta-pill" title="Уникальные посетители">
-          👁️ {viewsCount}
-        </span>
-
         <button
           type="button"
           className="card-meta-pill card-share-btn"
@@ -77,15 +63,6 @@ export default function FeedCard({
           title={isBookmarked ? 'Убрать из закладок' : 'В закладки'}
         >
           {isBookmarked ? '★' : '☆'}
-        </button>
-
-        <button
-          type="button"
-          className={`card-meta-pill card-like-btn ${isLiked ? 'liked' : ''}`}
-          onClick={(e) => onToggleLike(e, card.cardComboKey)}
-          disabled={isLiking}
-        >
-          {isLiked ? '❤️' : '🤍'} {likesCount}
         </button>
       </div>
     </div>

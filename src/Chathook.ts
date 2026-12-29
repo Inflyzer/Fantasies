@@ -35,10 +35,6 @@ export function useChatController(
 
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subLoading, setSubLoading] = useState(true);
-  const [localLikes, setLocalLikes] = useState(0);
-  const [localLiked, setLocalLiked] = useState(false);
-  const [localLiking, setLocalLiking] = useState(false);
-  const [localViews, setLocalViews] = useState(0);
 
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
@@ -83,9 +79,6 @@ export function useChatController(
   useEffect(() => {
     if (isGlobal) {
       setIsSubscribed(false);
-      setLocalLikes(0);
-      setLocalLiked(false);
-      setLocalViews(0);
       setSubLoading(false);
       return;
     }
@@ -95,9 +88,6 @@ export function useChatController(
     fetchBranchChatMeta(category, comboKey, currentAuthor).then((meta) => {
       if (!active) return;
       setIsSubscribed(meta.isSubscribed);
-      setLocalLikes(meta.likesCount);
-      setLocalLiked(meta.isLiked);
-      setLocalViews(meta.viewsCount);
       setSubLoading(false);
     });
     return () => {
@@ -221,17 +211,6 @@ export function useChatController(
     }
   };
 
-  const handleLocalLike = async () => {
-    if (isGlobal || localLiking) return;
-    setLocalLiking(true);
-    const next = !localLiked;
-    setLocalLiked(next);
-    setLocalLikes((c) => Math.max(0, c + (next ? 1 : -1)));
-    if (next) await supabase.from('branch_likes').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
-    else await supabase.from('branch_likes').delete().eq('category', category).eq('combo_key', comboKey).eq('author', currentAuthor);
-    setLocalLiking(false);
-  };
-
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = text.trim();
@@ -340,16 +319,11 @@ export function useChatController(
     sending,
     isSubscribed,
     subLoading,
-    localLikes,
-    localLiked,
-    localLiking,
-    localViews,
     syncRead,
     removePendingFile: att.removePendingFile,
     clearAllPending: att.clearAllPending,
     handleFilesSelect: att.handleFilesSelect,
     handleToggleSub,
-    handleLocalLike,
     handleSend,
     handleDeleteMsg,
   };

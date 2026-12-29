@@ -162,12 +162,16 @@
 }
 
 .grab-branch-btn,
+.ready-branch-btn,
 .share-branch-btn,
-.bookmark-branch-btn,
-.like-branch-btn {
+.bookmark-branch-btn {
   padding: 10px;
   font-weight: 700;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .grab-branch-btn {
@@ -175,6 +179,21 @@
   border-color: var(--t-border-hi);
   color: var(--t-accent);
   font-size: 13px;
+}
+
+.ready-branch-btn {
+  font-size: 13px;
+  color: var(--t-text);
+}
+
+.ready-branch-btn.is-ready,
+.ready-branch-btn.is-ready:hover,
+.ready-branch-btn.is-ready:focus,
+.ready-branch-btn.is-ready:active {
+  background: var(--t-grad) !important;
+  border-color: var(--t-border-hi) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px -2px var(--t-glow) !important;
 }
 
 .branch-top-actions .open-chat-btn {
@@ -189,21 +208,13 @@
   font-size: 14px;
 }
 
-.like-branch-btn {
-  font-size: 13px;
-}
-
-.bookmark-branch-btn.bookmarked {
+.bookmark-branch-btn.bookmarked,
+.bookmark-branch-btn.bookmarked:hover,
+.bookmark-branch-btn.bookmarked:focus,
+.bookmark-branch-btn.bookmarked:active {
   background: rgba(251, 191, 36, 0.22) !important;
   border-color: rgba(251, 191, 36, 0.75) !important;
-  color: #fde68a;
-}
-
-.like-branch-btn.liked,
-.chat-top-like.liked {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
-  color: #fff;
+  color: #fde68a !important;
 }
 
 .search-box {
@@ -309,7 +320,6 @@
   box-sizing: border-box;
 }
 
-.card-like-btn,
 .card-share-btn,
 .card-bookmark-btn {
   cursor: pointer;
@@ -319,12 +329,6 @@
   background: rgba(251, 191, 36, 0.24) !important;
   border-color: rgba(251, 191, 36, 0.8) !important;
   color: #fde68a;
-}
-
-.card-like-btn.liked {
-  background: var(--t-tint-hi) !important;
-  border-color: var(--t-border-hi) !important;
-  color: #fff;
 }
 
 .empty-text {

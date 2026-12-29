@@ -1,6 +1,5 @@
 import { supabase } from './Client';
 import { type CategoryId, type ChatMessage } from './Types';
-import { recordBranchView } from './Stats';
 
 const PAGE_SIZE = 50;
 
@@ -28,42 +27,16 @@ export async function fetchBranchChatMeta(
   comboKey: string,
   currentAuthor: string
 ) {
-  if (currentAuthor) {
-    await recordBranchView(category, comboKey, currentAuthor);
-  }
-
-  const [subRes, likesRes, viewsRes] = await Promise.all([
-    supabase
-      .from('chat_subs')
-      .select('combo_key')
-      .eq('category', category)
-      .eq('combo_key', comboKey)
-      .eq('author', currentAuthor)
-      .maybeSingle(),
-    supabase
-      .from('branch_likes')
-      .select('author')
-      .eq('category', category)
-      .eq('combo_key', comboKey),
-    supabase
-      .from('branch_views')
-      .select('author')
-      .eq('category', category)
-      .eq('combo_key', comboKey),
-  ]);
-
-  const list = likesRes.data || [];
-  const normAuthor = currentAuthor ? currentAuthor.trim().toLowerCase() : '';
-  const vList = viewsRes.data || [];
-  const viewsCount = vList.filter(
-    (v: any) => !normAuthor || String(v.author || '').trim().toLowerCase() !== normAuthor
-  ).length;
+  const { data } = await supabase
+    .from('chat_subs')
+    .select('combo_key')
+    .eq('category', category)
+    .eq('combo_key', comboKey)
+    .eq('author', currentAuthor)
+    .maybeSingle();
 
   return {
-    isSubscribed: Boolean(subRes.data),
-    likesCount: list.length,
-    isLiked: list.some((l: any) => l.author === currentAuthor),
-    viewsCount,
+    isSubscribed: Boolean(data),
   };
 }
 
