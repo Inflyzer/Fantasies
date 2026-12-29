@@ -8,6 +8,7 @@ import { formatAuthorNick, type UserIdentityRecord } from './Identity';
 import { parseNickDisplayMode, parseProfileNicks } from './Nicks';
 import { parseGender, parseBirthDate, parseThemeId } from './Profiledata';
 import { calcAgeFromIso, formatLastSeenLabel, getGenderEmoji } from './Usermeta';
+import { readCache, writeCache } from './Cache';
 import { SparkArt } from './Arts';
 
 interface ReadyMemberItem {
@@ -77,8 +78,11 @@ export default function ReadyScreen({
   onToggleReady,
   onClose,
 }: Props) {
-  const [members, setMembers] = useState<ReadyMemberItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `ready_members::${category}::${comboKey}`;
+  const [members, setMembers] = useState<ReadyMemberItem[]>(
+    () => readCache<ReadyMemberItem[]>(cacheKey) || []
+  );
+  const [loading, setLoading] = useState(() => readCache<ReadyMemberItem[]>(cacheKey) === null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -120,6 +124,7 @@ export default function ReadyScreen({
     const list = rows || [];
     if (list.length === 0) {
       setMembers([]);
+      writeCache(cacheKey, []);
       setLoading(false);
       return;
     }
@@ -165,11 +170,18 @@ export default function ReadyScreen({
     });
 
     setMembers(mapped);
+    writeCache(cacheKey, mapped);
     setLoading(false);
-  }, [category, comboKey]);
+  }, [category, comboKey, cacheKey]);
 
   useEffect(() => {
-    setLoading(true);
+    const cached = readCache<ReadyMemberItem[]>(cacheKey);
+    if (cached) {
+      setMembers(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     loadMembers();
 
     const channel = supabase
@@ -188,7 +200,7 @@ export default function ReadyScreen({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [category, comboKey, loadMembers]);
+  }, [category, comboKey, cacheKey, loadMembers]);
 
   const handleMenuToggleSelf = async () => {
     if (readyToggling) return;
