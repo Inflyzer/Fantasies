@@ -177,8 +177,7 @@ export default function DirectRooms({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.preventDefault();
               }}
-              onChange={(e) => setSearchQuery(e.target.value.replace(/?
-/g, ' '))}
+              onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
             />
             {counterLabel && <span className="chat-search-count">{counterLabel}</span>}
           </div>
