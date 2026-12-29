@@ -177,7 +177,8 @@ export default function DirectRooms({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.preventDefault();
               }}
-              onChange={(e) => setSearchQuery(e.target.value.replace(/\r?\n/g, ' '))}
+              onChange={(e) => setSearchQuery(e.target.value.replace(/?
+/g, ' '))}
             />
             {counterLabel && <span className="chat-search-count">{counterLabel}</span>}
           </div>
@@ -228,7 +229,7 @@ export default function DirectRooms({
                 <div className="direct-room-body">
                   <div className="direct-room-row">
                     <span className="direct-room-name">{shownName}</span>
-                    {r.unreadCount > 0 && <span className="unread-pill">{r.unreadCount}</span>}
+                    {r.unreadCount > 0 && <span className="unread-dot" aria-label="Есть новые сообщения" />}
                   </div>
                   <div className="direct-room-row">
                     {r.draftText ? (

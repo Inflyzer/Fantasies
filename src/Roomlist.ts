@@ -36,19 +36,20 @@ export function applyLocalDraftsToBranchRooms(
   author: string
 ): ChatRoomItem[] {
   const drafts = getAllLocalDrafts(author, 'branch');
-  const next = items.map((item) => {
-    const d = drafts.get(`${item.category}::${item.comboKey}`);
-    const ts = d?.updatedAt || item.lastTs;
-    return {
-      ...item,
-      draftText: d ? d.text.trim() : null,
-      lastTs: ts,
-      lastTime: formatRoomTime(ts),
-    };
-  });
+  const next = items
+    .filter((item) => !item.isGlobal && item.comboKey !== '__GLOBAL__')
+    .map((item) => {
+      const d = drafts.get(`${item.category}::${item.comboKey}`);
+      const ts = d?.updatedAt || item.lastTs;
+      return {
+        ...item,
+        draftText: d ? d.text.trim() : null,
+        lastTs: ts,
+        lastTime: formatRoomTime(ts),
+      };
+    });
 
   next.sort((a, b) => {
-    if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
     const aHas = Boolean(a.draftText);
     const bHas = Boolean(b.draftText);
     if (aHas !== bHas) return aHas ? -1 : 1;
@@ -62,7 +63,8 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
   const { data: subs } = await supabase
     .from('chat_subs')
     .select('category, combo_key, last_read_seq')
-    .eq('author', author);
+    .eq('author', author)
+    .neq('combo_key', '__GLOBAL__');
 
   if (!subs || subs.length === 0) return [];
 
@@ -139,7 +141,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
 
   const items: ChatRoomItem[] = subs.map((s: any) => {
     const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
-    const isGlobal = s.combo_key === '__GLOBAL__';
     const uid = `${cat}::${s.combo_key}`;
     const lastMsg = lastMsgMap.get(uid);
     const unreadCount = unreadMap.get(uid) || 0;
@@ -157,7 +158,7 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       }
     }
 
-    const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
+    const pathArr = String(s.combo_key).split('|||').filter(Boolean);
     const catFantasies = fantasies.filter((f) => f.category === cat);
     const effectiveTs = draft?.updatedAt || lastMsg?.created_at || '';
 
@@ -165,8 +166,8 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       category: cat,
       comboKey: s.combo_key,
       path: pathArr,
-      displayPath: isGlobal ? [] : resolveDisplayWords(pathArr, catFantasies),
-      isGlobal,
+      displayPath: resolveDisplayWords(pathArr, catFantasies),
+      isGlobal: false,
       lastText,
       draftText: draft ? draft.text.trim() : null,
       lastTime: formatRoomTime(effectiveTs),
@@ -176,7 +177,6 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
   });
 
   items.sort((a, b) => {
-    if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
     const aHas = Boolean(a.draftText);
     const bHas = Boolean(b.draftText);
     if (aHas !== bHas) return aHas ? -1 : 1;

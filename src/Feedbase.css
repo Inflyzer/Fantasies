@@ -201,6 +201,27 @@
   min-width: 0;
   padding: 10px 8px;
   font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.branch-top-actions .open-chat-btn.is-subscribed,
+.branch-top-actions .open-chat-btn.is-subscribed:hover,
+.branch-top-actions .open-chat-btn.is-subscribed:focus,
+.branch-top-actions .open-chat-btn.is-subscribed:active {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.75) !important;
+  color: #fde68a !important;
+}
+
+.chat-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .share-branch-btn,

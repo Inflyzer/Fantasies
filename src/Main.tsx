@@ -6,6 +6,7 @@ import './Layout.css';
 import './Hubstyle.css';
 import './Feedbase.css';
 import './Roomstyle.css';
+import './Dots.css';
 import './Formstyle.css';
 import './Chatstyle.css';
 import './Composer.css';

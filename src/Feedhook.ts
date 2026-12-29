@@ -5,7 +5,8 @@ import { countUnreadForAuthor } from './Stats';
 import { readCache, writeCache } from './Cache';
 
 interface CachedFeedStats {
-  msgCount: number;
+  subCount: number;
+  isSubscribed: boolean;
   unreadCount: number;
   readyCount: number;
   isReady: boolean;
@@ -18,33 +19,48 @@ export function useFeedStats(
   hasPath: boolean,
   paused: boolean
 ) {
-  const cacheKey = `feed_stats::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
+  const cacheKey = `feed_stats_v2::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
   const initial = readCache<CachedFeedStats>(cacheKey);
 
-  const [msgCount, setMsgCount] = useState(initial?.msgCount ?? 0);
+  const [subCount, setSubCount] = useState(initial?.subCount ?? 0);
+  const [isSubscribed, setIsSubscribed] = useState(initial?.isSubscribed ?? false);
   const [unreadCount, setUnreadCount] = useState(initial?.unreadCount ?? 0);
   const [readyCount, setReadyCount] = useState(initial?.readyCount ?? 0);
   const [isReady, setIsReady] = useState(initial?.isReady ?? false);
   const [readyToggling, setReadyToggling] = useState(false);
 
   const loadStats = useCallback(async () => {
-    const [totalRes, unread, readyRes] = await Promise.all([
+    if (!hasPath || comboKey === '__GLOBAL__') {
+      setSubCount(0);
+      setIsSubscribed(false);
+      setUnreadCount(0);
+      setReadyCount(0);
+      setIsReady(false);
+      return;
+    }
+
+    const [subsRes, unread, readyRes] = await Promise.all([
       supabase
-        .from('branch_messages')
-        .select('id', { count: 'exact', head: true })
+        .from('chat_subs')
+        .select('author')
         .eq('category', category)
         .eq('combo_key', comboKey),
       currentAuthor ? countUnreadForAuthor(currentAuthor, category, comboKey) : Promise.resolve(0),
-      hasPath
-        ? supabase
-            .from('branch_ready')
-            .select('author')
-            .eq('category', category)
-            .eq('combo_key', comboKey)
-        : Promise.resolve({ data: null }),
+      supabase
+        .from('branch_ready')
+        .select('author')
+        .eq('category', category)
+        .eq('combo_key', comboKey),
     ]);
 
-    const nextMsgCount = totalRes.count || 0;
+    const subsList = subsRes.data || [];
+    const nextSubCount = subsList.length;
+    const nextIsSubscribed = Boolean(
+      currentAuthor &&
+        subsList.some((r: any) => String(r.author || '').toLowerCase() === currentAuthor.toLowerCase())
+    );
+    const nextUnread = nextIsSubscribed ? unread : 0;
+
     const readyList = readyRes.data || [];
     const nextReadyCount = readyList.length;
     const nextIsReady = Boolean(
@@ -52,14 +68,16 @@ export function useFeedStats(
         readyList.some((r: any) => String(r.author || '').toLowerCase() === currentAuthor.toLowerCase())
     );
 
-    setMsgCount(nextMsgCount);
-    setUnreadCount(unread);
+    setSubCount(nextSubCount);
+    setIsSubscribed(nextIsSubscribed);
+    setUnreadCount(nextUnread);
     setReadyCount(nextReadyCount);
     setIsReady(nextIsReady);
 
     writeCache(cacheKey, {
-      msgCount: nextMsgCount,
-      unreadCount: unread,
+      subCount: nextSubCount,
+      isSubscribed: nextIsSubscribed,
+      unreadCount: nextUnread,
       readyCount: nextReadyCount,
       isReady: nextIsReady,
     });
@@ -68,7 +86,8 @@ export function useFeedStats(
   useEffect(() => {
     const cached = readCache<CachedFeedStats>(cacheKey);
     if (cached) {
-      setMsgCount(cached.msgCount);
+      setSubCount(cached.subCount);
+      setIsSubscribed(cached.isSubscribed);
       setUnreadCount(cached.unreadCount);
       setReadyCount(cached.readyCount);
       setIsReady(cached.isReady);
@@ -84,6 +103,15 @@ export function useFeedStats(
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'branch_messages', filter: `combo_key=eq.${comboKey}` },
+        (payload) => {
+          const rowCategory = (payload.new as any)?.category || (payload.old as any)?.category;
+          if (rowCategory && rowCategory !== category) return;
+          if (!paused) loadStats();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_subs', filter: `combo_key=eq.${comboKey}` },
         (payload) => {
           const rowCategory = (payload.new as any)?.category || (payload.old as any)?.category;
           if (rowCategory && rowCategory !== category) return;
@@ -113,7 +141,8 @@ export function useFeedStats(
     setIsReady(next);
     setReadyCount(nextCount);
     writeCache(cacheKey, {
-      msgCount,
+      subCount,
+      isSubscribed,
       unreadCount,
       readyCount: nextCount,
       isReady: next,
@@ -138,7 +167,8 @@ export function useFeedStats(
   };
 
   return {
-    msgCount,
+    subCount,
+    isSubscribed,
     unreadCount,
     setUnreadCount,
     readyCount,

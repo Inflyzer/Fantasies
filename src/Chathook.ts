@@ -50,7 +50,7 @@ export function useChatController(
   }, []);
 
   const att = useChatAttachments(handleBeforeAttach);
-  const isGlobal = path.length === 0;
+  const isGlobal = path.length === 0 || comboKey === '__GLOBAL__';
 
   const setText = useCallback(
     (val: string) => {
@@ -68,13 +68,14 @@ export function useChatController(
   }, [currentAuthor, draftKey]);
 
   const syncRead = useCallback(async () => {
+    if (isGlobal) return;
     await supabase.rpc('mark_chat_read', {
       p_category: category,
       p_combo_key: comboKey,
       p_author: currentAuthor,
     });
     onRead?.();
-  }, [category, comboKey, currentAuthor, onRead]);
+  }, [category, comboKey, currentAuthor, isGlobal, onRead]);
 
   useEffect(() => {
     if (isGlobal) {

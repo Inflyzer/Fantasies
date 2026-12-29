@@ -121,7 +121,7 @@ export default function TabBar({
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
           </svg>
           {directUnread > 0 && (
-            <span className="tabbar-badge">{directUnread > 99 ? '99+' : directUnread}</span>
+            <span className="tabbar-dot" aria-label="Есть новые личные сообщения" />
           )}
         </span>
       </button>
@@ -140,7 +140,7 @@ export default function TabBar({
             <line x1="8" y1="12.5" x2="13" y2="12.5" />
           </svg>
           {totalUnread > 0 && (
-            <span className="tabbar-badge">{totalUnread > 99 ? '99+' : totalUnread}</span>
+            <span className="tabbar-dot" aria-label="Есть новые сообщения в чатах" />
           )}
         </span>
       </button>

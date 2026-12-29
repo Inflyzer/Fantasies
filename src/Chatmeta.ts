@@ -27,6 +27,10 @@ export async function fetchBranchChatMeta(
   comboKey: string,
   currentAuthor: string
 ) {
+  if (comboKey === '__GLOBAL__') {
+    return { isSubscribed: false };
+  }
+
   const { data } = await supabase
     .from('chat_subs')
     .select('combo_key')
@@ -45,14 +49,18 @@ export async function fetchInitialBranchMessages(
   comboKey: string,
   currentAuthor: string
 ) {
+  const isGlobal = comboKey === '__GLOBAL__';
+
   const [subRes, latestRes] = await Promise.all([
-    supabase
-      .from('chat_subs')
-      .select('last_read_seq')
-      .eq('category', category)
-      .eq('combo_key', comboKey)
-      .eq('author', currentAuthor)
-      .maybeSingle(),
+    isGlobal
+      ? Promise.resolve({ data: null })
+      : supabase
+          .from('chat_subs')
+          .select('last_read_seq')
+          .eq('category', category)
+          .eq('combo_key', comboKey)
+          .eq('author', currentAuthor)
+          .maybeSingle(),
     supabase
       .from('branch_messages')
       .select('id, seq_id, author, text, created_at, file_url, file_name, file_type, attachments')
@@ -62,7 +70,7 @@ export async function fetchInitialBranchMessages(
       .limit(PAGE_SIZE + 1),
   ]);
 
-  const hasSubRow = Boolean(subRes.data);
+  const hasSubRow = !isGlobal && Boolean(subRes.data);
   const lastReadSeq = Number(subRes.data?.last_read_seq || 0);
   const rawLatest = latestRes.data || [];
   let more = rawLatest.length > PAGE_SIZE;

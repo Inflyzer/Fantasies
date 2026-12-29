@@ -23,15 +23,11 @@ export default function Roomcard({ room, onOpen, onUnsubscribe }: Props) {
 
       <div className="chat-room-top" onClick={() => onOpen(room)}>
         <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-          {room.isGlobal ? (
-            <span className="crumb-subpill">🌐 Общий чат</span>
-          ) : (
-            room.displayPath.map((w, idx) => (
-              <span key={idx} className="crumb-subpill">{w}</span>
-            ))
-          )}
+          {room.displayPath.map((w, idx) => (
+            <span key={idx} className="crumb-subpill">{w}</span>
+          ))}
         </div>
-        {room.unreadCount > 0 && <span className="unread-pill">{room.unreadCount}</span>}
+        {room.unreadCount > 0 && <span className="unread-dot" aria-label="Есть новые сообщения" />}
       </div>
 
       <div className="chat-room-preview" onClick={() => onOpen(room)}>
@@ -56,17 +52,15 @@ export default function Roomcard({ room, onOpen, onUnsubscribe }: Props) {
         >
           💬 Открыть
         </button>
-        {!room.isGlobal && (
-          <button
-            type="button"
-            className="room-action-btn room-share-btn"
-            onClick={() =>
-              shareLink(buildChatShareUrl(room.category, room.path), room.displayPath.join(' + '))
-            }
-          >
-            ↗
-          </button>
-        )}
+        <button
+          type="button"
+          className="room-action-btn room-share-btn"
+          onClick={() =>
+            shareLink(buildChatShareUrl(room.category, room.path), room.displayPath.join(' + '))
+          }
+        >
+          ↗
+        </button>
         <button
           type="button"
           className="room-action-btn room-hide-btn"

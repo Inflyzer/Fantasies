@@ -39,6 +39,12 @@ const ForkIcon = () => (
   </svg>
 );
 
+const ChatBubbleIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  </svg>
+);
+
 const PeopleIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -99,7 +105,7 @@ export default function Feed({
   );
 
   const {
-    msgCount, unreadCount, setUnreadCount, readyCount, isReady, readyToggling, toggleReady,
+    subCount, isSubscribed, unreadCount, setUnreadCount, readyCount, isReady, readyToggling, toggleReady,
   } = useFeedStats(category, comboKey, currentAuthor, path.length > 0, sharedChatKey !== null);
 
   const filteredCards = useMemo(() => {
@@ -136,6 +142,7 @@ export default function Feed({
 
   const isBranchFinished = !loading && !error && path.length > 0 && currentCards.length === 0;
   const isCurrentBookmarked = bookmarkedSet.has(comboKey);
+  const showUnreadDot = path.length > 0 && isSubscribed && unreadCount > 0;
 
   return (
     <div className="feed-container">
@@ -184,15 +191,25 @@ export default function Feed({
           </button>
         )}
         <button
-          className="btn-ghost open-chat-btn"
+          type="button"
+          className={`btn-ghost open-chat-btn ${path.length > 0 && isSubscribed ? 'is-subscribed' : ''}`}
           onClick={() => {
             setUnreadCount(0);
             onOpenChatKey?.(comboKey);
           }}
+          aria-label={path.length === 0 ? 'Общий чат' : 'Чат ветки'}
         >
-          <span>{path.length === 0 ? 'Общий чат' : 'Чат'}</span>
-          {msgCount > 0 && <span className="chat-total-muted">{msgCount}</span>}
-          {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
+          {path.length === 0 ? (
+            <span>Общий чат</span>
+          ) : (
+            <>
+              <span className="chat-icon-wrap">
+                <ChatBubbleIcon />
+                {showUnreadDot && <span className="unread-dot" />}
+              </span>
+              <span>{subCount}</span>
+            </>
+          )}
         </button>
         {path.length > 0 && (
           <>
@@ -243,7 +260,8 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/[\r\n]+/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/[
+]+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>

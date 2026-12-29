@@ -55,25 +55,18 @@
   justify-content: center;
 }
 
-.tabbar-badge {
+.tabbar-dot {
   position: absolute;
-  top: -6px;
-  right: -11px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
+  top: -2px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   background: var(--t-grad);
   border: 1.5px solid var(--t-solid);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-sizing: border-box;
-  box-shadow: 0 2px 8px var(--t-glow);
+  box-shadow: 0 0 8px var(--t-glow-hi);
+  pointer-events: none;
 }
 
 .tabbar-avatar {
