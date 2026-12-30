@@ -79,7 +79,7 @@ export default function ChatHeader({
 
         <div className="chat-top-title">
           <span>{catMeta.icon}</span>
-          <span>Общий чат</span>
+          <span>Чат категории</span>
         </div>
 
         <div ref={menuRef} className="chat-menu-anchor">
