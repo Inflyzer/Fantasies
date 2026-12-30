@@ -10,8 +10,9 @@ import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
 import { useBranchBookmarks } from './Markhook';
 import { useBranchLikes } from './Likehook';
+import { useCardSocialStats } from './Cardhook';
 import Chat from './Chat';
-import FeedCard from './Card';
+import FeedCard, { type FeedCardItem } from './Card';
 import ReadyScreen from './Ready';
 
 interface Props {
@@ -147,6 +148,9 @@ export default function Feed({
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [readyOpen, setReadyOpen] = useState(() => Boolean(window.history.state?.__readyDialogScreen));
+  const [cardChatTarget, setCardChatTarget] = useState<{ comboKey: string; path: string[] } | null>(null);
+  const [cardReadyTarget, setCardReadyTarget] = useState<{ comboKey: string; path: string[] } | null>(null);
+  const [cardReadyToggling, setCardReadyToggling] = useState(false);
 
   const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
   const searchInputRef = useRef<HTMLTextAreaElement>(null);
@@ -168,9 +172,20 @@ export default function Feed({
     }
   }, [searchOpen]);
 
-  useHistoryGuard(searchOpen && sharedChatKey === null, '__feedSearch', () => {
+  useHistoryGuard(searchOpen && sharedChatKey === null && !cardChatTarget && !cardReadyTarget, '__feedSearch', () => {
     setSearchOpen(false);
     setSearchQuery('');
+    return true;
+  });
+
+  useHistoryGuard(Boolean(cardChatTarget), '__cardChatOverlay', () => {
+    const key = cardChatTarget?.comboKey;
+    setCardChatTarget(null);
+    if (key) {
+      clearCardUnread(key);
+      refreshSingleCardStat(key);
+    }
+    onUnreadChanged?.();
     return true;
   });
 
@@ -201,11 +216,13 @@ export default function Feed({
     [comboKey, cardKeys]
   );
 
+  const isOverlayPaused = sharedChatKey !== null || Boolean(cardChatTarget) || Boolean(cardReadyTarget);
+
   const { likesMap, togglingKey: likingKey, toggleLike } = useBranchLikes(
     category,
     allLikeKeys,
     currentAuthor,
-    sharedChatKey !== null
+    isOverlayPaused
   );
 
   const { bookmarksMap, bookmarkingKey, toggleBookmark } = useBranchBookmarks(
@@ -214,12 +231,20 @@ export default function Feed({
     cardKeys,
     currentAuthor,
     path.length > 0,
-    sharedChatKey !== null
+    isOverlayPaused
   );
 
   const {
+    statsMap: cardStatsMap,
+    recordShare: recordCardShare,
+    toggleReadyForKey: toggleCardReadyForKey,
+    clearCardUnread,
+    refreshSingleCardStat,
+  } = useCardSocialStats(category, cardKeys, currentAuthor, isOverlayPaused);
+
+  const {
     subCount, isSubscribed, unreadCount, setUnreadCount, readyCount, isReady, readyToggling, toggleReady,
-  } = useFeedStats(category, comboKey, currentAuthor, path.length > 0, sharedChatKey !== null);
+  } = useFeedStats(category, comboKey, currentAuthor, path.length > 0, isOverlayPaused);
 
   const filteredCards = useMemo(() => {
     const q = norm(searchQuery);
@@ -229,6 +254,8 @@ export default function Feed({
   const updatePath = (nextPath: string[]) => {
     setMenuOpen(false);
     setReadyOpen(false);
+    setCardChatTarget(null);
+    setCardReadyTarget(null);
     setSearchOpen(false);
     setSearchQuery('');
     onPathChange(nextPath);
@@ -278,6 +305,35 @@ export default function Feed({
     setMenuOpen(false);
     fn();
   };
+
+  const handleOpenCardChat = (e: React.MouseEvent, card: FeedCardItem) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    clearCardUnread(card.cardComboKey);
+    setCardChatTarget({ comboKey: card.cardComboKey, path: card.targetPath });
+  };
+
+  const handleCloseCardChat = () => {
+    const key = cardChatTarget?.comboKey;
+    if (window.history.state?.__cardChatOverlay) {
+      window.history.back();
+      return;
+    }
+    setCardChatTarget(null);
+    if (key) {
+      clearCardUnread(key);
+      refreshSingleCardStat(key);
+    }
+    onUnreadChanged?.();
+  };
+
+  const handleOpenCardReady = (e: React.MouseEvent, card: FeedCardItem) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    setCardReadyTarget({ comboKey: card.cardComboKey, path: card.targetPath });
+  };
+
+  const cardReadyStat = cardReadyTarget ? cardStatsMap[cardReadyTarget.comboKey] : undefined;
 
   return (
     <div className="feed-container feed-full-bleed">
@@ -467,20 +523,38 @@ export default function Feed({
           {filteredCards.map((card) => {
             const cardLike = likesMap[card.cardComboKey] || { count: 0, liked: false };
             const cardBookmark = bookmarksMap[card.cardComboKey] || { count: 0, bookmarked: false };
+            const cardSocial = cardStatsMap[card.cardComboKey] || {
+              subCount: 0,
+              isSubscribed: false,
+              unreadCount: 0,
+              readyCount: 0,
+              isReady: false,
+              shareCount: 0,
+              isShared: false,
+            };
             return (
               <FeedCard
                 key={norm(card.text)}
                 category={category}
                 card={card}
+                subCount={cardSocial.subCount}
+                isSubscribed={cardSocial.isSubscribed}
+                hasUnread={cardSocial.isSubscribed && cardSocial.unreadCount > 0}
+                readyCount={cardSocial.readyCount}
+                isReady={cardSocial.isReady}
                 likeCount={cardLike.count}
                 isLiked={cardLike.liked}
                 isLiking={likingKey === card.cardComboKey}
                 bookmarkCount={cardBookmark.count}
                 isBookmarked={cardBookmark.bookmarked}
                 isBookmarking={bookmarkingKey === card.cardComboKey}
+                shareCount={cardSocial.shareCount}
                 onSelect={(word) => updatePath([...path, word])}
+                onOpenChat={handleOpenCardChat}
+                onOpenReady={handleOpenCardReady}
                 onToggleLike={(e, targetKey) => toggleLike(targetKey, e)}
                 onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
+                onRecordShare={recordCardShare}
               />
             );
           })}
@@ -497,6 +571,47 @@ export default function Feed({
           readyToggling={readyToggling}
           onToggleReady={toggleReady}
           onClose={() => setReadyOpen(false)}
+        />
+      )}
+
+      {cardChatTarget && (
+        <Chat
+          category={category}
+          path={cardChatTarget.path}
+          currentAuthor={currentAuthor}
+          onRead={() => {
+            clearCardUnread(cardChatTarget.comboKey);
+            onUnreadChanged?.();
+          }}
+          onClose={handleCloseCardChat}
+          onGoHome={() => {
+            setCardChatTarget(null);
+            setSearchOpen(false);
+            setSearchQuery('');
+            onGoHub();
+          }}
+        />
+      )}
+
+      {cardReadyTarget && (
+        <ReadyScreen
+          category={category}
+          path={cardReadyTarget.path}
+          comboKey={cardReadyTarget.comboKey}
+          currentAuthor={currentAuthor}
+          isReady={Boolean(cardReadyStat?.isReady)}
+          readyToggling={cardReadyToggling}
+          onToggleReady={async () => {
+            setCardReadyToggling(true);
+            const ok = await toggleCardReadyForKey(cardReadyTarget.comboKey);
+            setCardReadyToggling(false);
+            return ok;
+          }}
+          onClose={() => {
+            const key = cardReadyTarget.comboKey;
+            setCardReadyTarget(null);
+            refreshSingleCardStat(key);
+          }}
         />
       )}
     </div>

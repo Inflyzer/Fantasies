@@ -52,13 +52,19 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
     const categories: CategoryId[] = ['startups', 'travel', 'stories', 'fantasies'];
 
-    const [{ data: msgKeysRows }, { data: subs }, { data: readyRows }, { data: likeKeysRows }] =
-      await Promise.all([
-        supabase.from('branch_messages').select('category, combo_key'),
-        supabase.from('chat_subs').select('category, combo_key'),
-        supabase.from('branch_ready').select('category, combo_key'),
-        supabase.from('branch_likes').select('category, combo_key'),
-      ]);
+    const [
+      { data: msgKeysRows },
+      { data: subs },
+      { data: readyRows },
+      { data: likeKeysRows },
+      { data: shareKeysRows },
+    ] = await Promise.all([
+      supabase.from('branch_messages').select('category, combo_key'),
+      supabase.from('chat_subs').select('category, combo_key'),
+      supabase.from('branch_ready').select('category, combo_key'),
+      supabase.from('branch_likes').select('category, combo_key'),
+      supabase.from('branch_shares').select('category, combo_key'),
+    ]);
 
     const extractPath = (url?: string | null, bucket?: Set<string>) => {
       if (!url || !bucket) return;
@@ -87,6 +93,7 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
       const orphanMsgKeys = new Set<string>();
       const orphanReadyKeys = new Set<string>();
       const orphanLikeKeys = new Set<string>();
+      const orphanShareKeys = new Set<string>();
 
       for (const m of msgKeysRows || []) {
         if ((m.category || 'fantasies') !== cat) continue;
@@ -106,6 +113,13 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         if ((l.category || 'fantasies') !== cat) continue;
         if (!isAlive(l.combo_key)) {
           orphanLikeKeys.add(l.combo_key);
+        }
+      }
+
+      for (const sh of shareKeysRows || []) {
+        if ((sh.category || 'fantasies') !== cat) continue;
+        if (!isAlive(sh.combo_key)) {
+          orphanShareKeys.add(sh.combo_key);
         }
       }
 
@@ -147,6 +161,15 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         tasks.push(
           Promise.resolve(
             supabase.from('branch_likes').delete().eq('category', cat).in('combo_key', likeArr)
+          )
+        );
+      }
+
+      if (orphanShareKeys.size > 0) {
+        const shareArr = Array.from(orphanShareKeys);
+        tasks.push(
+          Promise.resolve(
+            supabase.from('branch_shares').delete().eq('category', cat).in('combo_key', shareArr)
           )
         );
       }
