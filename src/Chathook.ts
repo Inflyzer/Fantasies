@@ -16,7 +16,7 @@ const PAGE_SIZE = 50;
 
 export function useChatController(
   category: CategoryId,
-  _path: string[],
+  path: string[],
   comboKey: string,
   currentAuthor: string,
   onRead?: () => void
@@ -35,6 +35,9 @@ export function useChatController(
 
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subLoading, setSubLoading] = useState(true);
+
+  const isSubscribedRef = useRef(false);
+  isSubscribedRef.current = isSubscribed;
 
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingMsgId;
@@ -66,20 +69,25 @@ export function useChatController(
     setTextState(local?.text || '');
   }, [currentAuthor, draftKey]);
 
-  const syncRead = useCallback(async () => {
-    await supabase.rpc('mark_chat_read', {
-      p_category: category,
-      p_combo_key: comboKey,
-      p_author: currentAuthor,
-    });
-    onRead?.();
-  }, [category, comboKey, currentAuthor, onRead]);
+  const syncRead = useCallback(
+    async (force = false) => {
+      if (!force && !isSubscribedRef.current) return;
+      await supabase.rpc('mark_chat_read', {
+        p_category: category,
+        p_combo_key: comboKey,
+        p_author: currentAuthor,
+      });
+      onRead?.();
+    },
+    [category, comboKey, currentAuthor, onRead]
+  );
 
   useEffect(() => {
     let active = true;
     setSubLoading(true);
     fetchBranchChatMeta(category, comboKey, currentAuthor).then((meta) => {
       if (!active) return;
+      isSubscribedRef.current = meta.isSubscribed;
       setIsSubscribed(meta.isSubscribed);
       setSubLoading(false);
     });
@@ -108,7 +116,7 @@ export function useChatController(
       setFirstUnreadId(res.firstUnreadId);
       writeCache(msgCacheKey, res.messages.slice(-PAGE_SIZE));
       setLoading(false);
-      await syncRead();
+      await syncRead(false);
     });
 
     const channel = supabase
@@ -127,7 +135,7 @@ export function useChatController(
               writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
               return next;
             });
-            await syncRead();
+            await syncRead(false);
           } else if (payload.eventType === 'UPDATE') {
             const upd = payload.new as ChatMessage;
             setMessages((prev) => {
@@ -195,13 +203,21 @@ export function useChatController(
     const res = next
       ? await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }])
       : await supabase.from('chat_subs').delete().eq('category', category).eq('combo_key', comboKey).eq('author', currentAuthor);
-    if (next) await syncRead();
-    setSubLoading(false);
-    if (res.error) alert('Ошибка: ' + res.error.message);
-    else {
-      setIsSubscribed(next);
+
+    if (res.error) {
+      setSubLoading(false);
+      alert('Ошибка: ' + res.error.message);
+      return;
+    }
+
+    isSubscribedRef.current = next;
+    setIsSubscribed(next);
+    if (next) {
+      await syncRead(true);
+    } else {
       onRead?.();
     }
+    setSubLoading(false);
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -266,9 +282,9 @@ export function useChatController(
         writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
         return next;
       });
-      await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
-      await syncRead();
-      if (!isSubscribed) setIsSubscribed(true);
+      if (isSubscribedRef.current) {
+        await syncRead(true);
+      }
       onRead?.();
     }
   };
@@ -310,7 +326,7 @@ export function useChatController(
     sending,
     isSubscribed,
     subLoading,
-    syncRead,
+    syncRead: () => syncRead(false),
     removePendingFile: att.removePendingFile,
     clearAllPending: att.clearAllPending,
     handleFilesSelect: att.handleFilesSelect,
