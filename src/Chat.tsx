@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { type CategoryId } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { supabase } from './Client';
 import { getComboKey } from './Tree';
 import { useChatController } from './Chathook';
+import { useBranchLikes } from './Likehook';
 import { useHistoryGuard } from './History';
 import { useChatSearch } from './Searchhook';
 import ChatHeader from './Chathead';
@@ -29,6 +30,14 @@ export default function Chat({
 }: Props) {
   const comboKey = getComboKey(path, category);
   const c = useChatController(category, path, comboKey, currentAuthor, onRead);
+  const likeKeys = useMemo(() => (comboKey ? [comboKey] : []), [comboKey]);
+  const { likesMap, togglingKey, toggleLike } = useBranchLikes(
+    category,
+    likeKeys,
+    currentAuthor
+  );
+  const currentLike = likesMap[comboKey] || { count: 0, liked: false };
+
   const themeClass = CATEGORIES_META[category].themeClass;
   const s = useChatSearch(c.messages, '__branchSearch');
 
@@ -71,12 +80,16 @@ export default function Chat({
             path={path}
             isSubscribed={c.isSubscribed}
             subLoading={c.subLoading}
+            likeCount={currentLike.count}
+            isLiked={currentLike.liked}
+            likeLoading={togglingKey === comboKey}
             onBack={async () => {
               await c.clearAllPending();
               await c.syncRead();
               onClose();
             }}
             onToggleSub={c.handleToggleSub}
+            onToggleLike={() => toggleLike(comboKey)}
             onOpenSearch={s.openSearch}
             onDeleteChat={handleDeleteChat}
           />

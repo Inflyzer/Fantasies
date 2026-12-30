@@ -52,11 +52,13 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
     const categories: CategoryId[] = ['startups', 'travel', 'stories', 'fantasies'];
 
-    const [{ data: msgKeysRows }, { data: subs }, { data: readyRows }] = await Promise.all([
-      supabase.from('branch_messages').select('category, combo_key'),
-      supabase.from('chat_subs').select('category, combo_key'),
-      supabase.from('branch_ready').select('category, combo_key'),
-    ]);
+    const [{ data: msgKeysRows }, { data: subs }, { data: readyRows }, { data: likeKeysRows }] =
+      await Promise.all([
+        supabase.from('branch_messages').select('category, combo_key'),
+        supabase.from('chat_subs').select('category, combo_key'),
+        supabase.from('branch_ready').select('category, combo_key'),
+        supabase.from('branch_likes').select('category, combo_key'),
+      ]);
 
     const extractPath = (url?: string | null, bucket?: Set<string>) => {
       if (!url || !bucket) return;
@@ -80,12 +82,15 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
           .map((s: any) => String(s.combo_key))
       );
 
+      const isAlive = (key: string) => validKeys.has(key) || activeSubKeys.has(key);
+
       const orphanMsgKeys = new Set<string>();
       const orphanReadyKeys = new Set<string>();
+      const orphanLikeKeys = new Set<string>();
 
       for (const m of msgKeysRows || []) {
         if ((m.category || 'fantasies') !== cat) continue;
-        if (!validKeys.has(m.combo_key) && !activeSubKeys.has(m.combo_key)) {
+        if (!isAlive(m.combo_key)) {
           orphanMsgKeys.add(m.combo_key);
         }
       }
@@ -94,6 +99,13 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         if ((r.category || 'fantasies') !== cat) continue;
         if (!validKeys.has(r.combo_key)) {
           orphanReadyKeys.add(r.combo_key);
+        }
+      }
+
+      for (const l of likeKeysRows || []) {
+        if ((l.category || 'fantasies') !== cat) continue;
+        if (!isAlive(l.combo_key)) {
+          orphanLikeKeys.add(l.combo_key);
         }
       }
 
@@ -126,6 +138,15 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
         tasks.push(
           Promise.resolve(
             supabase.from('branch_ready').delete().eq('category', cat).in('combo_key', readyArr)
+          )
+        );
+      }
+
+      if (orphanLikeKeys.size > 0) {
+        const likeArr = Array.from(orphanLikeKeys);
+        tasks.push(
+          Promise.resolve(
+            supabase.from('branch_likes').delete().eq('category', cat).in('combo_key', likeArr)
           )
         );
       }

@@ -10,11 +10,30 @@ interface Props {
   path: string[];
   isSubscribed: boolean;
   subLoading: boolean;
+  likeCount: number;
+  isLiked: boolean;
+  likeLoading: boolean;
   onBack: () => void;
   onToggleSub: () => void;
+  onToggleLike: () => void;
   onOpenSearch: () => void;
   onDeleteChat: () => void;
 }
+
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+);
 
 const ListIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -47,8 +66,12 @@ export default function ChatHeader({
   path,
   isSubscribed,
   subLoading,
+  likeCount,
+  isLiked,
+  likeLoading,
   onBack,
   onToggleSub,
+  onToggleLike,
   onOpenSearch,
   onDeleteChat,
 }: Props) {
@@ -97,6 +120,17 @@ export default function ChatHeader({
           disabled={subLoading}
         >
           {subLoading ? '...' : isSubscribed ? '🔕' : '🔔'}
+        </button>
+
+        <button
+          type="button"
+          className={`btn-ghost chat-top-like ${isLiked ? 'liked' : ''}`}
+          onClick={onToggleLike}
+          disabled={likeLoading}
+          title={isLiked ? 'Убрать лайк' : 'Нравится'}
+        >
+          <HeartIcon filled={isLiked} />
+          {likeCount > 0 && <span>{likeCount}</span>}
         </button>
 
         <button

@@ -1,0 +1,181 @@
+.branch-top-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+.grab-branch-btn,
+.ready-branch-btn,
+.like-branch-btn,
+.share-branch-btn,
+.bookmark-branch-btn {
+  padding: 10px 8px;
+  font-weight: 700;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.grab-branch-btn {
+  border-style: dashed;
+  border-color: var(--t-border-hi);
+  color: var(--t-accent);
+}
+
+.ready-branch-btn,
+.like-branch-btn {
+  color: var(--t-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ready-branch-btn.is-ready,
+.ready-branch-btn.is-ready:hover,
+.ready-branch-btn.is-ready:focus,
+.ready-branch-btn.is-ready:active,
+.like-branch-btn.is-liked,
+.like-branch-btn.is-liked:hover,
+.like-branch-btn.is-liked:focus,
+.like-branch-btn.is-liked:active {
+  background: var(--t-grad) !important;
+  border-color: var(--t-border-hi) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px -2px var(--t-glow) !important;
+}
+
+.branch-top-actions .open-chat-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.branch-top-actions .open-chat-btn.is-subscribed,
+.branch-top-actions .open-chat-btn.is-subscribed:hover,
+.branch-top-actions .open-chat-btn.is-subscribed:focus,
+.branch-top-actions .open-chat-btn.is-subscribed:active {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.75) !important;
+  color: #fde68a !important;
+}
+
+.chat-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-branch-btn,
+.bookmark-branch-btn {
+  font-size: 14px;
+}
+
+.bookmark-branch-btn.bookmarked,
+.bookmark-branch-btn.bookmarked:hover,
+.bookmark-branch-btn.bookmarked:focus,
+.bookmark-branch-btn.bookmarked:active {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.75) !important;
+  color: #fde68a !important;
+}
+
+.cards-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.word-card {
+  position: relative;
+  width: 100%;
+  padding: 10px 14px 9px;
+  border-radius: 16px;
+  background: var(--t-grad-soft);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 8px 20px -8px var(--t-glow);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: #fff;
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.word-card.long-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.word-card.last {
+  background: var(--t-grad-soft);
+  border-color: var(--t-border-hi);
+}
+
+.word-card-text {
+  width: 100%;
+  word-break: break-word;
+}
+
+.word-card-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--t-border);
+}
+
+.card-meta-pill {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--t-deep);
+  border: 1px solid var(--t-border);
+  color: var(--t-text);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-like-btn,
+.card-share-btn,
+.card-bookmark-btn {
+  cursor: pointer;
+}
+
+.card-like-btn.is-liked {
+  background: var(--t-grad) !important;
+  border-color: var(--t-border-hi) !important;
+  color: #ffffff;
+  box-shadow: 0 2px 10px -2px var(--t-glow);
+}
+
+.card-bookmark-btn.bookmarked {
+  background: rgba(251, 191, 36, 0.24) !important;
+  border-color: rgba(251, 191, 36, 0.8) !important;
+  color: #fde68a;
+}

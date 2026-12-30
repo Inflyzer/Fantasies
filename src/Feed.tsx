@@ -7,6 +7,7 @@ import { norm, getComboKey, getCardsForPath, isCategoryRootKey } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
 import { useBranchBookmarks } from './Markhook';
+import { useBranchLikes } from './Likehook';
 import Chat from './Chat';
 import FeedCard from './Card';
 import ReadyScreen from './Ready';
@@ -61,6 +62,21 @@ const PeopleIcon = () => (
   </svg>
 );
 
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+);
+
 export default function Feed({
   category, fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
   onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
@@ -101,6 +117,17 @@ export default function Feed({
   }, [fantasies, path, sharedChatKey, category]);
 
   const cardKeys = useMemo(() => currentCards.map((c) => c.cardComboKey), [currentCards]);
+  const allLikeKeys = useMemo(
+    () => (comboKey ? [comboKey, ...cardKeys] : cardKeys),
+    [comboKey, cardKeys]
+  );
+
+  const { likesMap, togglingKey: likingKey, toggleLike } = useBranchLikes(
+    category,
+    allLikeKeys,
+    currentAuthor,
+    sharedChatKey !== null
+  );
 
   const { bookmarkedSet, bookmarkingKey, toggleBookmark } = useBranchBookmarks(
     category,
@@ -150,6 +177,7 @@ export default function Feed({
   const isRoot = path.length === 0;
   const isBranchFinished = !loading && !error && !isRoot && currentCards.length === 0;
   const isCurrentBookmarked = bookmarkedSet.has(comboKey);
+  const currentLike = likesMap[comboKey] || { count: 0, liked: false };
   const showUnreadDot = isSubscribed && unreadCount > 0;
   const shareTitle = isRoot ? catMeta.title : path.join(' + ');
 
@@ -235,6 +263,17 @@ export default function Feed({
 
         <button
           type="button"
+          className={`btn-ghost like-branch-btn ${currentLike.liked ? 'is-liked' : ''}`}
+          onClick={() => toggleLike(comboKey)}
+          disabled={likingKey === comboKey}
+          title={currentLike.liked ? 'Убрать лайк' : 'Нравится'}
+        >
+          <HeartIcon filled={currentLike.liked} />
+          {currentLike.count > 0 && <span>{currentLike.count}</span>}
+        </button>
+
+        <button
+          type="button"
           className="btn-ghost share-branch-btn"
           onClick={() => triggerShare(buildMenuShareUrl(category, path), shareTitle)}
           title="Поделиться"
@@ -270,7 +309,8 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/[\r\n]+/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/[
+]+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
@@ -293,17 +333,24 @@ export default function Feed({
         <p className="empty-text">По запросу «{searchQuery}» ничего не найдено</p>
       ) : (
         <div className="cards-list">
-          {filteredCards.map((card) => (
-            <FeedCard
-              key={norm(card.text)}
-              category={category}
-              card={card}
-              isBookmarked={bookmarkedSet.has(card.cardComboKey)}
-              isBookmarking={bookmarkingKey === card.cardComboKey}
-              onSelect={(word) => updatePath([...path, word])}
-              onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
-            />
-          ))}
+          {filteredCards.map((card) => {
+            const cardLike = likesMap[card.cardComboKey] || { count: 0, liked: false };
+            return (
+              <FeedCard
+                key={norm(card.text)}
+                category={category}
+                card={card}
+                likeCount={cardLike.count}
+                isLiked={cardLike.liked}
+                isLiking={likingKey === card.cardComboKey}
+                isBookmarked={bookmarkedSet.has(card.cardComboKey)}
+                isBookmarking={bookmarkingKey === card.cardComboKey}
+                onSelect={(word) => updatePath([...path, word])}
+                onToggleLike={(e, targetKey) => toggleLike(targetKey, e)}
+                onToggleBookmark={(e, targetKey) => toggleBookmark(targetKey, e)}
+              />
+            );
+          })}
         </div>
       )}
 
