@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
 import { useShareCopy } from './Share';
+import { useOutsideDismiss } from './Dismiss';
+import { useHistoryGuard } from './History';
 import { norm, getComboKey, getCardsForPath, isCategoryRootKey } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
@@ -30,20 +32,17 @@ interface Props {
   onContinueBranch: () => void;
 }
 
-const PlusIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="12" y1="5" x2="12" y2="19" />
-    <line x1="5" y1="12" x2="19" y2="12" />
-  </svg>
-);
+const CREATE_MENU_LABEL: Record<CategoryId, string> = {
+  startups: 'Создать идею',
+  travel: 'Создать маршрут',
+  stories: 'Создать сюжет',
+  fantasies: 'Создать фантазию',
+};
 
-const ForkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="18" r="3" />
-    <circle cx="6" cy="6" r="3" />
-    <circle cx="18" cy="6" r="3" />
-    <path d="M18 9v1a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9" />
-    <path d="M12 12v3" />
+const BackIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="12 19 5 12 12 5" />
   </svg>
 );
 
@@ -62,6 +61,21 @@ const PeopleIcon = () => (
   </svg>
 );
 
+const StarIcon = ({ filled }: { filled: boolean }) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+  </svg>
+);
+
 const HeartIcon = ({ filled }: { filled: boolean }) => (
   <svg
     width="15"
@@ -77,12 +91,65 @@ const HeartIcon = ({ filled }: { filled: boolean }) => (
   </svg>
 );
 
+const ListIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6" />
+    <line x1="8" y1="12" x2="21" y2="12" />
+    <line x1="8" y1="18" x2="21" y2="18" />
+    <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+    <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+    <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+const PlusIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
+const ForkIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="18" r="3" />
+    <circle cx="6" cy="6" r="3" />
+    <circle cx="18" cy="6" r="3" />
+    <path d="M18 9v1a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9" />
+    <path d="M12 12v3" />
+  </svg>
+);
+
+const ShareIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="7 7 17 7 17 17" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
+const SearchIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="11" cy="11" r="7" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
 export default function Feed({
   category, fantasies, currentAuthor, loading, error, path, sharedChatKey = null,
   onOpenChatKey, onUnreadChanged, onCloseSharedChat, onPathChange, onGoHub, onRetry, onCreateNew, onContinueBranch,
 }: Props) {
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [readyOpen, setReadyOpen] = useState(() => Boolean(window.history.state?.__readyDialogScreen));
+
+  const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
+  const searchInputRef = useRef<HTMLTextAreaElement>(null);
   const { isCopied, triggerShare } = useShareCopy();
 
   useEffect(() => {
@@ -94,6 +161,18 @@ export default function Feed({
     window.addEventListener('popstate', syncReadyFromHistory);
     return () => window.removeEventListener('popstate', syncReadyFromHistory);
   }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  useHistoryGuard(searchOpen && sharedChatKey === null, '__feedSearch', () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    return true;
+  });
 
   const catMeta = CATEGORIES_META[category];
   const comboKey = useMemo(() => getComboKey(path, category), [path, category]);
@@ -148,9 +227,11 @@ export default function Feed({
   }, [currentCards, searchQuery]);
 
   const updatePath = (nextPath: string[]) => {
+    setMenuOpen(false);
     setReadyOpen(false);
-    onPathChange(nextPath);
+    setSearchOpen(false);
     setSearchQuery('');
+    onPathChange(nextPath);
   };
 
   if (sharedChatKey !== null) {
@@ -167,6 +248,7 @@ export default function Feed({
         }}
         onGoHome={() => {
           setUnreadCount(0);
+          setSearchOpen(false);
           setSearchQuery('');
           onGoHub();
         }}
@@ -180,9 +262,25 @@ export default function Feed({
   const currentLike = likesMap[comboKey] || { count: 0, liked: false };
   const showUnreadDot = isSubscribed && unreadCount > 0;
   const shareTitle = isRoot ? catMeta.title : path.join(' + ');
+  const canSearch = !loading && !error && currentCards.length > 0;
+  const searchCounter = searchQuery.trim() ? `${filteredCards.length}/${currentCards.length}` : '';
+
+  const handleCloseSearch = () => {
+    if (window.history.state?.__feedSearch) {
+      window.history.back();
+      return;
+    }
+    setSearchOpen(false);
+    setSearchQuery('');
+  };
+
+  const runMenuAction = (fn: () => void) => {
+    setMenuOpen(false);
+    fn();
+  };
 
   return (
-    <div className="feed-container">
+    <div className="feed-container feed-full-bleed">
       {isBranchFinished ? (
         <div className="final-chain-card">
           <div className="crumb-pills-list">
@@ -199,132 +297,163 @@ export default function Feed({
         </div>
       )}
 
-      {isRoot ? (
-        <div className="nav-actions">
-          <button type="button" className="btn-ghost nav-btn" onClick={onGoHub}>
-            ← В главное меню
+      {searchOpen ? (
+        <div className="feed-top-bar">
+          <button
+            type="button"
+            className="feed-bar-btn is-sq"
+            onClick={handleCloseSearch}
+            aria-label="Закрыть поиск"
+          >
+            ✕
           </button>
+
+          <div className="chat-search-field">
+            <textarea
+              ref={searchInputRef}
+              rows={1}
+              name="feed_filter_phrase"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              data-form-type="other"
+              data-lpignore="true"
+              className="chat-search-input"
+              placeholder={`Поиск (${currentCards.length})...`}
+              value={searchQuery}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+              onChange={(e) => setSearchQuery(e.target.value.replace(/[
+]+/g, ' '))}
+            />
+            {searchCounter && <span className="chat-search-counter">{searchCounter}</span>}
+          </div>
         </div>
       ) : (
-        <div className="nav-actions">
-          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath(path.slice(0, -1))}>← Назад</button>
-          <button type="button" className="btn-ghost nav-btn" onClick={() => updatePath([])}>В меню категории</button>
-        </div>
-      )}
-
-      <div className="branch-top-actions">
-        {isRoot ? (
+        <div className="feed-top-bar">
           <button
             type="button"
-            className="btn-ghost grab-branch-btn"
-            onClick={onCreateNew}
-            title={catMeta.createLabel}
-            aria-label={catMeta.createLabel}
+            className="feed-bar-btn is-sq"
+            onClick={() => (isRoot ? onGoHub() : updatePath(path.slice(0, -1)))}
+            aria-label="Назад"
           >
-            <PlusIcon />
+            <BackIcon />
           </button>
-        ) : (
+
           <button
             type="button"
-            className="btn-ghost grab-branch-btn"
-            onClick={onContinueBranch}
-            title="Забрать и продолжить ветку"
-            aria-label="Забрать и продолжить ветку"
-          >
-            <ForkIcon />
-          </button>
-        )}
-
-        <button
-          type="button"
-          className={`btn-ghost open-chat-btn ${isSubscribed ? 'is-subscribed' : ''}`}
-          onClick={() => {
-            setUnreadCount(0);
-            onOpenChatKey?.(comboKey);
-          }}
-          aria-label="Чат"
-        >
-          <span className="chat-icon-wrap">
-            <ChatBubbleIcon />
-            {showUnreadDot && <span className="unread-dot" />}
-          </span>
-          <span>{subCount}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`btn-ghost ready-branch-btn ${isReady ? 'is-ready' : ''}`}
-          onClick={() => setReadyOpen(true)}
-          title="Готовы к диалогу"
-        >
-          <PeopleIcon />
-          <span>{readyCount}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`btn-ghost like-branch-btn ${currentLike.liked ? 'is-liked' : ''}`}
-          onClick={() => toggleLike(comboKey)}
-          disabled={likingKey === comboKey}
-          title={currentLike.liked ? 'Убрать лайк' : 'Нравится'}
-        >
-          <HeartIcon filled={currentLike.liked} />
-          {currentLike.count > 0 && <span>{currentLike.count}</span>}
-        </button>
-
-        <button
-          type="button"
-          className="btn-ghost share-branch-btn"
-          onClick={() => triggerShare(buildMenuShareUrl(category, path), shareTitle)}
-          title="Поделиться"
-        >
-          {isCopied() ? '✓' : '↗'}
-        </button>
-
-        <button
-          type="button"
-          className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
-          onClick={() => toggleBookmark(comboKey)}
-          disabled={bookmarkingKey === comboKey}
-          title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
-        >
-          {isCurrentBookmarked ? '★' : '☆'}
-        </button>
-      </div>
-
-      {!loading && !error && currentCards.length > 0 && (
-        <div className="search-box">
-          <textarea
-            rows={1}
-            name="feed_filter_phrase"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            data-form-type="other"
-            data-lpignore="true"
-            className="input search-input"
-            placeholder={`Поиск в этой категории (${currentCards.length})...`}
-            value={searchQuery}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.preventDefault();
+            className={`feed-bar-btn ${isSubscribed ? 'is-subscribed' : ''}`}
+            onClick={() => {
+              setUnreadCount(0);
+              onOpenChatKey?.(comboKey);
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/[\r\n]+/g, ' '))}
-          />
-          {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
+            aria-label="Чат"
+          >
+            <span className="chat-icon-wrap">
+              <ChatBubbleIcon />
+              {showUnreadDot && <span className="unread-dot" />}
+            </span>
+            <span>{subCount}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`feed-bar-btn ${isReady ? 'is-ready' : ''}`}
+            onClick={() => setReadyOpen(true)}
+            title="Готовы к диалогу"
+            aria-label="Готовы к диалогу"
+          >
+            <PeopleIcon />
+            <span>{readyCount}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`feed-bar-btn ${isCurrentBookmarked ? 'is-bookmarked' : ''}`}
+            onClick={() => toggleBookmark(comboKey)}
+            disabled={bookmarkingKey === comboKey}
+            title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
+            aria-label={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
+          >
+            <StarIcon filled={isCurrentBookmarked} />
+          </button>
+
+          <button
+            type="button"
+            className={`feed-bar-btn ${currentLike.liked ? 'is-liked' : ''}`}
+            onClick={() => toggleLike(comboKey)}
+            disabled={likingKey === comboKey}
+            title={currentLike.liked ? 'Убрать лайк' : 'Нравится'}
+            aria-label={currentLike.liked ? 'Убрать лайк' : 'Нравится'}
+          >
+            <HeartIcon filled={currentLike.liked} />
+            {currentLike.count > 0 && <span>{currentLike.count}</span>}
+          </button>
+
+          <div ref={menuRef} className="chat-menu-anchor">
+            <button
+              type="button"
+              className="feed-bar-btn is-sq"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Меню"
+            >
+              <ListIcon />
+            </button>
+
+            {menuOpen && (
+              <div className="chat-dropdown-menu">
+                <button
+                  type="button"
+                  className="chat-dropdown-item"
+                  onClick={() => runMenuAction(isRoot ? onCreateNew : onContinueBranch)}
+                >
+                  {isRoot ? <PlusIcon /> : <ForkIcon />}
+                  <span>{isRoot ? CREATE_MENU_LABEL[category] : 'Ответвиться'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="chat-dropdown-item"
+                  onClick={() =>
+                    runMenuAction(() => triggerShare(buildMenuShareUrl(category, path), shareTitle))
+                  }
+                >
+                  {isCopied() ? <CheckIcon /> : <ShareIcon />}
+                  <span>{isCopied() ? 'Ссылка скопирована' : 'Поделиться'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="chat-dropdown-item"
+                  disabled={!canSearch}
+                  onClick={() =>
+                    runMenuAction(() => {
+                      setSearchQuery('');
+                      setSearchOpen(true);
+                    })
+                  }
+                >
+                  <SearchIcon />
+                  <span>Поиск</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {loading ? (
         <p className="empty-text">Загружаем...</p>
       ) : error ? (
-        <div style={{ textAlign: 'center' }}>
+        <div style={{ textAlign: 'center', margin: 'auto', padding: 20 }}>
           <p className="error-text">Ошибка: {error}</p>
           <button className="btn-ghost" style={{ marginTop: 10 }} onClick={onRetry}>Повторить загрузку</button>
         </div>
       ) : currentCards.length === 0 ? (
         isRoot ? (
-          <p className="empty-text">В этой категории пока пусто. Нажми «+» сверху!</p>
+          <p className="empty-text">В этой категории пока пусто. Открой меню сверху, чтобы создать!</p>
         ) : (
           <div className="void-empty-state">Больше пока нет</div>
         )
