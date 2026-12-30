@@ -7,6 +7,7 @@ import {
   applyLocalDraftsToBranchRooms,
   type ChatRoomItem,
 } from './Roomlist';
+import { isCategoryRootKey } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { DRAFT_CHANGED_EVENT } from './Drafts';
 import { readCache, writeCache } from './Cache';
@@ -43,7 +44,7 @@ export default function MyChats({
 
   const openChatPath = useMemo(() => {
     if (activeChatKey === null) return null;
-    if (activeChatKey === '__GLOBAL__' || activeChatKey === '') return [];
+    if (activeChatKey === '__GLOBAL__' || isCategoryRootKey(activeChatKey) || activeChatKey === '') return [];
     const catFantasies = fantasies.filter((f) => f.category === activeCategory);
     return resolveDisplayWords(activeChatKey.split('|||').filter(Boolean), catFantasies);
   }, [activeChatKey, activeCategory, fantasies]);

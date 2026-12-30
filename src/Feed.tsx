@@ -3,7 +3,7 @@ import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META } from './Catalog';
 import { buildMenuShareUrl } from './Routes';
 import { useShareCopy } from './Share';
-import { norm, getComboKey, getCardsForPath } from './Tree';
+import { norm, getComboKey, getCardsForPath, isCategoryRootKey } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { useFeedStats } from './Feedhook';
 import { useBranchBookmarks } from './Markhook';
@@ -80,10 +80,10 @@ export default function Feed({
   }, []);
 
   const catMeta = CATEGORIES_META[category];
-  const comboKey = useMemo(() => getComboKey(path), [path]);
+  const comboKey = useMemo(() => getComboKey(path, category), [path, category]);
 
   const sharedChatWords = useMemo(() => {
-    if (!sharedChatKey || sharedChatKey === '__GLOBAL__') return [];
+    if (!sharedChatKey || isCategoryRootKey(sharedChatKey)) return [];
     return resolveDisplayWords(sharedChatKey.split('|||').filter(Boolean), fantasies);
   }, [sharedChatKey, fantasies]);
 
@@ -93,12 +93,12 @@ export default function Feed({
       const nextPath = [...path, card.text];
       return {
         ...card,
-        cardComboKey: getComboKey(nextPath),
+        cardComboKey: getComboKey(nextPath, category),
         nextCount: getCardsForPath(fantasies, nextPath).length,
         targetPath: nextPath,
       };
     });
-  }, [fantasies, path, sharedChatKey]);
+  }, [fantasies, path, sharedChatKey, category]);
 
   const cardKeys = useMemo(() => currentCards.map((c) => c.cardComboKey), [currentCards]);
 

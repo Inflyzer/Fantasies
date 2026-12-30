@@ -1,17 +1,20 @@
-import { type Fantasy, type FantasyFloor } from './Types';
+import { type CategoryId, type Fantasy, type FantasyFloor } from './Types';
 
 export const FLOOR_SEP = '|||';
 export const ANY_PREFIX = 'ANY:::';
 
 export const norm = (str: string) => str.trim().toLowerCase();
 
-export const getComboKey = (path: string[]) =>
+export const getComboKey = (path: string[], category?: CategoryId) =>
   path.length === 0
-    ? '__GLOBAL__'
+    ? category || 'fantasies'
     : path
         .map((w) => norm(w))
         .sort()
         .join(FLOOR_SEP);
+
+export const isCategoryRootKey = (key: string | null | undefined): boolean =>
+  key === 'startups' || key === 'travel' || key === 'stories' || key === 'fantasies';
 
 export const unpackFloors = (steps: unknown): FantasyFloor[] => {
   if (!Array.isArray(steps)) return [];

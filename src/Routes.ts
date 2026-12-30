@@ -1,6 +1,6 @@
 import { type CategoryId, type RouteView } from './Types';
 import { isValidCategory } from './Catalog';
-import { getComboKey } from './Tree';
+import { getComboKey, isCategoryRootKey } from './Tree';
 
 const SEP = '|||';
 
@@ -25,7 +25,7 @@ export function buildMenuShareUrl(category: CategoryId, path: string[]): string 
 }
 
 export function buildChatShareUrl(category: CategoryId, path: string[]): string {
-  return buildFullUrl({ view: 'feed', category, path, chatKey: getComboKey(path), profileAuthor: null });
+  return buildFullUrl({ view: 'feed', category, path, chatKey: getComboKey(path, category), profileAuthor: null });
 }
 
 export function buildProfileShareUrl(author: string): string {
@@ -99,14 +99,15 @@ export function parseRouteFromLocation(): AppRouteState {
   }
 
   if (chatParam !== null) {
-    if (chatParam === '__GLOBAL__' || chatParam === '') {
-      return { view: 'feed', category, path: [], chatKey: '__GLOBAL__', profileAuthor: null };
+    if (chatParam === '__GLOBAL__' || isCategoryRootKey(chatParam) || chatParam === '') {
+      const targetCat: CategoryId = isValidCategory(chatParam) ? chatParam : category;
+      return { view: 'feed', category: targetCat, path: [], chatKey: targetCat, profileAuthor: null };
     }
     return { view: 'feed', category, path: chatParam.split(SEP).filter(Boolean), chatKey: chatParam, profileAuthor: null };
   }
 
   const menuParam = params.get('p');
-  if (menuParam !== null && menuParam !== '__GLOBAL__') {
+  if (menuParam !== null && menuParam !== '__GLOBAL__' && !isCategoryRootKey(menuParam)) {
     return { view: 'feed', category, path: menuParam.split(SEP).filter(Boolean), chatKey: null, profileAuthor: null };
   }
 
@@ -133,17 +134,17 @@ export function buildRouteHash(state: AppRouteState): string {
   }
   if (state.view === 'chats') {
     return state.chatKey !== null
-      ? `#v=chats&cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`
+      ? `#v=chats&cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || cat)}`
       : `#v=chats`;
   }
   if (state.view !== 'feed') {
     return `#v=${encodeURIComponent(state.view)}&cat=${encodeURIComponent(cat)}`;
   }
   if (state.chatKey !== null) {
-    return `#cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || '__GLOBAL__')}`;
+    return `#cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || cat)}`;
   }
   if (state.path.length > 0) {
-    return `#cat=${encodeURIComponent(cat)}&p=${encodeURIComponent(getComboKey(state.path))}`;
+    return `#cat=${encodeURIComponent(cat)}&p=${encodeURIComponent(getComboKey(state.path, cat))}`;
   }
   return `#v=feed&cat=${encodeURIComponent(cat)}`;
 }

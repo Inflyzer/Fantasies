@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { type CategoryId, type Fantasy } from './Types';
 import { supabase } from './Client';
 import { CATEGORIES_META, CATEGORY_LIST, isValidCategory } from './Catalog';
-import { getCardsForPath, isPathPossible } from './Tree';
+import { getCardsForPath, isCategoryRootKey, isPathPossible } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import Markcard from './Markcard';
 
@@ -42,14 +42,15 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
       if (!k) continue;
 
       const catFantasies = fantasies.filter((f) => f.category === cat);
-      const catMeta = CATEGORIES_META[cat];
+      const isRoot = k === '__GLOBAL__' || isCategoryRootKey(k);
 
-      if (k === '__GLOBAL__') {
+      if (isRoot) {
+        const meta = CATEGORIES_META[cat];
         validEntries.push({
           category: cat,
           comboKey: k,
           words: [],
-          displayWords: [`${catMeta.icon} ${catMeta.title}`],
+          displayWords: [`${meta.icon} ${meta.title}`],
           nextCount: getCardsForPath(catFantasies, []).length,
         });
         continue;

@@ -27,7 +27,7 @@ export default function Chat({
   onRead,
   onClose,
 }: Props) {
-  const comboKey = getComboKey(path);
+  const comboKey = getComboKey(path, category);
   const c = useChatController(category, path, comboKey, currentAuthor, onRead);
   const themeClass = CATEGORIES_META[category].themeClass;
   const s = useChatSearch(c.messages, '__branchSearch');

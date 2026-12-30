@@ -1,9 +1,10 @@
 import { supabase } from './Client';
-import { type Fantasy } from './Types';
+import { type CategoryId, type Fantasy } from './Types';
 import { getComboKey } from './Tree';
 
-export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
-  const valid = new Set<string>(['__GLOBAL__']);
+export function collectValidComboKeys(fantasies: Fantasy[], category?: CategoryId): Set<string> {
+  const valid = new Set<string>(['__GLOBAL__', 'startups', 'travel', 'stories', 'fantasies']);
+  if (category) valid.add(category);
 
   for (const f of fantasies) {
     const floors = f.steps || [];
@@ -19,7 +20,7 @@ export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
       if (floor.mode === 'any') {
         for (let i = 0; i < m; i++) {
           const nextPath = [...currentPath, floorWords[i]];
-          valid.add(getComboKey(nextPath));
+          valid.add(getComboKey(nextPath, category));
           backtrack(floorIdx + 1, nextPath);
         }
         return;
@@ -28,7 +29,7 @@ export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
       function pickSubsets(start: number, chosen: string[]) {
         if (chosen.length > 0) {
           const nextPath = [...currentPath, ...chosen];
-          valid.add(getComboKey(nextPath));
+          valid.add(getComboKey(nextPath, category));
           if (chosen.length === m) {
             backtrack(floorIdx + 1, nextPath);
           }
@@ -49,12 +50,12 @@ export function collectValidComboKeys(fantasies: Fantasy[]): Set<string> {
 
 export async function cleanupOrphanChats(fantasies: Fantasy[]) {
   try {
-    const categories = ['startups', 'travel', 'stories', 'fantasies'];
+    const categories: CategoryId[] = ['startups', 'travel', 'stories', 'fantasies'];
 
     const [{ data: msgKeysRows }, { data: subs }, { data: readyRows }] = await Promise.all([
-      supabase.from('branch_messages').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
-      supabase.from('chat_subs').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
-      supabase.from('branch_ready').select('category, combo_key').neq('combo_key', '__GLOBAL__'),
+      supabase.from('branch_messages').select('category, combo_key'),
+      supabase.from('chat_subs').select('category, combo_key'),
+      supabase.from('branch_ready').select('category, combo_key'),
     ]);
 
     const extractPath = (url?: string | null, bucket?: Set<string>) => {
@@ -71,7 +72,7 @@ export async function cleanupOrphanChats(fantasies: Fantasy[]) {
 
     for (const cat of categories) {
       const catFantasies = fantasies.filter((f) => (f.category || 'fantasies') === cat);
-      const validKeys = collectValidComboKeys(catFantasies);
+      const validKeys = collectValidComboKeys(catFantasies, cat);
 
       const activeSubKeys = new Set<string>(
         (subs || [])

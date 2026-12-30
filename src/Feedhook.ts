@@ -16,10 +16,10 @@ export function useFeedStats(
   category: CategoryId,
   comboKey: string,
   currentAuthor: string,
-  hasPath: boolean,
+  _hasPath: boolean,
   paused: boolean
 ) {
-  const cacheKey = `feed_stats_v3::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
+  const cacheKey = `feed_stats_v2::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
   const initial = readCache<CachedFeedStats>(cacheKey);
 
   const [subCount, setSubCount] = useState(initial?.subCount ?? 0);
@@ -81,7 +81,7 @@ export function useFeedStats(
       readyCount: nextReadyCount,
       isReady: nextIsReady,
     });
-  }, [category, comboKey, currentAuthor, hasPath, cacheKey]);
+  }, [category, comboKey, currentAuthor, cacheKey]);
 
   useEffect(() => {
     const cached = readCache<CachedFeedStats>(cacheKey);
@@ -95,7 +95,7 @@ export function useFeedStats(
     if (!paused) {
       loadStats();
     }
-  }, [category, comboKey, currentAuthor, hasPath, paused, cacheKey, loadStats]);
+  }, [category, comboKey, currentAuthor, paused, cacheKey, loadStats]);
 
   useEffect(() => {
     const channel = supabase

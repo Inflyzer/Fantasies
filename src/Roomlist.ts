@@ -1,6 +1,7 @@
 import { supabase } from './Client';
 import { type CategoryId, type Fantasy } from './Types';
 import { CATEGORIES_META, isValidCategory } from './Catalog';
+import { isCategoryRootKey } from './Tree';
 import { resolveDisplayWords } from './Stats';
 import { getAllLocalDrafts } from './Drafts';
 
@@ -138,11 +139,12 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
 
   const items: ChatRoomItem[] = subs.map((s: any) => {
     const cat: CategoryId = isValidCategory(s.category) ? s.category : 'fantasies';
-    const uid = `${cat}::${s.combo_key}`;
+    const keyStr = String(s.combo_key);
+    const isRoot = keyStr === '__GLOBAL__' || isCategoryRootKey(keyStr);
+    const uid = `${cat}::${keyStr}`;
     const lastMsg = lastMsgMap.get(uid);
     const unreadCount = unreadMap.get(uid) || 0;
     const draft = localDrafts.get(uid) || null;
-    const isGlobal = String(s.combo_key) === '__GLOBAL__';
 
     let lastText = 'Нет сообщений';
     if (lastMsg) {
@@ -156,20 +158,20 @@ export async function fetchMyRooms(author: string, fantasies: Fantasy[]): Promis
       }
     }
 
-    const pathArr = isGlobal ? [] : String(s.combo_key).split('|||').filter(Boolean);
-    const catFantasies = fantasies.filter((f) => f.category === cat);
     const catMeta = CATEGORIES_META[cat];
-    const displayPath = isGlobal
+    const pathArr = isRoot ? [] : keyStr.split('|||').filter(Boolean);
+    const catFantasies = fantasies.filter((f) => f.category === cat);
+    const displayPath = isRoot
       ? [`${catMeta.icon} ${catMeta.title}`]
       : resolveDisplayWords(pathArr, catFantasies);
     const effectiveTs = draft?.updatedAt || lastMsg?.created_at || '';
 
     return {
       category: cat,
-      comboKey: s.combo_key,
+      comboKey: keyStr,
       path: pathArr,
       displayPath,
-      isGlobal,
+      isGlobal: isRoot,
       lastText,
       draftText: draft ? draft.text.trim() : null,
       lastTime: formatRoomTime(effectiveTs),
