@@ -16,6 +16,7 @@ interface Props {
   likeCount: number;
   isLiked: boolean;
   isLiking: boolean;
+  bookmarkCount: number;
   isBookmarked: boolean;
   isBookmarking: boolean;
   onSelect: (text: string) => void;
@@ -44,6 +45,7 @@ export default function FeedCard({
   likeCount,
   isLiked,
   isLiking,
+  bookmarkCount,
   isBookmarked,
   isBookmarking,
   onSelect,
@@ -77,7 +79,7 @@ export default function FeedCard({
           title={isLiked ? 'Убрать лайк' : 'Нравится'}
         >
           <HeartIcon filled={isLiked} />
-          {likeCount > 0 && <span>{likeCount}</span>}
+          <span>{likeCount}</span>
         </button>
 
         <button
@@ -96,7 +98,8 @@ export default function FeedCard({
           disabled={isBookmarking}
           title={isBookmarked ? 'Убрать из закладок' : 'В закладки'}
         >
-          {isBookmarked ? '★' : '☆'}
+          <span>{isBookmarked ? '★' : '☆'}</span>
+          <span>{bookmarkCount}</span>
         </button>
       </div>
     </div>

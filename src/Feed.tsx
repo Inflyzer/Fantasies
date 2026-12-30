@@ -208,7 +208,7 @@ export default function Feed({
     sharedChatKey !== null
   );
 
-  const { bookmarkedSet, bookmarkingKey, toggleBookmark } = useBranchBookmarks(
+  const { bookmarksMap, bookmarkingKey, toggleBookmark } = useBranchBookmarks(
     category,
     comboKey,
     cardKeys,
@@ -258,7 +258,7 @@ export default function Feed({
 
   const isRoot = path.length === 0;
   const isBranchFinished = !loading && !error && !isRoot && currentCards.length === 0;
-  const isCurrentBookmarked = bookmarkedSet.has(comboKey);
+  const currentBookmark = bookmarksMap[comboKey] || { count: 0, bookmarked: false };
   const currentLike = likesMap[comboKey] || { count: 0, liked: false };
   const showUnreadDot = isSubscribed && unreadCount > 0;
   const shareTitle = isRoot ? catMeta.title : path.join(' + ');
@@ -373,13 +373,14 @@ export default function Feed({
 
           <button
             type="button"
-            className={`feed-bar-btn ${isCurrentBookmarked ? 'is-bookmarked' : ''}`}
+            className={`feed-bar-btn ${currentBookmark.bookmarked ? 'is-bookmarked' : ''}`}
             onClick={() => toggleBookmark(comboKey)}
             disabled={bookmarkingKey === comboKey}
-            title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
-            aria-label={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
+            title={currentBookmark.bookmarked ? 'Убрать из закладок' : 'В закладки'}
+            aria-label={currentBookmark.bookmarked ? 'Убрать из закладок' : 'В закладки'}
           >
-            <StarIcon filled={isCurrentBookmarked} />
+            <StarIcon filled={currentBookmark.bookmarked} />
+            <span>{currentBookmark.count}</span>
           </button>
 
           <button
@@ -391,7 +392,7 @@ export default function Feed({
             aria-label={currentLike.liked ? 'Убрать лайк' : 'Нравится'}
           >
             <HeartIcon filled={currentLike.liked} />
-            {currentLike.count > 0 && <span>{currentLike.count}</span>}
+            <span>{currentLike.count}</span>
           </button>
 
           <div ref={menuRef} className="chat-menu-anchor">
@@ -465,6 +466,7 @@ export default function Feed({
         <div className="cards-list">
           {filteredCards.map((card) => {
             const cardLike = likesMap[card.cardComboKey] || { count: 0, liked: false };
+            const cardBookmark = bookmarksMap[card.cardComboKey] || { count: 0, bookmarked: false };
             return (
               <FeedCard
                 key={norm(card.text)}
@@ -473,7 +475,8 @@ export default function Feed({
                 likeCount={cardLike.count}
                 isLiked={cardLike.liked}
                 isLiking={likingKey === card.cardComboKey}
-                isBookmarked={bookmarkedSet.has(card.cardComboKey)}
+                bookmarkCount={cardBookmark.count}
+                isBookmarked={cardBookmark.bookmarked}
                 isBookmarking={bookmarkingKey === card.cardComboKey}
                 onSelect={(word) => updatePath([...path, word])}
                 onToggleLike={(e, targetKey) => toggleLike(targetKey, e)}
