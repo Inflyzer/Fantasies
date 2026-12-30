@@ -1,5 +1,5 @@
 :root {
-  --tabbar-h: 58px;
+  --tabbar-h: 44px;
 }
 
 .app-tabbar {
@@ -82,8 +82,8 @@
 }
 
 .tabbar-avatar {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
   overflow: hidden;
   border: 1.5px solid var(--t-border);
