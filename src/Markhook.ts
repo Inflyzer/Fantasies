@@ -7,7 +7,7 @@ export function useBranchBookmarks(
   comboKey: string,
   cardKeys: string[],
   currentAuthor: string,
-  hasPath: boolean,
+  _hasPath: boolean,
   paused: boolean
 ) {
   const [bookmarkedSet, setBookmarkedSet] = useState<Set<string>>(new Set());
@@ -15,7 +15,7 @@ export function useBranchBookmarks(
 
   const loadBookmarks = useCallback(async () => {
     if (paused) return;
-    const keysToCheck = hasPath ? [comboKey, ...cardKeys] : cardKeys;
+    const keysToCheck = comboKey ? [comboKey, ...cardKeys] : cardKeys;
     if (keysToCheck.length === 0) {
       setBookmarkedSet(new Set());
       return;
@@ -28,7 +28,7 @@ export function useBranchBookmarks(
       .in('combo_key', keysToCheck);
 
     setBookmarkedSet(new Set((data || []).map((r: any) => String(r.combo_key))));
-  }, [category, comboKey, cardKeys, currentAuthor, hasPath, paused]);
+  }, [category, comboKey, cardKeys, currentAuthor, paused]);
 
   useEffect(() => {
     loadBookmarks();
@@ -36,7 +36,7 @@ export function useBranchBookmarks(
 
   const toggleBookmark = async (targetKey: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (targetKey === '__GLOBAL__' || bookmarkingKey === targetKey) return;
+    if (!targetKey || bookmarkingKey === targetKey) return;
     setBookmarkingKey(targetKey);
 
     const nextBookmarked = !bookmarkedSet.has(targetKey);

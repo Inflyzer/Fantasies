@@ -15,10 +15,11 @@ export default function Markcard({ item, onOpen, onRemove }: Props) {
   const isFinal = item.nextCount === 0;
   const cat = CATEGORIES_META[item.category];
   const uid = `${item.category}_${item.comboKey}`;
+  const shareTitle = item.words.length > 0 ? item.words.join(' + ') : cat.title;
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerShare(buildMenuShareUrl(item.category, item.words), item.words.join(' + '), uid);
+    triggerShare(buildMenuShareUrl(item.category, item.words), shareTitle, uid);
   };
 
   return (
@@ -34,7 +35,7 @@ export default function Markcard({ item, onOpen, onRemove }: Props) {
 
       <div className="chat-room-top">
         <div className="crumb-pills-list" style={{ justifyContent: 'flex-start' }}>
-          {item.words.map((w, i) => (
+          {item.displayWords.map((w, i) => (
             <span key={i} className={`crumb-subpill ${isFinal ? 'final-subpill' : ''}`}>
               {w}
             </span>

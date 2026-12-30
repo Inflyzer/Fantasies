@@ -16,7 +16,7 @@ const PAGE_SIZE = 50;
 
 export function useChatController(
   category: CategoryId,
-  path: string[],
+  _path: string[],
   comboKey: string,
   currentAuthor: string,
   onRead?: () => void
@@ -50,7 +50,6 @@ export function useChatController(
   }, []);
 
   const att = useChatAttachments(handleBeforeAttach);
-  const isGlobal = path.length === 0 || comboKey === '__GLOBAL__';
 
   const setText = useCallback(
     (val: string) => {
@@ -68,22 +67,15 @@ export function useChatController(
   }, [currentAuthor, draftKey]);
 
   const syncRead = useCallback(async () => {
-    if (isGlobal) return;
     await supabase.rpc('mark_chat_read', {
       p_category: category,
       p_combo_key: comboKey,
       p_author: currentAuthor,
     });
     onRead?.();
-  }, [category, comboKey, currentAuthor, isGlobal, onRead]);
+  }, [category, comboKey, currentAuthor, onRead]);
 
   useEffect(() => {
-    if (isGlobal) {
-      setIsSubscribed(false);
-      setSubLoading(false);
-      return;
-    }
-
     let active = true;
     setSubLoading(true);
     fetchBranchChatMeta(category, comboKey, currentAuthor).then((meta) => {
@@ -94,7 +86,7 @@ export function useChatController(
     return () => {
       active = false;
     };
-  }, [category, comboKey, currentAuthor, isGlobal]);
+  }, [category, comboKey, currentAuthor]);
 
   useEffect(() => {
     let active = true;
@@ -196,7 +188,7 @@ export function useChatController(
   };
 
   const handleToggleSub = async () => {
-    if (subLoading || isGlobal) return;
+    if (subLoading) return;
     if (isSubscribed && !confirm('Вы уверены, что хотите отписаться?')) return;
     setSubLoading(true);
     const next = !isSubscribed;
@@ -274,11 +266,9 @@ export function useChatController(
         writeCache(msgCacheKey, next.slice(-PAGE_SIZE));
         return next;
       });
-      if (!isGlobal) {
-        await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
-        await syncRead();
-        if (!isSubscribed) setIsSubscribed(true);
-      }
+      await supabase.from('chat_subs').upsert([{ category, combo_key: comboKey, author: currentAuthor }]);
+      await syncRead();
+      if (!isSubscribed) setIsSubscribed(true);
       onRead?.();
     }
   };

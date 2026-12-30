@@ -21,13 +21,11 @@ export async function countUnreadForAuthor(
   comboKey?: string
 ): Promise<number> {
   if (!author) return 0;
-  if (comboKey === '__GLOBAL__') return 0;
 
   let query = supabase
     .from('chat_subs')
     .select('category, combo_key, last_read_seq')
-    .eq('author', author)
-    .neq('combo_key', '__GLOBAL__');
+    .eq('author', author);
 
   if (category) query = query.eq('category', category);
   if (comboKey) query = query.eq('combo_key', comboKey);

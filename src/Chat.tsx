@@ -38,7 +38,6 @@ export default function Chat({
   });
 
   const handleDeleteChat = async () => {
-    if (path.length === 0) return;
     if (!confirm('Удалить этот чат из списка моих чатов?')) return;
     await c.clearAllPending();
     await supabase

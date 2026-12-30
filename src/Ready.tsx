@@ -87,7 +87,9 @@ export default function ReadyScreen({
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
-  const themeClass = CATEGORIES_META[category].themeClass;
+  const catMeta = CATEGORIES_META[category];
+  const themeClass = catMeta.themeClass;
+  const pills = path.length > 0 ? path : [`${catMeta.icon} ${catMeta.title}`];
 
   useHistoryGuard(true, '__readyDialogScreen', () => {
     onClose();
@@ -108,7 +110,7 @@ export default function ReadyScreen({
   }, []);
 
   const loadMembers = useCallback(async () => {
-    if (!comboKey || comboKey === '__GLOBAL__') {
+    if (!comboKey) {
       setMembers([]);
       setLoading(false);
       return;
@@ -220,17 +222,15 @@ export default function ReadyScreen({
   return (
     <div className={`chat-overlay ${themeClass}`}>
       <div className="chat-inner">
-        {path.length > 0 && (
-          <div className="breadcrumbs breadcrumbs-pills chat-crumbs-strip">
-            <div className="crumb-pills-list">
-              {path.map((step, idx) => (
-                <span key={idx} className="crumb-subpill">
-                  {step}
-                </span>
-              ))}
-            </div>
+        <div className="breadcrumbs breadcrumbs-pills chat-crumbs-strip">
+          <div className="crumb-pills-list">
+            {pills.map((step, idx) => (
+              <span key={idx} className="crumb-subpill">
+                {step}
+              </span>
+            ))}
           </div>
-        )}
+        </div>
 
         <div className="chat-top-bar">
           <button

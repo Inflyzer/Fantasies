@@ -29,6 +29,13 @@ interface Props {
   onContinueBranch: () => void;
 }
 
+const PlusIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
 const ForkIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="18" r="3" />
@@ -140,9 +147,11 @@ export default function Feed({
     );
   }
 
-  const isBranchFinished = !loading && !error && path.length > 0 && currentCards.length === 0;
+  const isRoot = path.length === 0;
+  const isBranchFinished = !loading && !error && !isRoot && currentCards.length === 0;
   const isCurrentBookmarked = bookmarkedSet.has(comboKey);
-  const showUnreadDot = path.length > 0 && isSubscribed && unreadCount > 0;
+  const showUnreadDot = isSubscribed && unreadCount > 0;
+  const shareTitle = isRoot ? catMeta.title : path.join(' + ');
 
   return (
     <div className="feed-container">
@@ -152,7 +161,7 @@ export default function Feed({
             {path.map((step, idx) => <span key={idx} className="crumb-subpill final-subpill">{step}</span>)}
           </div>
         </div>
-      ) : path.length === 0 ? (
+      ) : isRoot ? (
         <div className="breadcrumbs">{catMeta.icon} {catMeta.title}</div>
       ) : (
         <div className="breadcrumbs breadcrumbs-pills">
@@ -162,13 +171,10 @@ export default function Feed({
         </div>
       )}
 
-      {path.length === 0 ? (
+      {isRoot ? (
         <div className="nav-actions">
           <button type="button" className="btn-ghost nav-btn" onClick={onGoHub}>
             ← В главное меню
-          </button>
-          <button type="button" className="btn-pink nav-btn" style={{ padding: '10px 12px', fontSize: 13 }} onClick={onCreateNew}>
-            {catMeta.createLabel}
           </button>
         </div>
       ) : (
@@ -179,7 +185,17 @@ export default function Feed({
       )}
 
       <div className="branch-top-actions">
-        {path.length > 0 && (
+        {isRoot ? (
+          <button
+            type="button"
+            className="btn-ghost grab-branch-btn"
+            onClick={onCreateNew}
+            title={catMeta.createLabel}
+            aria-label={catMeta.createLabel}
+          >
+            <PlusIcon />
+          </button>
+        ) : (
           <button
             type="button"
             className="btn-ghost grab-branch-btn"
@@ -190,57 +206,51 @@ export default function Feed({
             <ForkIcon />
           </button>
         )}
+
         <button
           type="button"
-          className={`btn-ghost open-chat-btn ${path.length > 0 && isSubscribed ? 'is-subscribed' : ''}`}
+          className={`btn-ghost open-chat-btn ${isSubscribed ? 'is-subscribed' : ''}`}
           onClick={() => {
             setUnreadCount(0);
             onOpenChatKey?.(comboKey);
           }}
-          aria-label={path.length === 0 ? 'Общий чат' : 'Чат ветки'}
+          aria-label="Чат"
         >
-          {path.length === 0 ? (
-            <span>Общий чат</span>
-          ) : (
-            <>
-              <span className="chat-icon-wrap">
-                <ChatBubbleIcon />
-                {showUnreadDot && <span className="unread-dot" />}
-              </span>
-              <span>{subCount}</span>
-            </>
-          )}
+          <span className="chat-icon-wrap">
+            <ChatBubbleIcon />
+            {showUnreadDot && <span className="unread-dot" />}
+          </span>
+          <span>{subCount}</span>
         </button>
-        {path.length > 0 && (
-          <>
-            <button
-              type="button"
-              className={`btn-ghost ready-branch-btn ${isReady ? 'is-ready' : ''}`}
-              onClick={() => setReadyOpen(true)}
-              title="Готовы к диалогу"
-            >
-              <PeopleIcon />
-              <span>{readyCount}</span>
-            </button>
-            <button
-              type="button"
-              className="btn-ghost share-branch-btn"
-              onClick={() => triggerShare(buildMenuShareUrl(category, path), path.join(' + '))}
-              title="Поделиться"
-            >
-              {isCopied() ? '✓' : '↗'}
-            </button>
-            <button
-              type="button"
-              className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
-              onClick={() => toggleBookmark(comboKey)}
-              disabled={bookmarkingKey === comboKey}
-              title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
-            >
-              {isCurrentBookmarked ? '★' : '☆'}
-            </button>
-          </>
-        )}
+
+        <button
+          type="button"
+          className={`btn-ghost ready-branch-btn ${isReady ? 'is-ready' : ''}`}
+          onClick={() => setReadyOpen(true)}
+          title="Готовы к диалогу"
+        >
+          <PeopleIcon />
+          <span>{readyCount}</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn-ghost share-branch-btn"
+          onClick={() => triggerShare(buildMenuShareUrl(category, path), shareTitle)}
+          title="Поделиться"
+        >
+          {isCopied() ? '✓' : '↗'}
+        </button>
+
+        <button
+          type="button"
+          className={`btn-ghost bookmark-branch-btn ${isCurrentBookmarked ? 'bookmarked' : ''}`}
+          onClick={() => toggleBookmark(comboKey)}
+          disabled={bookmarkingKey === comboKey}
+          title={isCurrentBookmarked ? 'Убрать из закладок' : 'В закладки'}
+        >
+          {isCurrentBookmarked ? '★' : '☆'}
+        </button>
       </div>
 
       {!loading && !error && currentCards.length > 0 && (
@@ -260,7 +270,8 @@ export default function Feed({
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.preventDefault();
             }}
-            onChange={(e) => setSearchQuery(e.target.value.replace(/[\r\n]+/g, ' '))}
+            onChange={(e) => setSearchQuery(e.target.value.replace(/[
+]+/g, ' '))}
           />
           {searchQuery && <button type="button" className="search-clear-btn" onClick={() => setSearchQuery('')}>×</button>}
         </div>
@@ -274,8 +285,8 @@ export default function Feed({
           <button className="btn-ghost" style={{ marginTop: 10 }} onClick={onRetry}>Повторить загрузку</button>
         </div>
       ) : currentCards.length === 0 ? (
-        path.length === 0 ? (
-          <p className="empty-text">В этой категории пока пусто. Нажми «{catMeta.createLabel}»!</p>
+        isRoot ? (
+          <p className="empty-text">В этой категории пока пусто. Нажми «+» сверху!</p>
         ) : (
           <div className="void-empty-state">Больше пока нет</div>
         )
@@ -297,7 +308,7 @@ export default function Feed({
         </div>
       )}
 
-      {readyOpen && path.length > 0 && (
+      {readyOpen && (
         <ReadyScreen
           category={category}
           path={path}

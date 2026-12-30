@@ -62,58 +62,14 @@ export default function ChatHeader({
     fn();
   };
 
-  if (path.length === 0) {
-    return (
-      <div className="chat-top-bar">
-        <button
-          type="button"
-          className="btn-ghost chat-back-btn"
-          onClick={onBack}
-          aria-label="Назад"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-        </button>
-
-        <div className="chat-top-title">
-          <span>{catMeta.icon}</span>
-          <span>Общий чат</span>
-        </div>
-
-        <div ref={menuRef} className="chat-menu-anchor">
-          <button
-            type="button"
-            className="btn-ghost chat-home-btn"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-label="Меню чата"
-          >
-            <ListIcon />
-          </button>
-
-          {menuOpen && (
-            <div className="chat-dropdown-menu">
-              <button
-                type="button"
-                className="chat-dropdown-item"
-                onClick={() => runMenuAction(onOpenSearch)}
-              >
-                <SearchIcon />
-                <span>Поиск</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  const pills = path.length > 0 ? path : [`${catMeta.icon} ${catMeta.title}`];
+  const shareTitle = path.length > 0 ? `Чат: ${path.join(' + ')}` : `Чат: ${catMeta.title}`;
 
   return (
     <>
       <div className="breadcrumbs breadcrumbs-pills chat-crumbs-strip">
         <div className="crumb-pills-list">
-          {path.map((step, idx) => (
+          {pills.map((step, idx) => (
             <span key={idx} className="crumb-subpill">
               {step}
             </span>
@@ -146,7 +102,7 @@ export default function ChatHeader({
         <button
           type="button"
           className="btn-ghost chat-top-share"
-          onClick={() => triggerShare(buildChatShareUrl(category, path), `Чат: ${path.join(' + ')}`)}
+          onClick={() => triggerShare(buildChatShareUrl(category, path), shareTitle)}
           title="Поделиться чатом"
         >
           {isCopied() ? '✓' : '↗'}

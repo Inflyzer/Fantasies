@@ -19,7 +19,7 @@ export function useFeedStats(
   hasPath: boolean,
   paused: boolean
 ) {
-  const cacheKey = `feed_stats_v2::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
+  const cacheKey = `feed_stats_v3::${category}::${comboKey}::${currentAuthor.trim().toLowerCase()}`;
   const initial = readCache<CachedFeedStats>(cacheKey);
 
   const [subCount, setSubCount] = useState(initial?.subCount ?? 0);
@@ -30,7 +30,7 @@ export function useFeedStats(
   const [readyToggling, setReadyToggling] = useState(false);
 
   const loadStats = useCallback(async () => {
-    if (!hasPath || comboKey === '__GLOBAL__') {
+    if (!comboKey) {
       setSubCount(0);
       setIsSubscribed(false);
       setUnreadCount(0);
@@ -134,7 +134,7 @@ export function useFeedStats(
   }, [category, comboKey, paused, loadStats]);
 
   const toggleReady = async (): Promise<boolean> => {
-    if (!hasPath || !currentAuthor || readyToggling) return false;
+    if (!comboKey || !currentAuthor || readyToggling) return false;
     setReadyToggling(true);
     const next = !isReady;
     const nextCount = Math.max(0, readyCount + (next ? 1 : -1));

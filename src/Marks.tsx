@@ -10,6 +10,7 @@ export interface BookmarkItem {
   category: CategoryId;
   comboKey: string;
   words: string[];
+  displayWords: string[];
   nextCount: number;
 }
 
@@ -38,9 +39,22 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
     for (const row of data || []) {
       const k = String(row.combo_key);
       const cat: CategoryId = isValidCategory(row.category) ? row.category : 'fantasies';
-      if (!k || k === '__GLOBAL__') continue;
+      if (!k) continue;
 
       const catFantasies = fantasies.filter((f) => f.category === cat);
+      const catMeta = CATEGORIES_META[cat];
+
+      if (k === '__GLOBAL__') {
+        validEntries.push({
+          category: cat,
+          comboKey: k,
+          words: [],
+          displayWords: [`${catMeta.icon} ${catMeta.title}`],
+          nextCount: getCardsForPath(catFantasies, []).length,
+        });
+        continue;
+      }
+
       const rawWords = k.split('|||').filter(Boolean);
       const words = resolveDisplayWords(rawWords, catFantasies);
 
@@ -49,6 +63,7 @@ export default function Bookmarks({ currentAuthor, fantasies, onOpenPath }: Prop
           category: cat,
           comboKey: k,
           words,
+          displayWords: words,
           nextCount: getCardsForPath(catFantasies, words).length,
         });
       } else {
