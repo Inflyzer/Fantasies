@@ -24,9 +24,10 @@
 .floor-card { padding: 16px; margin-bottom: 18px; border-radius: 18px; background: var(--t-deep); border: 1px solid var(--t-border); }
 .floor-card.floor-active { border-color: var(--t-border-hi); box-shadow: 0 0 20px -5px var(--t-glow); }
 .floor-header { position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 12px; }
-.floor-title-group { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.floor-badge { font-size: 15px; font-weight: 700; color: var(--t-accent); letter-spacing: 0.2px; }
+.floor-title-group { display: contents; }
+.floor-badge { position: absolute; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; color: var(--t-accent); letter-spacing: 0.2px; white-space: nowrap; pointer-events: none; }
 .floor-mode-toggle {
+  margin-right: auto;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--t-border);
