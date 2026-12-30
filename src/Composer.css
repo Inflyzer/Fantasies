@@ -1,0 +1,331 @@
+.chat-composer {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.chat-edit-banner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 12px;
+  color: var(--t-text);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.chat-edit-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-tint);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-form-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.chat-bottom-row {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.chat-actions-4 > button {
+  flex: 1;
+  width: 25%;
+  min-width: 0;
+}
+
+.chat-attach-btn,
+.chat-emoji-trigger-btn,
+.chat-send-btn,
+.chat-mic-btn,
+.chat-voice-cancel-btn {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.chat-attach-btn::before,
+.chat-emoji-trigger-btn::before,
+.chat-mic-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  background: var(--t-tint);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-attach-btn,
+.chat-emoji-trigger-btn,
+.chat-mic-btn {
+  color: var(--t-text);
+}
+
+.chat-voice-cancel-btn {
+  color: var(--t-danger-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chat-voice-cancel-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border: 1px solid var(--t-danger-border);
+  background: var(--t-danger-bg);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-send-btn {
+  color: #fff;
+  font-weight: 700;
+}
+
+.chat-send-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-grad);
+  border: 1px solid var(--t-border-hi);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-attach-btn:disabled,
+.chat-emoji-trigger-btn:disabled,
+.chat-send-btn:disabled,
+.chat-mic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chat-emoji-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 152px;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chat-emoji-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-deep);
+  border: 1px solid var(--t-border-hi);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  width: 100%;
+}
+
+.chat-emoji-btn {
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chat-emoji-btn:active {
+  background: var(--t-tint-hi) !important;
+  transform: scale(0.9);
+}
+
+.chat-voice-bar {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.chat-voice-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+  background: var(--t-deep);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-voice-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f43f5e;
+  box-shadow: 0 0 10px #f43f5e;
+  flex-shrink: 0;
+  animation: voicePulse 1s infinite ease-in-out;
+}
+
+.chat-voice-dot.is-paused {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
+  animation: none;
+}
+
+@keyframes voicePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+.chat-voice-timer {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-voice-label {
+  font-size: 12px;
+  color: var(--t-accent);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-voice-upload-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--t-accent);
+  flex-shrink: 0;
+}
+
+.chat-input-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.chat-input-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  background: var(--t-deep);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.chat-input-wrap:focus-within::before {
+  border-color: var(--t-border-hi);
+}
+
+.chat-input {
+  width: 100%;
+  min-height: 44px;
+  max-height: 120px;
+  margin: 0;
+  padding: 11px 12px;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: auto;
+  outline: none;
+  box-sizing: border-box;
+}
