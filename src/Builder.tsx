@@ -99,56 +99,58 @@ export default function FloorBuilder({
   };
 
   return (
-    <div className="glass-box">
-      <h3 className="box-title">{title}</h3>
+    <div className="feed-container feed-full-bleed builder-full-bleed">
+      <div className="breadcrumbs">{title}</div>
 
-      {isBranching && (
-        <Basket
-          basket={basket}
-          activeFloorIdx={activeFloorIdx}
-          onDragStartWord={setDraggedWord}
-          onDragEndWord={() => setDraggedWord(null)}
-          onPickWord={(word) => onMoveFromBasket(word, activeFloorIdx)}
-        />
-      )}
+      <div className="builder-body">
+        {isBranching && (
+          <Basket
+            basket={basket}
+            activeFloorIdx={activeFloorIdx}
+            onDragStartWord={setDraggedWord}
+            onDragEndWord={() => setDraggedWord(null)}
+            onPickWord={(word) => onMoveFromBasket(word, activeFloorIdx)}
+          />
+        )}
 
-      {floors.map((floor, floorIdx) => (
-        <Floorcard
-          key={floorIdx}
-          floor={floor}
-          floorIdx={floorIdx}
-          totalFloors={floors.length}
-          isActive={isBranching && activeFloorIdx === floorIdx}
-          draggedWord={draggedWord}
-          onSelectFloor={() => setActiveFloorIdx(floorIdx)}
-          onToggleMode={() => handleToggleFloorMode(floorIdx)}
-          onRemoveFloor={() => {
-            onRemoveFloor(floorIdx);
-            setActiveFloorIdx((p) => Math.max(0, p - 1));
-          }}
-          onDropWord={(word) => {
-            onMoveFromBasket(word, floorIdx);
-            setDraggedWord(null);
-          }}
-          onBlockChange={(blockIdx, val, limit) => handleBlockChange(floorIdx, blockIdx, val, limit)}
-          onMoveBlock={(blockIdx, dir) => handleMove(floorIdx, blockIdx, dir)}
-          onRemoveBlock={(blockIdx) => removeBlock(floorIdx, blockIdx)}
-          onReturnToBasket={(blockIdx, word) => onReturnToBasket(floorIdx, blockIdx, word)}
-          onAddBlock={() => addBlock(floorIdx)}
-        />
-      ))}
+        {floors.map((floor, floorIdx) => (
+          <Floorcard
+            key={floorIdx}
+            floor={floor}
+            floorIdx={floorIdx}
+            totalFloors={floors.length}
+            isActive={isBranching && activeFloorIdx === floorIdx}
+            draggedWord={draggedWord}
+            onSelectFloor={() => setActiveFloorIdx(floorIdx)}
+            onToggleMode={() => handleToggleFloorMode(floorIdx)}
+            onRemoveFloor={() => {
+              onRemoveFloor(floorIdx);
+              setActiveFloorIdx((p) => Math.max(0, p - 1));
+            }}
+            onDropWord={(word) => {
+              onMoveFromBasket(word, floorIdx);
+              setDraggedWord(null);
+            }}
+            onBlockChange={(blockIdx, val, limit) => handleBlockChange(floorIdx, blockIdx, val, limit)}
+            onMoveBlock={(blockIdx, dir) => handleMove(floorIdx, blockIdx, dir)}
+            onRemoveBlock={(blockIdx) => removeBlock(floorIdx, blockIdx)}
+            onReturnToBasket={(blockIdx, word) => onReturnToBasket(floorIdx, blockIdx, word)}
+            onAddBlock={() => addBlock(floorIdx)}
+          />
+        ))}
 
-      <button type="button" className="btn-ghost full-btn" onClick={addFloor}>
-        + Добавить этаж №{floors.length + 1}
-      </button>
+        <button type="button" className="btn-ghost full-btn" onClick={addFloor}>
+          + Добавить этаж №{floors.length + 1}
+        </button>
 
-      <button type="button" className="btn-pink" onClick={onSave} disabled={saving}>
-        {saving ? 'Сохраняем...' : submitLabel}
-      </button>
+        <button type="button" className="btn-pink" onClick={onSave} disabled={saving}>
+          {saving ? 'Сохраняем...' : submitLabel}
+        </button>
 
-      <button type="button" className="btn-ghost full-btn cancel-btn" onClick={onCancel}>
-        Отмена
-      </button>
+        <button type="button" className="btn-ghost full-btn cancel-btn" onClick={onCancel}>
+          Отмена
+        </button>
+      </div>
     </div>
   );
 }
