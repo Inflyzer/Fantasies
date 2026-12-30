@@ -88,12 +88,12 @@ export function parseRouteFromLocation(): AppRouteState {
     };
   }
 
-  if (viewParam && ['feed', 'create', 'manage', 'chats', 'bookmarks', 'profile'].includes(viewParam)) {
+  if (viewParam && ['feed', 'create', 'manage', 'chats', 'bookmarks', 'ready', 'profile'].includes(viewParam)) {
     return {
       view: viewParam,
       category,
       path: [],
-      chatKey: viewParam === 'chats' && chatParam !== null ? chatParam : null,
+      chatKey: (viewParam === 'chats' || viewParam === 'ready') && chatParam !== null ? chatParam : null,
       profileAuthor: null,
     };
   }
@@ -132,10 +132,10 @@ export function buildRouteHash(state: AppRouteState): string {
     }
     return `#${params.toString()}`;
   }
-  if (state.view === 'chats') {
+  if (state.view === 'chats' || state.view === 'ready') {
     return state.chatKey !== null
-      ? `#v=chats&cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || cat)}`
-      : `#v=chats`;
+      ? `#v=${encodeURIComponent(state.view)}&cat=${encodeURIComponent(cat)}&c=${encodeURIComponent(state.chatKey || cat)}`
+      : `#v=${encodeURIComponent(state.view)}`;
   }
   if (state.view !== 'feed') {
     return `#v=${encodeURIComponent(state.view)}&cat=${encodeURIComponent(cat)}`;

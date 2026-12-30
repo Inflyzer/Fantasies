@@ -11,6 +11,7 @@ import Feed from './Feed';
 import MyChats from './Rooms';
 import DirectRooms from './Direct';
 import Bookmarks from './Marks';
+import ReadyBranchesList from './Readylist';
 import Profile from './Profile';
 
 const THEME_STORAGE_KEY = 'app_profile_theme';
@@ -111,6 +112,15 @@ export default function App() {
           currentAuthor={s.displayName}
           fantasies={s.fantasies}
           onOpenPath={s.handleOpenBookmarkPath}
+        />
+      ) : s.view === 'ready' ? (
+        <ReadyBranchesList
+          currentAuthor={s.displayName}
+          fantasies={s.fantasies}
+          activeCategory={s.category}
+          activeReadyKey={s.sharedChatKey}
+          onSelectReady={(cat, key) => s.openReadyBranch(cat, key)}
+          onGoHome={() => s.goTo('hub')}
         />
       ) : s.view !== 'feed' ? (
         <Manage

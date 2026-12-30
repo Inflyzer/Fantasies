@@ -121,6 +121,13 @@ export function useAppNavigation(displayName: string) {
     setSharedChatKey(nextChatKey);
   };
 
+  const openReadyBranch = (nextCat: CategoryId, nextReadyKey: string | null) => {
+    setExitConfirmOpen(false);
+    setView('ready');
+    setCategory(nextCat);
+    setSharedChatKey(nextReadyKey);
+  };
+
   const openDirectWith = (peerAuthor: string) => {
     if (!peerAuthor) return;
     setExitConfirmOpen(false);
@@ -162,6 +169,7 @@ export function useAppNavigation(displayName: string) {
     setSharedChatKey,
     openCategory,
     openRoomChat,
+    openReadyBranch,
     openDirectWith,
     directPeer,
     setDirectPeer,

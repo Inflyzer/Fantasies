@@ -12,6 +12,7 @@ export type RouteView =
   | 'chats'
   | 'direct'
   | 'bookmarks'
+  | 'ready'
   | 'profile';
 
 export interface FantasyFloor {
