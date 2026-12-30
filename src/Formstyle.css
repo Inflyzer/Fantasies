@@ -74,17 +74,18 @@
   overflow: hidden;
   background: var(--t-grad-soft);
   border: 2.5px solid var(--t-border-hi);
-  box-shadow: 0 8px 20px -8px var(--t-glow);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   box-sizing: border-box;
   cursor: text;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .block-card:focus-within {
-  border-color: var(--t-accent);
-  box-shadow: 0 8px 22px -6px var(--t-glow-hi);
+  border-color: #ffffff;
+  box-shadow: 0 0 18px var(--t-glow-hi), inset 0 0 12px var(--t-tint-hi);
 }
 
 .block-card-textarea {
