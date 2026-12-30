@@ -60,7 +60,7 @@ export default function DirectChat({
       if (!active) return;
       const rec = map.get(peerAuthor.toLowerCase());
       setPeerAvatar(rec?.avatarUrl || null);
-      setPeerDisplayNick(formatAuthorNick(peerAuthor, rec, 'direct'));
+      setPeerDisplayNick(formatAuthorNick(peerAuthor, rec));
     });
     return () => {
       active = false;

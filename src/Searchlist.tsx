@@ -16,7 +16,6 @@ interface Props {
 export default function Searchlist({
   messages,
   currentAuthor,
-  category,
   searchQuery,
   formatMsgTime,
   renderHighlighted,
@@ -71,12 +70,7 @@ export default function Searchlist({
         const avatarUrl = rec?.avatarUrl || null;
         const senderLabel = isMine
           ? 'Ты'
-          : formatAuthorNick(
-              m.author,
-              rec,
-              category ? 'category' : 'direct',
-              category
-            );
+          : formatAuthorNick(m.author, rec);
         return (
           <div
             key={m.id}

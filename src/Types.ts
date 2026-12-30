@@ -2,12 +2,6 @@ export type CategoryId = 'startups' | 'travel' | 'stories' | 'fantasies';
 
 export type ProfileThemeId = 'malachite' | 'startups' | 'travel' | 'stories' | 'fantasies';
 
-export type ProfileBios = Partial<Record<ProfileThemeId, string>>;
-
-export type ProfileNicks = Partial<Record<ProfileThemeId, string>>;
-
-export type NickDisplayMode = 'category' | 'theme';
-
 export type UserGender = 'male' | 'female';
 
 export type RouteView =

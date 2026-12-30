@@ -96,7 +96,6 @@ export default function ChatList({
   messages,
   loading,
   currentAuthor,
-  category,
   editingMsgId,
   isDirect = false,
   firstUnreadSeq = null,
@@ -313,12 +312,7 @@ export default function ChatList({
 
   const resolveDisplayAuthor = (author: string) => {
     const rec = identities.get(author.toLowerCase());
-    return formatAuthorNick(
-      author,
-      rec,
-      isDirect ? 'direct' : 'category',
-      category
-    );
+    return formatAuthorNick(author, rec);
   };
 
   if (isListSearch) {
@@ -326,7 +320,6 @@ export default function ChatList({
       <Searchlist
         messages={messages}
         currentAuthor={currentAuthor}
-        category={isDirect ? undefined : category}
         searchQuery={searchQuery}
         formatMsgTime={formatMsgTime}
         renderHighlighted={renderHighlightedText}

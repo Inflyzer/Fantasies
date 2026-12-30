@@ -4,14 +4,7 @@ import { useOutsideDismiss } from './Dismiss';
 import { useHistoryGuard } from './History';
 import Nickbar from './Nickbar';
 import Profilemenu from './Profilemenu';
-
-const THEME_IDS: { id: ProfileThemeId; label: string }[] = [
-  { id: 'malachite', label: 'Изумруд' },
-  { id: 'startups', label: 'Небоскрёбы' },
-  { id: 'travel', label: 'Закат' },
-  { id: 'stories', label: 'Тёмное дерево' },
-  { id: 'fantasies', label: 'Фантазии' },
-];
+import Themebar from './Themebar';
 
 interface Props {
   displayNick: string;
@@ -31,28 +24,11 @@ interface Props {
   onSignOut: () => void;
 }
 
-export default function Profilehead({
-  displayNick,
-  isOwner,
-  myCount,
-  profileTheme,
-  savingNick,
-  copied,
-  onBack,
-  onOpenGallery,
-  onSaveNick,
-  onSelectTheme,
-  onGoTo,
-  onOpenSettings,
-  onOpenDirect,
-  onShare,
-  onSignOut,
-}: Props) {
+export default function Profilehead(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingNick, setEditingNick] = useState(false);
-  const [draftNick, setDraftNick] = useState(displayNick);
+  const [draftNick, setDraftNick] = useState(props.displayNick);
   const menuRef = useOutsideDismiss(menuOpen, () => setMenuOpen(false));
-
   const holdTimerRef = useRef<number | null>(null);
   const longPressedRef = useRef(false);
 
@@ -64,27 +40,26 @@ export default function Profilehead({
   };
 
   useEffect(() => () => clearHold(), []);
-
   useEffect(() => {
-    if (!editingNick) setDraftNick(displayNick);
-  }, [displayNick, editingNick]);
+    if (!editingNick) setDraftNick(props.displayNick);
+  }, [props.displayNick, editingNick]);
 
   useHistoryGuard(editingNick, '__inlineNickEdit', () => {
-    if (savingNick) return false;
+    if (props.savingNick) return false;
     setEditingNick(false);
-    setDraftNick(displayNick);
+    setDraftNick(props.displayNick);
     return true;
   });
 
   const handleNickTouchStart = () => {
     longPressedRef.current = false;
     clearHold();
-    if (!isOwner || editingNick) return;
+    if (!props.isOwner || editingNick) return;
     holdTimerRef.current = window.setTimeout(() => {
       holdTimerRef.current = null;
       longPressedRef.current = true;
       setMenuOpen(false);
-      setDraftNick(displayNick);
+      setDraftNick(props.displayNick);
       setEditingNick(true);
     }, 340);
   };
@@ -95,28 +70,25 @@ export default function Profilehead({
       longPressedRef.current = false;
       return;
     }
-    onOpenGallery();
+    props.onOpenGallery();
   };
 
   const handleCancelEdit = () => {
-    if (savingNick) return;
+    if (props.savingNick) return;
     if (window.history.state?.__inlineNickEdit) {
       window.history.back();
       return;
     }
     setEditingNick(false);
-    setDraftNick(displayNick);
+    setDraftNick(props.displayNick);
   };
 
   const handleConfirmEdit = async () => {
-    if (savingNick) return;
-    const ok = await onSaveNick(draftNick);
+    if (props.savingNick) return;
+    const ok = await props.onSaveNick(draftNick);
     if (!ok) return;
-    if (window.history.state?.__inlineNickEdit) {
-      window.history.back();
-    } else {
-      setEditingNick(false);
-    }
+    if (window.history.state?.__inlineNickEdit) window.history.back();
+    else setEditingNick(false);
   };
 
   return (
@@ -125,20 +97,14 @@ export default function Profilehead({
         {editingNick ? (
           <Nickbar
             draftNick={draftNick}
-            profileTheme={profileTheme}
-            saving={savingNick}
+            saving={props.savingNick}
             onChange={setDraftNick}
             onCancel={handleCancelEdit}
             onConfirm={handleConfirmEdit}
           />
         ) : (
           <>
-            <button
-              type="button"
-              className="btn-ghost profile-sq-btn"
-              onClick={onBack}
-              aria-label="Назад"
-            >
+            <button type="button" className="btn-ghost profile-sq-btn" onClick={props.onBack} aria-label="Назад">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />
@@ -156,18 +122,12 @@ export default function Profilehead({
               onMouseLeave={clearHold}
               onContextMenu={(e) => e.preventDefault()}
               onClick={handleNickClick}
-              aria-label="Открыть галерею или удерживать для смены ника"
             >
-              {displayNick}
+              {props.displayNick}
             </button>
 
             <div ref={menuRef} className="profile-menu-anchor">
-              <button
-                type="button"
-                className="btn-ghost profile-sq-btn"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Меню профиля"
-              >
+              <button type="button" className="btn-ghost profile-sq-btn" onClick={() => setMenuOpen((v) => !v)} aria-label="Меню профиля">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="8" y1="6" x2="21" y2="6" />
                   <line x1="8" y1="12" x2="21" y2="12" />
@@ -180,15 +140,15 @@ export default function Profilehead({
 
               {menuOpen && (
                 <Profilemenu
-                  isOwner={isOwner}
-                  myCount={myCount}
-                  copied={copied}
+                  isOwner={props.isOwner}
+                  myCount={props.myCount}
+                  copied={props.copied}
                   onClose={() => setMenuOpen(false)}
-                  onGoTo={onGoTo}
-                  onOpenSettings={onOpenSettings}
-                  onOpenDirect={onOpenDirect}
-                  onShare={onShare}
-                  onSignOut={onSignOut}
+                  onGoTo={props.onGoTo}
+                  onOpenSettings={props.onOpenSettings}
+                  onOpenDirect={props.onOpenDirect}
+                  onShare={props.onShare}
+                  onSignOut={props.onSignOut}
                 />
               )}
             </div>
@@ -196,21 +156,13 @@ export default function Profilehead({
         )}
       </div>
 
-      <div className="profile-theme-bar">
-        {THEME_IDS.map((sw) => {
-          const active = sw.id === profileTheme;
-          return (
-            <button
-              key={sw.id}
-              type="button"
-              className={`profile-theme-sq swatch-${sw.id} ${active ? 'active' : ''}`}
-              disabled={editingNick}
-              onClick={() => onSelectTheme(sw.id)}
-              aria-label={sw.label}
-            />
-          );
-        })}
-      </div>
+      {props.isOwner && (
+        <Themebar
+          profileTheme={props.profileTheme}
+          disabled={editingNick}
+          onSelectTheme={props.onSelectTheme}
+        />
+      )}
     </>
   );
 }

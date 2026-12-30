@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { type ProfileThemeId, type RouteView } from './Types';
-import { getProfileDisplayNick } from './Nicks';
+import { resolveUserNick } from './Nicks';
 import { buildProfileShareUrl } from './Routes';
 import { useShareCopy } from './Share';
 import { useProfilePhotos } from './Albumhook';
@@ -76,23 +76,20 @@ export default function Profile({
     gender,
     birthDate,
     lastSeenAt,
-    bios,
-    nicks,
-    nickMode,
+    bio,
+    nick,
     savingLogin,
     savingCity,
     savingGender,
     savingBirthDate,
     savingBio,
     savingNick,
-    savingNickMode,
     updateLogin,
     updateCity,
     updateGender,
     updateBirthDate,
     updateBio,
     updateNick,
-    updateNickMode,
     updateOwnerTheme,
     loading,
     uploadingPct,
@@ -107,16 +104,13 @@ export default function Profile({
   } = useProfilePhotos(profileAuthor, currentAuthor, onAvatarUpdated, handleOwnerThemeLoaded);
 
   const handleThemeSelect = (nextId: ProfileThemeId) => {
-    if (isOwner) {
-      onSelectTheme(nextId);
-      updateOwnerTheme(nextId);
-    } else {
-      onSelectGuestTheme(nextId);
-    }
+    if (!isOwner) return;
+    onSelectTheme(nextId);
+    updateOwnerTheme(nextId);
   };
 
-  const currentDisplayNick = getProfileDisplayNick(nicks, profileTheme);
-  const currentBioText = bios[profileTheme] || '';
+  const currentDisplayNick = resolveUserNick(nick);
+  const currentBioText = bio || '';
   const { isCopied, triggerShare } = useShareCopy();
 
   const handleShare = () => {
@@ -142,7 +136,7 @@ export default function Profile({
         copied={isCopied()}
         onBack={handleBack}
         onOpenGallery={() => onAlbumChange('grid', 0, false)}
-        onSaveNick={(rawNick) => updateNick(profileTheme, rawNick)}
+        onSaveNick={updateNick}
         onSelectTheme={handleThemeSelect}
         onGoTo={onGoTo}
         onOpenSettings={() => setSettingsModalOpen(true)}
@@ -171,20 +165,17 @@ export default function Profile({
 
       {isOwner && (
         <Profilemodals
-          profileTheme={profileTheme}
           currentEmail={currentEmail}
           login={login}
           city={city}
           gender={gender}
           birthDate={birthDate}
           currentBioText={currentBioText}
-          nickMode={nickMode}
           savingLogin={savingLogin}
           savingCity={savingCity}
           savingGender={savingGender}
           savingBirthDate={savingBirthDate}
           savingBio={savingBio}
-          savingNickMode={savingNickMode}
           settingsOpen={settingsModalOpen}
           bioOpen={bioModalOpen}
           cityOpen={cityPickerOpen}
@@ -200,7 +191,6 @@ export default function Profile({
           onUpdateGender={updateGender}
           onUpdateBirthDate={updateBirthDate}
           onUpdateBio={updateBio}
-          onUpdateNickMode={updateNickMode}
           onDeleteAccount={onDeleteAccount}
         />
       )}

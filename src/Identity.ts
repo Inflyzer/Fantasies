@@ -1,21 +1,20 @@
 import { supabase } from './Client';
-import { type CategoryId, type NickDisplayMode, type ProfileNicks, type ProfileThemeId } from './Types';
-import { parseNickDisplayMode, parseProfileNicks, resolvePublicNick } from './Nicks';
+import { type ProfileThemeId } from './Types';
+import { VALID_PROFILE_THEMES, parseProfileNick, resolveUserNick } from './Nicks';
 import { parseThemeId } from './Profiledata';
 import { readCache, writeCache } from './Cache';
 
 export interface UserIdentityRecord {
   author: string;
   avatarUrl: string | null;
-  nicks: ProfileNicks;
-  nickMode: NickDisplayMode;
+  nick: string | null;
   ownerTheme: ProfileThemeId;
 }
 
 const memoryMap = new Map<string, UserIdentityRecord>();
 
 function cacheKey(author: string): string {
-  return `uid_identity::${author.trim().toLowerCase()}`;
+  return `uid_identity_v2::${author.trim().toLowerCase()}`;
 }
 
 export function getCachedIdentity(author: string): UserIdentityRecord | null {
@@ -38,6 +37,22 @@ export function putCachedIdentity(rec: UserIdentityRecord): void {
   writeCache(cacheKey(norm), rec);
 }
 
+function extractNickFromRow(row: any): string | null {
+  const direct = parseProfileNick(row?.nick);
+  if (direct) return direct;
+  const nicks = row?.nicks;
+  if (nicks && typeof nicks === 'object' && !Array.isArray(nicks)) {
+    const theme = parseThemeId(row?.profile_theme) || 'malachite';
+    const fromTheme = parseProfileNick(nicks[theme]) || parseProfileNick(nicks.malachite);
+    if (fromTheme) return fromTheme;
+    for (const key of VALID_PROFILE_THEMES) {
+      const candidate = parseProfileNick(nicks[key]);
+      if (candidate) return candidate;
+    }
+  }
+  return null;
+}
+
 export async function fetchUserIdentities(authors: string[]): Promise<Map<string, UserIdentityRecord>> {
   const result = new Map<string, UserIdentityRecord>();
   const missing: string[] = [];
@@ -58,7 +73,7 @@ export async function fetchUserIdentities(authors: string[]): Promise<Map<string
   if (uniqueMissing.length > 0) {
     const { data } = await supabase
       .from('user_avatars')
-      .select('author, url, nicks, nick_mode, profile_theme')
+      .select('author, url, nick, nicks, profile_theme')
       .in('author', uniqueMissing);
 
     for (const row of data || []) {
@@ -66,8 +81,7 @@ export async function fetchUserIdentities(authors: string[]): Promise<Map<string
       const rec: UserIdentityRecord = {
         author: String(row.author),
         avatarUrl: row.url || null,
-        nicks: parseProfileNicks(row.nicks),
-        nickMode: parseNickDisplayMode(row.nick_mode),
+        nick: extractNickFromRow(row),
         ownerTheme: parseThemeId(row.profile_theme) || 'malachite',
       };
       putCachedIdentity(rec);
@@ -80,19 +94,8 @@ export async function fetchUserIdentities(authors: string[]): Promise<Map<string
 
 export function formatAuthorNick(
   author: string,
-  identity: UserIdentityRecord | undefined | null,
-  scope: 'profile' | 'direct' | 'category',
-  category?: CategoryId
+  identity?: UserIdentityRecord | null
 ): string {
   if (!author) return '';
-  if (!identity) {
-    return resolvePublicNick({ scope, category });
-  }
-  return resolvePublicNick({
-    nicks: identity.nicks,
-    nickMode: identity.nickMode,
-    ownerTheme: identity.ownerTheme,
-    scope,
-    category,
-  });
+  return resolveUserNick(identity?.nick);
 }

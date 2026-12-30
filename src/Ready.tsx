@@ -5,7 +5,7 @@ import { CATEGORIES_META } from './Catalog';
 import { useHistoryGuard } from './History';
 import { useOutsideDismiss } from './Dismiss';
 import { formatAuthorNick, type UserIdentityRecord } from './Identity';
-import { parseNickDisplayMode, parseProfileNicks } from './Nicks';
+import { VALID_PROFILE_THEMES, parseProfileNick } from './Nicks';
 import { parseGender, parseBirthDate, parseThemeId } from './Profiledata';
 import { calcAgeFromIso, formatLastSeenLabel, getGenderEmoji } from './Usermeta';
 import { readCache, writeCache } from './Cache';
@@ -31,6 +31,22 @@ interface Props {
   readyToggling: boolean;
   onToggleReady: () => Promise<boolean> | boolean;
   onClose: () => void;
+}
+
+function extractNickFromRow(row: any): string | null {
+  const direct = parseProfileNick(row?.nick);
+  if (direct) return direct;
+  const nicks = row?.nicks;
+  if (nicks && typeof nicks === 'object' && !Array.isArray(nicks)) {
+    const theme = parseThemeId(row?.profile_theme) || 'malachite';
+    const fromTheme = parseProfileNick(nicks[theme]) || parseProfileNick(nicks.malachite);
+    if (fromTheme) return fromTheme;
+    for (const key of VALID_PROFILE_THEMES) {
+      const candidate = parseProfileNick(nicks[key]);
+      if (candidate) return candidate;
+    }
+  }
+  return null;
 }
 
 const BackIcon = () => (
@@ -135,7 +151,7 @@ export default function ReadyScreen({
 
     const { data: profiles } = await supabase
       .from('user_avatars')
-      .select('author, url, city, gender, birth_date, last_seen_at, nicks, nick_mode, profile_theme')
+      .select('author, url, city, gender, birth_date, last_seen_at, nick, nicks, profile_theme')
       .in('author', authors);
 
     const profileMap = new Map<string, any>();
@@ -151,8 +167,7 @@ export default function ReadyScreen({
         ? {
             author,
             avatarUrl: prof.url || null,
-            nicks: parseProfileNicks(prof.nicks),
-            nickMode: parseNickDisplayMode(prof.nick_mode),
+            nick: extractNickFromRow(prof),
             ownerTheme: parseThemeId(prof.profile_theme) || 'malachite',
           }
         : null;
@@ -162,7 +177,7 @@ export default function ReadyScreen({
       return {
         author,
         createdAt: String(row.created_at || ''),
-        displayNick: formatAuthorNick(author, identity, 'category', category),
+        displayNick: formatAuthorNick(author, identity),
         avatarUrl: prof?.url || null,
         city: prof?.city ? String(prof.city) : null,
         gender: parseGender(prof?.gender),

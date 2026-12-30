@@ -9,11 +9,27 @@ import { resolveDisplayWords } from './Stats';
 import { useAppNavigation } from './Nav';
 import { useUnreadCounters } from './Unreadhook';
 import { readCache, writeCache, removeCacheByPrefix } from './Cache';
-import { parseNickDisplayMode, parseProfileNicks } from './Nicks';
+import { VALID_PROFILE_THEMES, parseProfileNick } from './Nicks';
 import { parseThemeId } from './Profiledata';
 import { putCachedIdentity } from './Identity';
 
 const CHAINS_CACHE_KEY = 'chains_all';
+
+function extractNickFromRow(row: any): string | null {
+  const direct = parseProfileNick(row?.nick);
+  if (direct) return direct;
+  const nicks = row?.nicks;
+  if (nicks && typeof nicks === 'object' && !Array.isArray(nicks)) {
+    const theme = parseThemeId(row?.profile_theme) || 'malachite';
+    const fromTheme = parseProfileNick(nicks[theme]) || parseProfileNick(nicks.malachite);
+    if (fromTheme) return fromTheme;
+    for (const key of VALID_PROFILE_THEMES) {
+      const candidate = parseProfileNick(nicks[key]);
+      if (candidate) return candidate;
+    }
+  }
+  return null;
+}
 
 export function useAppSession() {
   const [user, setUser] = useState<any>(null);
@@ -104,7 +120,7 @@ export function useAppSession() {
 
     supabase
       .from('user_avatars')
-      .select('url, nicks, nick_mode, profile_theme')
+      .select('url, nick, nicks, profile_theme')
       .eq('author', displayName)
       .maybeSingle()
       .then(async ({ data }) => {
@@ -114,8 +130,7 @@ export function useAppSession() {
             {
               author: displayName,
               url: '',
-              nicks: {},
-              nick_mode: 'category',
+              nick: null,
               profile_theme: 'malachite',
               last_seen_at: nowIso,
               updated_at: nowIso,
@@ -126,8 +141,7 @@ export function useAppSession() {
           putCachedIdentity({
             author: displayName,
             avatarUrl: null,
-            nicks: {},
-            nickMode: 'category',
+            nick: null,
             ownerTheme: 'malachite',
           });
           return;
@@ -138,8 +152,7 @@ export function useAppSession() {
         putCachedIdentity({
           author: displayName,
           avatarUrl: url,
-          nicks: parseProfileNicks(data.nicks),
-          nickMode: parseNickDisplayMode(data.nick_mode),
+          nick: extractNickFromRow(data),
           ownerTheme: parseThemeId(data.profile_theme) || 'malachite',
         });
       });

@@ -1,44 +1,24 @@
 import React from 'react';
-import { type NickDisplayMode } from './Types';
 import { useHistoryGuard } from './History';
 
 interface Props {
   open: boolean;
   childOpen?: boolean;
-  nickMode: NickDisplayMode;
   currentLogin: string | null;
   currentEmail: string;
-  saving: boolean;
   onClose: () => void;
-  onSelectMode: (mode: NickDisplayMode) => Promise<boolean>;
   onOpenLogin: () => void;
   onOpenEmail: () => void;
   onOpenPassword: () => void;
   onDeleteAccount: () => void;
 }
 
-const MODE_OPTIONS: { id: NickDisplayMode; title: string; desc: string }[] = [
-  {
-    id: 'category',
-    title: 'По категориям',
-    desc: 'В каждой категории подставляется ник её темы, в личке — из основной',
-  },
-  {
-    id: 'theme',
-    title: 'По выбранной теме',
-    desc: 'Везде отображается ник текущей активной темы профиля',
-  },
-];
-
 export default function Settingsmodal({
   open,
   childOpen = false,
-  nickMode,
   currentLogin,
   currentEmail,
-  saving,
   onClose,
-  onSelectMode,
   onOpenLogin,
   onOpenEmail,
   onOpenPassword,
@@ -57,11 +37,6 @@ export default function Settingsmodal({
       return;
     }
     onClose();
-  };
-
-  const handlePick = async (next: NickDisplayMode) => {
-    if (next === nickMode) return;
-    await onSelectMode(next);
   };
 
   return (
@@ -84,34 +59,6 @@ export default function Settingsmodal({
         </div>
 
         <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.72, paddingLeft: 2 }}>
-          Отображение ника
-        </div>
-
-        <div className="gender-options-list">
-          {MODE_OPTIONS.map((opt) => {
-            const isSelected = nickMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                className={`city-option-btn ${isSelected ? 'is-selected' : ''}`}
-                style={{ alignItems: 'flex-start', gap: 10, padding: '10px 12px' }}
-                disabled={saving}
-                onClick={() => handlePick(opt.id)}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-                  <span style={{ fontWeight: 700, fontSize: 14 }}>{opt.title}</span>
-                  <span style={{ fontSize: 12, opacity: 0.78, lineHeight: 1.3, fontWeight: 400 }}>
-                    {opt.desc}
-                  </span>
-                </div>
-                {isSelected && <span className="city-option-check">✓</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.72, paddingLeft: 2, marginTop: 2 }}>
           Вход и безопасность
         </div>
 

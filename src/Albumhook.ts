@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  type NickDisplayMode,
-  type ProfileBios,
-  type ProfileNicks,
   type ProfileThemeId,
   type UserGender,
   type UserPhoto,
@@ -45,9 +42,8 @@ export function useProfilePhotos(
   const [gender, setGender] = useState<UserGender | null>(() => readProfileCache(profileAuthor)?.gender ?? null);
   const [birthDate, setBirthDate] = useState<string | null>(() => readProfileCache(profileAuthor)?.birthDate ?? null);
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(() => readProfileCache(profileAuthor)?.lastSeenAt ?? null);
-  const [bios, setBios] = useState<ProfileBios>(() => readProfileCache(profileAuthor)?.bios || {});
-  const [nicks, setNicks] = useState<ProfileNicks>(() => readProfileCache(profileAuthor)?.nicks || {});
-  const [nickMode, setNickMode] = useState<NickDisplayMode>(() => readProfileCache(profileAuthor)?.nickMode || 'category');
+  const [bio, setBio] = useState<string | null>(() => readProfileCache(profileAuthor)?.bio ?? null);
+  const [nick, setNick] = useState<string | null>(() => readProfileCache(profileAuthor)?.nick ?? null);
   const [ownerTheme, setOwnerTheme] = useState<ProfileThemeId>(() => readProfileCache(profileAuthor)?.ownerTheme || 'malachite');
   const [loading, setLoading] = useState(() => readProfileCache(profileAuthor) === null);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
@@ -60,7 +56,6 @@ export function useProfilePhotos(
   const [savingBirthDate, setSavingBirthDate] = useState(false);
   const [savingBio, setSavingBio] = useState(false);
   const [savingNick, setSavingNick] = useState(false);
-  const [savingNickMode, setSavingNickMode] = useState(false);
 
   const persistProfileCache = useCallback(
     (patch: Partial<CachedProfileData>) => {
@@ -73,21 +68,19 @@ export function useProfilePhotos(
         gender: patch.gender !== undefined ? patch.gender : prev?.gender ?? gender,
         birthDate: patch.birthDate !== undefined ? patch.birthDate : prev?.birthDate ?? birthDate,
         lastSeenAt: patch.lastSeenAt !== undefined ? patch.lastSeenAt : prev?.lastSeenAt ?? lastSeenAt,
-        bios: patch.bios !== undefined ? patch.bios : prev?.bios || bios,
-        nicks: patch.nicks !== undefined ? patch.nicks : prev?.nicks || nicks,
-        nickMode: patch.nickMode !== undefined ? patch.nickMode : prev?.nickMode || nickMode,
+        bio: patch.bio !== undefined ? patch.bio : prev?.bio ?? bio,
+        nick: patch.nick !== undefined ? patch.nick : prev?.nick ?? nick,
         ownerTheme: patch.ownerTheme !== undefined ? patch.ownerTheme : prev?.ownerTheme || ownerTheme,
       };
       writeProfileCache(profileAuthor, next);
       putCachedIdentity({
         author: profileAuthor,
         avatarUrl: next.avatarUrl,
-        nicks: next.nicks,
-        nickMode: next.nickMode,
+        nick: next.nick,
         ownerTheme: next.ownerTheme,
       });
     },
-    [profileAuthor, photos, avatarUrl, login, city, gender, birthDate, lastSeenAt, bios, nicks, nickMode, ownerTheme]
+    [profileAuthor, photos, avatarUrl, login, city, gender, birthDate, lastSeenAt, bio, nick, ownerTheme]
   );
 
   const loadPhotos = useCallback(async () => {
@@ -101,9 +94,8 @@ export function useProfilePhotos(
       setGender(cached.gender);
       setBirthDate(cached.birthDate);
       setLastSeenAt(cached.lastSeenAt);
-      setBios(cached.bios);
-      setNicks(cached.nicks || {});
-      setNickMode(cached.nickMode || 'category');
+      setBio(cached.bio ?? null);
+      setNick(cached.nick ?? null);
       setOwnerTheme(cached.ownerTheme);
       onOwnerThemeLoaded?.(cached.ownerTheme);
       setLoading(false);
@@ -119,17 +111,15 @@ export function useProfilePhotos(
     setGender(fresh.gender);
     setBirthDate(fresh.birthDate);
     setLastSeenAt(fresh.lastSeenAt);
-    setBios(fresh.bios);
-    setNicks(fresh.nicks);
-    setNickMode(fresh.nickMode);
+    setBio(fresh.bio);
+    setNick(fresh.nick);
     setOwnerTheme(fresh.ownerTheme);
     onOwnerThemeLoaded?.(fresh.ownerTheme);
     writeProfileCache(profileAuthor, fresh);
     putCachedIdentity({
       author: profileAuthor,
       avatarUrl: fresh.avatarUrl,
-      nicks: fresh.nicks,
-      nickMode: fresh.nickMode,
+      nick: fresh.nick,
       ownerTheme: fresh.ownerTheme,
     });
     setLoading(false);
@@ -144,9 +134,8 @@ export function useProfilePhotos(
     nextCity: string | null,
     nextGender: UserGender | null,
     nextBirthDate: string | null,
-    nextBios: ProfileBios,
-    nextNicks: ProfileNicks,
-    nextNickMode: NickDisplayMode,
+    nextBio: string | null,
+    nextNick: string | null,
     nextTheme: ProfileThemeId,
     nextLogin: string | null = login
   ) => {
@@ -157,9 +146,8 @@ export function useProfilePhotos(
       city: nextCity,
       gender: nextGender,
       birthDate: nextBirthDate,
-      bios: nextBios,
-      nicks: nextNicks,
-      nickMode: nextNickMode,
+      bio: nextBio,
+      nick: nextNick,
       ownerTheme: nextTheme,
     });
     if (!error) {
@@ -170,9 +158,8 @@ export function useProfilePhotos(
         city: nextCity,
         gender: nextGender,
         birthDate: nextBirthDate,
-        bios: nextBios,
-        nicks: nextNicks,
-        nickMode: nextNickMode,
+        bio: nextBio,
+        nick: nextNick,
         ownerTheme: nextTheme,
         lastSeenAt: nowIso,
       });
@@ -202,9 +189,8 @@ export function useProfilePhotos(
       city,
       gender,
       birthDate,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       ownerTheme,
       clean
     );
@@ -223,28 +209,25 @@ export function useProfilePhotos(
   };
 
   const updateOwnerTheme = async (nextTheme: ProfileThemeId) => {
+    if (!isOwner) return false;
     setOwnerTheme(nextTheme);
     persistProfileCache({ ownerTheme: nextTheme });
-    if (!isOwner) return true;
     const { error } = await syncProfileRow(
       avatarUrl,
       city,
       gender,
       birthDate,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       nextTheme
     );
     return !error;
   };
 
-  const updateNick = async (theme: ProfileThemeId, rawText: string) => {
+  const updateNick = async (rawText: string) => {
     if (!isOwner || savingNick) return false;
     const clean = rawText.trim().slice(0, 32);
-    const nextNicks: ProfileNicks = { ...nicks };
-    if (clean) nextNicks[theme] = clean;
-    else delete nextNicks[theme];
+    const nextNick = clean || null;
 
     setSavingNick(true);
     const { error } = await syncProfileRow(
@@ -252,9 +235,8 @@ export function useProfilePhotos(
       city,
       gender,
       birthDate,
-      bios,
-      nextNicks,
-      nickMode,
+      bio,
+      nextNick,
       ownerTheme
     );
     setSavingNick(false);
@@ -263,39 +245,14 @@ export function useProfilePhotos(
       alert('Не удалось сохранить ник: ' + error.message);
       return false;
     }
-    setNicks(nextNicks);
+    setNick(nextNick);
     return true;
   };
 
-  const updateNickMode = async (nextMode: NickDisplayMode) => {
-    if (!isOwner || savingNickMode) return false;
-    setSavingNickMode(true);
-    const { error } = await syncProfileRow(
-      avatarUrl,
-      city,
-      gender,
-      birthDate,
-      bios,
-      nicks,
-      nextMode,
-      ownerTheme
-    );
-    setSavingNickMode(false);
-
-    if (error) {
-      alert('Не удалось сохранить настройку: ' + error.message);
-      return false;
-    }
-    setNickMode(nextMode);
-    return true;
-  };
-
-  const updateBio = async (theme: ProfileThemeId, rawText: string) => {
+  const updateBio = async (rawText: string) => {
     if (!isOwner || savingBio) return false;
     const clean = rawText.trim().slice(0, 1000);
-    const nextBios: ProfileBios = { ...bios };
-    if (clean) nextBios[theme] = clean;
-    else delete nextBios[theme];
+    const nextBio = clean || null;
 
     setSavingBio(true);
     const { error } = await syncProfileRow(
@@ -303,9 +260,8 @@ export function useProfilePhotos(
       city,
       gender,
       birthDate,
-      nextBios,
-      nicks,
-      nickMode,
+      nextBio,
+      nick,
       ownerTheme
     );
     setSavingBio(false);
@@ -314,7 +270,7 @@ export function useProfilePhotos(
       alert('Не удалось сохранить описание: ' + error.message);
       return false;
     }
-    setBios(nextBios);
+    setBio(nextBio);
     return true;
   };
 
@@ -327,9 +283,8 @@ export function useProfilePhotos(
       clean,
       gender,
       birthDate,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       ownerTheme
     );
     setSavingCity(false);
@@ -349,9 +304,8 @@ export function useProfilePhotos(
       city,
       nextGender,
       birthDate,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       ownerTheme
     );
     setSavingGender(false);
@@ -372,9 +326,8 @@ export function useProfilePhotos(
       city,
       gender,
       clean,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       ownerTheme
     );
     setSavingBirthDate(false);
@@ -415,9 +368,8 @@ export function useProfilePhotos(
       city,
       gender,
       birthDate,
-      bios,
-      nicks,
-      nickMode,
+      bio,
+      nick,
       ownerTheme
     );
     setSettingAvatar(false);
@@ -475,9 +427,8 @@ export function useProfilePhotos(
           city,
           gender,
           birthDate,
-          bios,
-          nicks,
-          nickMode,
+          bio,
+          nick,
           ownerTheme
         );
         setAvatarUrl(null);
@@ -527,9 +478,8 @@ export function useProfilePhotos(
         city,
         gender,
         birthDate,
-        bios,
-        nicks,
-        nickMode,
+        bio,
+        nick,
         ownerTheme
       );
       setAvatarUrl(null);
@@ -559,23 +509,20 @@ export function useProfilePhotos(
     gender,
     birthDate,
     lastSeenAt,
-    bios,
-    nicks,
-    nickMode,
+    bio,
+    nick,
     savingLogin,
     savingCity,
     savingGender,
     savingBirthDate,
     savingBio,
     savingNick,
-    savingNickMode,
     updateLogin,
     updateCity,
     updateGender,
     updateBirthDate,
     updateBio,
     updateNick,
-    updateNickMode,
     updateOwnerTheme,
     loading,
     uploadingPct,

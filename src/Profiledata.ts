@@ -1,16 +1,12 @@
 import { supabase } from './Client';
 import {
-  type NickDisplayMode,
-  type ProfileBios,
-  type ProfileNicks,
   type ProfileThemeId,
   type UserGender,
   type UserPhoto,
 } from './Types';
 import {
   VALID_PROFILE_THEMES,
-  parseNickDisplayMode,
-  parseProfileNicks,
+  parseProfileNick,
 } from './Nicks';
 import { readCache, writeCache } from './Cache';
 
@@ -22,14 +18,13 @@ export interface CachedProfileData {
   gender: UserGender | null;
   birthDate: string | null;
   lastSeenAt: string | null;
-  bios: ProfileBios;
-  nicks: ProfileNicks;
-  nickMode: NickDisplayMode;
+  bio: string | null;
+  nick: string | null;
   ownerTheme: ProfileThemeId;
 }
 
 export function getProfileCacheKey(author: string): string {
-  return `profile::${author.trim().toLowerCase()}`;
+  return `profile_v2::${author.trim().toLowerCase()}`;
 }
 
 export function readProfileCache(author: string): CachedProfileData | null {
@@ -62,16 +57,42 @@ export function parseThemeId(raw: unknown): ProfileThemeId | null {
     : null;
 }
 
-export function parseBios(raw: unknown): ProfileBios {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out: ProfileBios = {};
-  for (const key of VALID_PROFILE_THEMES) {
-    const val = (raw as Record<string, unknown>)[key];
-    if (typeof val === 'string' && val.trim()) {
-      out[key] = val.trim().slice(0, 1000);
+export function parseBio(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const clean = raw.trim().slice(0, 1000);
+  return clean ? clean : null;
+}
+
+function extractLegacyNick(row: any): string | null {
+  const direct = parseProfileNick(row?.nick);
+  if (direct) return direct;
+  const nicks = row?.nicks;
+  if (nicks && typeof nicks === 'object' && !Array.isArray(nicks)) {
+    const theme = parseThemeId(row?.profile_theme) || 'malachite';
+    const fromTheme = parseProfileNick(nicks[theme]) || parseProfileNick(nicks.malachite);
+    if (fromTheme) return fromTheme;
+    for (const key of VALID_PROFILE_THEMES) {
+      const candidate = parseProfileNick(nicks[key]);
+      if (candidate) return candidate;
     }
   }
-  return out;
+  return null;
+}
+
+function extractLegacyBio(row: any): string | null {
+  const direct = parseBio(row?.bio);
+  if (direct) return direct;
+  const bios = row?.bios;
+  if (bios && typeof bios === 'object' && !Array.isArray(bios)) {
+    const theme = parseThemeId(row?.profile_theme) || 'malachite';
+    const fromTheme = parseBio(bios[theme]) || parseBio(bios.malachite);
+    if (fromTheme) return fromTheme;
+    for (const key of VALID_PROFILE_THEMES) {
+      const candidate = parseBio(bios[key]);
+      if (candidate) return candidate;
+    }
+  }
+  return null;
 }
 
 export async function fetchProfileBundle(
@@ -87,7 +108,7 @@ export async function fetchProfileBundle(
       .order('created_at', { ascending: false }),
     supabase
       .from('user_avatars')
-      .select('url, login, city, gender, birth_date, last_seen_at, bios, nicks, nick_mode, profile_theme')
+      .select('url, login, city, gender, birth_date, last_seen_at, bio, bios, nick, nicks, profile_theme')
       .ilike('author', profileAuthor)
       .maybeSingle(),
   ]);
@@ -105,9 +126,8 @@ export async function fetchProfileBundle(
     gender: parseGender(avatarRes.data?.gender),
     birthDate: parseBirthDate(avatarRes.data?.birth_date),
     lastSeenAt: avatarRes.data?.last_seen_at || null,
-    bios: parseBios(avatarRes.data?.bios),
-    nicks: parseProfileNicks(avatarRes.data?.nicks),
-    nickMode: parseNickDisplayMode(avatarRes.data?.nick_mode),
+    bio: extractLegacyBio(avatarRes.data),
+    nick: extractLegacyNick(avatarRes.data),
     ownerTheme: parseThemeId(avatarRes.data?.profile_theme) || 'malachite',
   };
 }
@@ -119,9 +139,8 @@ export async function saveProfileRow(params: {
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
-  bios: ProfileBios;
-  nicks: ProfileNicks;
-  nickMode: NickDisplayMode;
+  bio: string | null;
+  nick: string | null;
   ownerTheme: ProfileThemeId;
 }) {
   const nowIso = new Date().toISOString();
@@ -131,9 +150,8 @@ export async function saveProfileRow(params: {
     city: params.city || null,
     gender: params.gender || null,
     birth_date: params.birthDate || null,
-    bios: params.bios,
-    nicks: params.nicks,
-    nick_mode: params.nickMode,
+    bio: params.bio || null,
+    nick: params.nick || null,
     profile_theme: params.ownerTheme,
     last_seen_at: nowIso,
     updated_at: nowIso,

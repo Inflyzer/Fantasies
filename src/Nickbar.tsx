@@ -1,11 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { type ProfileThemeId } from './Types';
-import { DEFAULT_THEME_NICKS } from './Nicks';
+import { DEFAULT_NICK } from './Nicks';
 import { IconCheck, IconClose } from './Navicons';
 
 interface Props {
   draftNick: string;
-  profileTheme: ProfileThemeId;
   saving: boolean;
   onChange: (val: string) => void;
   onCancel: () => void;
@@ -14,7 +12,6 @@ interface Props {
 
 export default function Nickbar({
   draftNick,
-  profileTheme,
   saving,
   onChange,
   onCancel,
@@ -61,7 +58,7 @@ export default function Nickbar({
         <textarea
           ref={inputRef}
           rows={1}
-          name="theme_alias_caption"
+          name="profile_alias_caption"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -72,10 +69,10 @@ export default function Nickbar({
           value={draftNick}
           maxLength={32}
           disabled={saving}
-          placeholder={DEFAULT_THEME_NICKS[profileTheme]}
+          placeholder={DEFAULT_NICK}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          aria-label="Ник для текущей темы"
+          aria-label="Ник профиля"
         />
       </div>
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { type NickDisplayMode, type ProfileThemeId, type UserGender } from './Types';
+import { type UserGender } from './Types';
 import Settingsmodal from './Settingsmodal';
 import Loginmodal from './Loginmodal';
 import Emailmodal from './Emailmodal';
@@ -10,20 +10,17 @@ import Gendermodal from './Gendermodal';
 import Agemodal from './Agemodal';
 
 interface Props {
-  profileTheme: ProfileThemeId;
   currentEmail: string;
   login: string | null;
   city: string | null;
   gender: UserGender | null;
   birthDate: string | null;
   currentBioText: string;
-  nickMode: NickDisplayMode;
   savingLogin: boolean;
   savingCity: boolean;
   savingGender: boolean;
   savingBirthDate: boolean;
   savingBio: boolean;
-  savingNickMode: boolean;
   settingsOpen: boolean;
   bioOpen: boolean;
   cityOpen: boolean;
@@ -38,8 +35,7 @@ interface Props {
   onUpdateCity: (city: string | null) => Promise<boolean>;
   onUpdateGender: (gender: UserGender | null) => Promise<boolean>;
   onUpdateBirthDate: (iso: string | null) => Promise<boolean>;
-  onUpdateBio: (theme: ProfileThemeId, text: string) => Promise<boolean>;
-  onUpdateNickMode: (mode: NickDisplayMode) => Promise<boolean>;
+  onUpdateBio: (text: string) => Promise<boolean>;
   onDeleteAccount: () => void;
 }
 
@@ -55,12 +51,9 @@ export default function Profilemodals(props: Props) {
       <Settingsmodal
         open={props.settingsOpen}
         childOpen={hasChildModal}
-        nickMode={props.nickMode}
         currentLogin={props.login}
         currentEmail={props.currentEmail}
-        saving={props.savingNickMode}
         onClose={props.onCloseSettings}
-        onSelectMode={props.onUpdateNickMode}
         onOpenLogin={() => setLoginModalOpen(true)}
         onOpenEmail={() => setEmailModalOpen(true)}
         onOpenPassword={() => setPassModalOpen(true)}
@@ -91,8 +84,8 @@ export default function Profilemodals(props: Props) {
         initialText={props.currentBioText}
         saving={props.savingBio}
         onClose={props.onCloseBio}
-        onSave={(text) => props.onUpdateBio(props.profileTheme, text)}
-        onClear={() => props.onUpdateBio(props.profileTheme, '')}
+        onSave={props.onUpdateBio}
+        onClear={() => props.onUpdateBio('')}
       />
 
       <Citymodal
