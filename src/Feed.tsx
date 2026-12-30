@@ -325,8 +325,10 @@ export default function Feed({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.preventDefault();
               }}
-              onChange={(e) => setSearchQuery(e.target.value.replace(/[
-]+/g, ' '))}
+              onChange={(e) => {
+                const clean = e.target.value.split(String.fromCharCode(13)).join(' ').split(String.fromCharCode(10)).join(' ');
+                setSearchQuery(clean);
+              }}
             />
             {searchCounter && <span className="chat-search-counter">{searchCounter}</span>}
           </div>
