@@ -108,8 +108,9 @@
   z-index: 1;
   width: 100%;
   margin: 0;
-  padding: 12px 14px 10px;
-  border-radius: 0 !important;
+  padding: 0;
+  border-radius: 12px !important;
+  overflow: hidden;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -123,8 +124,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
+  gap: 0;
 }
 
 .word-card::before {
@@ -151,26 +152,35 @@
 
 .word-card-text {
   width: 100%;
+  padding: 13px 14px 11px;
+  box-sizing: border-box;
   word-break: break-word;
 }
 
 .word-card-footer {
   width: 100%;
+  height: 32px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding-top: 7px;
+  align-items: stretch;
+  justify-content: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0;
   border-top: 1px solid var(--t-border);
+  box-sizing: border-box;
 }
 
 .card-meta-pill {
-  height: 25px;
-  padding: 0 7px;
-  border-radius: 9px;
-  background: var(--t-deep);
-  border: 1px solid var(--t-border);
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border-radius: 0 !important;
+  background: var(--t-deep) !important;
+  border: none !important;
+  border-right: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
   color: var(--t-text);
   font-size: 11.5px;
   font-weight: 700;
@@ -183,11 +193,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.word-card-footer > :first-child {
+  border-bottom-left-radius: 12px !important;
+}
+
+.word-card-footer > :last-child {
+  border-right: none !important;
+  border-bottom-right-radius: 12px !important;
+}
+
 .card-meta-pill.is-empty-branch {
-  background: rgba(239, 68, 68, 0.24) !important;
-  border-color: rgba(248, 113, 113, 0.85) !important;
+  background: rgba(239, 68, 68, 0.34) !important;
   color: #fecaca !important;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+  box-shadow: inset 0 0 12px rgba(239, 68, 68, 0.35) !important;
 }
 
 .card-chat-btn,
@@ -200,15 +218,12 @@
 
 .card-chat-btn.is-subscribed,
 .card-bookmark-btn.bookmarked {
-  background: rgba(251, 191, 36, 0.24) !important;
-  border-color: rgba(251, 191, 36, 0.8) !important;
+  background: rgba(251, 191, 36, 0.26) !important;
   color: #fde68a;
 }
 
 .card-ready-btn.is-ready,
 .card-like-btn.is-liked {
   background: var(--t-grad) !important;
-  border-color: var(--t-border-hi) !important;
   color: #ffffff;
-  box-shadow: 0 2px 10px -2px var(--t-glow);
 }
