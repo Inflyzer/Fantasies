@@ -107,7 +107,7 @@ export default function TabBar({
   };
 
   const handlePickCommItem = (next: RouteView) => {
-    handleCloseCommMenu();
+    setCommMenuOpen(false);
     navigateWithGuard(next);
   };
 
@@ -117,7 +117,7 @@ export default function TabBar({
         type="button"
         className={`tabbar-btn ${isHub ? 'is-active' : ''}`}
         onClick={() => {
-          handleCloseCommMenu();
+          setCommMenuOpen(false);
           if (!isHub) navigateWithGuard('hub');
         }}
         aria-label="Дом"
@@ -132,7 +132,7 @@ export default function TabBar({
         type="button"
         className={`tabbar-btn ${isMyProfile ? 'is-active' : ''}`}
         onClick={() => {
-          handleCloseCommMenu();
+          setCommMenuOpen(false);
           navigateWithGuard('profile');
         }}
         aria-label="Профиль"
