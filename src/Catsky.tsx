@@ -43,18 +43,18 @@ const RING_BANDS: [number, number, string, number][] = [
 ];
 
 const FLOCK_1_BIRDS: [number, number, number, string][] = [
-  [0, 0, 1.0, 'nc-bird-wing-a'],
-  [-24, -12, 0.86, 'nc-bird-wing-b'],
-  [-28, 13, 0.84, 'nc-bird-wing-c'],
-  [-50, -21, 0.72, 'nc-bird-wing-c'],
-  [-54, 22, 0.7, 'nc-bird-wing-a'],
+  [0, 0, 1.05, 'nc-bird-wing-a'],
+  [-24, -12, 0.9, 'nc-bird-wing-b'],
+  [-28, 13, 0.88, 'nc-bird-wing-c'],
+  [-50, -21, 0.76, 'nc-bird-wing-c'],
+  [-54, 22, 0.74, 'nc-bird-wing-a'],
 ];
 
 const FLOCK_2_BIRDS: [number, number, number, string][] = [
-  [0, 0, 0.95, 'nc-bird-wing-b'],
-  [-22, -10, 0.82, 'nc-bird-wing-a'],
-  [-25, 11, 0.8, 'nc-bird-wing-c'],
-  [-46, -18, 0.68, 'nc-bird-wing-c'],
+  [0, 0, 1.0, 'nc-bird-wing-b'],
+  [-22, -10, 0.86, 'nc-bird-wing-a'],
+  [-25, 11, 0.84, 'nc-bird-wing-c'],
+  [-46, -18, 0.72, 'nc-bird-wing-c'],
 ];
 
 function ringHalfPath(rOut: number, rIn: number, isFront: boolean): string {
@@ -96,8 +96,8 @@ export function CatSkyLayer() {
           <rect x="-300" y="-100" width="600" height="200" fill="url(#saturnRingFade)" />
         </mask>
 
-        <filter id="softCloudBlur" x="-30%" y="-40%" width="160%" height="180%">
-          <feGaussianBlur stdDeviation="12" />
+        <filter id="softCloudBlur" x="-15%" y="-20%" width="130%" height="140%">
+          <feGaussianBlur stdDeviation="4.5" />
         </filter>
       </defs>
 
@@ -163,33 +163,27 @@ export function CatSkyLayer() {
         <circle cx="95" cy="1.2" r="2.2" fill="#e0f7ff" />
       </g>
 
-      {/* Мягкие дымчатые облака без резких границ */}
-      <g className="nc-cloud-1" filter="url(#softCloudBlur)">
-        <ellipse cx="62" cy="134" rx="58" ry="18" fill="#23376b" opacity="0.44" />
-        <ellipse cx="122" cy="122" rx="76" ry="26" fill="#283e78" opacity="0.48" />
-        <ellipse cx="188" cy="133" rx="64" ry="20" fill="#23376b" opacity="0.42" />
-        <ellipse cx="126" cy="138" rx="95" ry="16" fill="#1b2b57" opacity="0.38" />
+      {/* Видимые облака с мягко растушёванными краями */}
+      <g opacity="0.68" className="nc-cloud-1" filter="url(#softCloudBlur)">
+        <path d="M 20 130 Q 45 100 85 108 Q 115 80 160 98 Q 200 95 220 125 Q 250 132 245 150 L 10 150 Q -5 138 20 130 Z" fill="#283e78" />
+      </g>
+      <g opacity="0.58" className="nc-cloud-2" filter="url(#softCloudBlur)">
+        <path d="M 15 265 Q 50 235 95 245 Q 135 215 185 238 Q 230 238 250 265 L 5 265 Z" fill="#30488a" />
       </g>
 
-      <g className="nc-cloud-2" filter="url(#softCloudBlur)">
-        <ellipse cx="58" cy="256" rx="62" ry="19" fill="#283e78" opacity="0.36" />
-        <ellipse cx="128" cy="244" rx="84" ry="27" fill="#30488a" opacity="0.4" />
-        <ellipse cx="202" cy="256" rx="68" ry="20" fill="#283e78" opacity="0.35" />
-        <ellipse cx="132" cy="260" rx="102" ry="15" fill="#1e3163" opacity="0.32" />
-      </g>
-
-      {/* Стаи птиц в ночном небе */}
+      {/* Светлые стаи птиц без пропадания */}
       <g className="nc-birds-1">
         {FLOCK_1_BIRDS.map(([bx, by, sc, cls], i) => (
           <g key={i} transform={`translate(${bx}, ${by}) scale(${sc})`}>
             <g className={cls}>
               <path
-                d="M -11 2 Q -5.5 -6 0 0 Q 5.5 -6 11 2"
+                d="M -11 -4 Q -5.5 -8 0 -1 Q 5.5 -8 11 -4"
                 fill="none"
-                stroke="#0b1226"
+                stroke="#dce5fa"
                 strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                opacity="0.9"
               />
             </g>
           </g>
@@ -201,12 +195,13 @@ export function CatSkyLayer() {
           <g key={i} transform={`translate(${bx}, ${by}) scale(${sc})`}>
             <g className={cls}>
               <path
-                d="M -11 2 Q -5.5 -6 0 0 Q 5.5 -6 11 2"
+                d="M -11 -4 Q -5.5 -8 0 -1 Q 5.5 -8 11 -4"
                 fill="none"
-                stroke="#0b1226"
+                stroke="#c5d2f2"
                 strokeWidth="2.0"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                opacity="0.85"
               />
             </g>
           </g>
@@ -243,11 +238,8 @@ export function CatSkyLayer() {
         <circle cx="-3.5" cy="1.2" r="1.6" fill="#ffffff" className="nc-blink-b" />
       </g>
 
-      <g className="nc-cloud-3" filter="url(#softCloudBlur)">
-        <ellipse cx="75" cy="228" rx="72" ry="22" fill="#1b2b57" opacity="0.48" />
-        <ellipse cx="158" cy="212" rx="95" ry="30" fill="#23376b" opacity="0.52" />
-        <ellipse cx="242" cy="226" rx="78" ry="24" fill="#1b2b57" opacity="0.46" />
-        <ellipse cx="162" cy="234" rx="118" ry="18" fill="#152247" opacity="0.42" />
+      <g opacity="0.72" className="nc-cloud-3" filter="url(#softCloudBlur)">
+        <path d="M 30 225 Q 65 190 115 202 Q 160 172 215 195 Q 265 192 290 225 Q 315 235 305 248 L 15 248 Q 0 236 30 225 Z" fill="#23376b" />
       </g>
     </g>
   );
