@@ -26,43 +26,43 @@ const BUS_CHANCE = 0.2;
 const LANES: LaneSpec[] = [
   {
     id: 'lane1',
-    dir: 'away',
-    startX: -120.0,
-    startY: 948,
-    startScale: 1.56,
-    endX: 483.9,
-    endY: 476,
-    endScale: 0.11,
+    dir: 'toward',
+    startX: 483.9,
+    startY: 476,
+    startScale: 0.11,
+    endX: -120.0,
+    endY: 948,
+    endScale: 1.56,
   },
   {
     id: 'lane2',
+    dir: 'toward',
+    startX: 493.0,
+    startY: 476,
+    startScale: 0.11,
+    endX: 10.0,
+    endY: 948,
+    endScale: 1.56,
+  },
+  {
+    id: 'lane3',
     dir: 'away',
-    startX: 10.0,
+    startX: 147.0,
     startY: 948,
     startScale: 1.56,
-    endX: 493.0,
+    endX: 503.5,
     endY: 476,
     endScale: 0.11,
   },
   {
-    id: 'lane3',
-    dir: 'toward',
-    startX: 503.5,
-    startY: 476,
-    startScale: 0.11,
-    endX: 147.0,
-    endY: 948,
-    endScale: 1.56,
-  },
-  {
     id: 'lane4',
-    dir: 'toward',
-    startX: 512.5,
-    startY: 476,
-    startScale: 0.11,
-    endX: 278.0,
-    endY: 948,
-    endScale: 1.56,
+    dir: 'away',
+    startX: 278.0,
+    startY: 948,
+    startScale: 1.56,
+    endX: 512.5,
+    endY: 476,
+    endScale: 0.11,
   },
 ];
 
@@ -301,8 +301,8 @@ export function CatBridgeLayer() {
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
-  const awayLanes = ['lane1', 'lane2'] as const;
-  const towardLanes = ['lane3', 'lane4'] as const;
+  const towardLanes = ['lane1', 'lane2'] as const;
+  const awayLanes = ['lane3', 'lane4'] as const;
   const slotIndices = [0, 1, 2] as const;
 
   return (
@@ -422,85 +422,6 @@ export function CatBridgeLayer() {
         <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
       </g>
 
-      {awayLanes.map((laneId) =>
-        slotIndices.map((idx) => {
-          const key = `${laneId}_${idx}`;
-          return (
-            <React.Fragment key={key}>
-              <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.95" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={LIGHT_BODY} />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={DARK_BODY} />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#e0f2fe" strokeWidth="1.3" opacity="0.9" strokeLinecap="round" />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
-                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#ffffff" strokeWidth="1.3" opacity="0.95" strokeLinecap="round" />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-            </React.Fragment>
-          );
-        })
-      )}
-
       {towardLanes.map((laneId) =>
         slotIndices.map((idx) => {
           const key = `${laneId}_${idx}`;
@@ -588,6 +509,85 @@ export function CatBridgeLayer() {
                 <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
                 <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
                 <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
+              </g>
+            </React.Fragment>
+          );
+        })
+      )}
+
+      {awayLanes.map((laneId) =>
+        slotIndices.map((idx) => {
+          const key = `${laneId}_${idx}`;
+          return (
+            <React.Fragment key={key}>
+              <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
+                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+              </g>
+
+              <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
+                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
+                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.95" strokeLinecap="round" />
+                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+              </g>
+
+              <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
+                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={LIGHT_BODY} />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+              </g>
+
+              <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
+                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={DARK_BODY} />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+              </g>
+
+              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
+                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
+                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#e0f2fe" strokeWidth="1.3" opacity="0.9" strokeLinecap="round" />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+              </g>
+
+              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
+                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
+                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#ffffff" strokeWidth="1.3" opacity="0.95" strokeLinecap="round" />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
             </React.Fragment>
           );
