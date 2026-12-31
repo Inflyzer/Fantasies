@@ -10,12 +10,6 @@ interface LaneSpec {
   endX: number;
   endY: number;
   endScale: number;
-  minDurCar: number;
-  maxDurCar: number;
-  minDurHeavy: number;
-  maxDurHeavy: number;
-  truckChance: number;
-  busChance: number;
 }
 
 type VehicleKind = 'car' | 'truck' | 'bus';
@@ -23,6 +17,11 @@ type VehicleKind = 'car' | 'truck' | 'bus';
 const DARK_BODY = '#131c2e';
 const LIGHT_BODY = '#3b4963';
 const SLOTS_PER_LANE = 3;
+
+const MIN_DURATION = 11.5;
+const MAX_DURATION = 15.0;
+const TRUCK_CHANCE = 0.2;
+const BUS_CHANCE = 0.2;
 
 const LANES: LaneSpec[] = [
   {
@@ -34,12 +33,6 @@ const LANES: LaneSpec[] = [
     endX: 483.9,
     endY: 476,
     endScale: 0.11,
-    minDurCar: 12.2,
-    maxDurCar: 15.0,
-    minDurHeavy: 15.6,
-    maxDurHeavy: 18.8,
-    truckChance: 0.2,
-    busChance: 0.2,
   },
   {
     id: 'lane2',
@@ -50,12 +43,6 @@ const LANES: LaneSpec[] = [
     endX: 493.0,
     endY: 476,
     endScale: 0.11,
-    minDurCar: 11.4,
-    maxDurCar: 14.2,
-    minDurHeavy: 14.8,
-    maxDurHeavy: 18.0,
-    truckChance: 0.2,
-    busChance: 0.2,
   },
   {
     id: 'lane3',
@@ -66,12 +53,6 @@ const LANES: LaneSpec[] = [
     endX: 147.0,
     endY: 948,
     endScale: 1.56,
-    minDurCar: 11.4,
-    maxDurCar: 14.2,
-    minDurHeavy: 14.8,
-    maxDurHeavy: 18.0,
-    truckChance: 0.2,
-    busChance: 0.2,
   },
   {
     id: 'lane4',
@@ -82,12 +63,6 @@ const LANES: LaneSpec[] = [
     endX: 278.0,
     endY: 948,
     endScale: 1.56,
-    minDurCar: 12.2,
-    maxDurCar: 15.0,
-    minDurHeavy: 15.6,
-    maxDurHeavy: 18.8,
-    truckChance: 0.2,
-    busChance: 0.2,
   },
 ];
 
@@ -117,10 +92,10 @@ function randBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function pickVehicleKind(lane: LaneSpec): VehicleKind {
+function pickVehicleKind(): VehicleKind {
   const r = Math.random();
-  if (r < lane.busChance) return 'bus';
-  if (r < lane.busChance + lane.truckChance) return 'truck';
+  if (r < BUS_CHANCE) return 'bus';
+  if (r < BUS_CHANCE + TRUCK_CHANCE) return 'truck';
   return 'car';
 }
 
@@ -183,28 +158,18 @@ export function CatBridgeLayer() {
 
     const states: Record<string, VehicleState[]> = {};
     for (const lane of LANES) {
-      const slot0Kind = pickVehicleKind(lane);
-      const slot0Dur =
-        slot0Kind === 'car'
-          ? randBetween(lane.minDurCar, lane.maxDurCar)
-          : randBetween(lane.minDurHeavy, lane.maxDurHeavy);
+      const slot0Dur = randBetween(MIN_DURATION, MAX_DURATION);
       const slot0Start = now0 - slot0Dur * randBetween(0.62, 0.78);
 
-      const slot1Kind = pickVehicleKind(lane);
-      const slot1Min = slot1Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
-      const slot1Max = slot1Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
-      const slot1Dur = randBetween(slot1Min, slot1Max);
+      const slot1Dur = randBetween(MIN_DURATION, MAX_DURATION);
       const slot1Start = now0 - slot1Dur * randBetween(0.22, 0.38);
 
-      const slot2Kind = pickVehicleKind(lane);
-      const slot2Min = slot2Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
-      const slot2Max = slot2Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
-      const slot2Dur = randBetween(slot2Min, slot2Max);
+      const slot2Dur = randBetween(MIN_DURATION, MAX_DURATION);
       const slot2Start = now0 + randBetween(0.2, 1.4);
 
       states[lane.id] = [
         {
-          kind: slot0Kind,
+          kind: pickVehicleKind(),
           isLight: Math.random() < 0.45,
           active: true,
           startTime: slot0Start,
@@ -212,7 +177,7 @@ export function CatBridgeLayer() {
           nextLaunchTime: 0,
         },
         {
-          kind: slot1Kind,
+          kind: pickVehicleKind(),
           isLight: Math.random() < 0.45,
           active: true,
           startTime: slot1Start,
@@ -220,7 +185,7 @@ export function CatBridgeLayer() {
           nextLaunchTime: 0,
         },
         {
-          kind: slot2Kind,
+          kind: pickVehicleKind(),
           isLight: Math.random() < 0.45,
           active: false,
           startTime: slot2Start,
@@ -272,24 +237,21 @@ export function CatBridgeLayer() {
           }
         }
 
-        const nextKind = pickVehicleKind(lane);
-        const minD = nextKind === 'car' ? lane.minDurCar : lane.minDurHeavy;
-        const maxD = nextKind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
-        let dur = randBetween(minD, maxD);
+        let dur = randBetween(MIN_DURATION, MAX_DURATION);
 
         for (const o of others) {
           const otherEnd = o.startTime + o.duration;
           const minAllowedDur = otherEnd + minHeadway - t;
-          if (minAllowedDur > maxD) {
-            v.nextLaunchTime = otherEnd + minHeadway - maxD;
+          if (minAllowedDur > MAX_DURATION) {
+            v.nextLaunchTime = otherEnd + minHeadway - MAX_DURATION;
             return;
           }
           if (dur < minAllowedDur) {
-            dur = randBetween(Math.max(minD, minAllowedDur), maxD);
+            dur = randBetween(Math.max(MIN_DURATION, minAllowedDur), MAX_DURATION);
           }
         }
 
-        v.kind = nextKind;
+        v.kind = pickVehicleKind();
         v.isLight = Math.random() < 0.45;
         v.active = true;
         v.startTime = t;
