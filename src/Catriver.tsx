@@ -39,11 +39,49 @@ const RIPPLES: [number, number, number, number, string][] = [
   [410,895,94,4.0,'#72efdd'],[715,890,90,3.9,'#fff3b0']
 ];
 
+const BEAM_CAPS_A: [number, number, number, number, string, number][] = [
+  [742, 488, 17, 3.6, '#fffdf2', 0.85],
+  [766, 514, 21, 4.4, '#ffe89e', 0.82],
+  [732, 544, 25, 5.2, '#fffdf2', 0.88],
+  [774, 578, 29, 6.0, '#ffd166', 0.8],
+  [724, 616, 33, 6.8, '#fffdf2', 0.86],
+  [782, 658, 37, 7.6, '#ffe89e', 0.82],
+  [712, 704, 42, 8.6, '#fffdf2', 0.85],
+  [792, 754, 47, 9.6, '#ffd166', 0.78],
+  [698, 808, 52, 10.6, '#ffe89e', 0.8],
+  [802, 864, 56, 11.4, '#fffdf2', 0.75],
+];
+
+const BEAM_CAPS_B: [number, number, number, number, string, number][] = [
+  [760, 500, 19, 4.0, '#ffe89e', 0.82],
+  [735, 528, 23, 4.8, '#fffdf2', 0.86],
+  [770, 560, 27, 5.6, '#ffe89e', 0.84],
+  [726, 596, 31, 6.4, '#fffdf2', 0.88],
+  [780, 636, 35, 7.2, '#ffd166', 0.8],
+  [716, 680, 40, 8.2, '#fffdf2', 0.86],
+  [788, 728, 45, 9.2, '#ffe89e', 0.82],
+  [704, 780, 50, 10.2, '#fffdf2', 0.82],
+  [796, 836, 54, 11.0, '#ffd166', 0.76],
+];
+
 export function CatRiverLayer() {
   return (
     <g id="river">
       <rect x="0" y="474" width="1000" height="546" fill="url(#riverGrad)" />
       <polygon points="695,474 805,474 912,1020 588,1020" fill="url(#moonReflection)" className="nc-moon-water" />
+
+      <g id="saturn-beam-whitecaps">
+        <g className="nc-beam-caps-a">
+          {BEAM_CAPS_A.map(([cx, cy, rx, ry, fill, op], i) => (
+            <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={fill} opacity={op} />
+          ))}
+        </g>
+        <g className="nc-beam-caps-b">
+          {BEAM_CAPS_B.map(([cx, cy, rx, ry, fill, op], i) => (
+            <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={fill} opacity={op} />
+          ))}
+        </g>
+      </g>
 
       <g id="shoreline-lights">
         <rect x="0" y="467" width="1000" height="7" fill="#070b19" />

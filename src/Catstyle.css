@@ -93,6 +93,16 @@
   50% { transform: translate3d(14px, 0, 0); opacity: 1; }
 }
 
+@keyframes ncBeamCapsA {
+  0%, 100% { transform: translate3d(-9px, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(9px, 0, 0); opacity: 1; }
+}
+
+@keyframes ncBeamCapsB {
+  0%, 100% { transform: translate3d(9px, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(-9px, 0, 0); opacity: 1; }
+}
+
 .nc-cloud-1 { animation: ncCloud1 68s linear infinite; will-change: transform; }
 .nc-cloud-2 { animation: ncCloud2 82s linear infinite; will-change: transform; }
 .nc-cloud-3 { animation: ncCloud1 54s linear -18s infinite; will-change: transform; }
@@ -113,6 +123,8 @@
 
 .nc-moon-halo { transform-origin: 750px 205px; animation: ncMoonPulse 7s ease-in-out infinite; }
 .nc-moon-water { animation: ncTwinkle 6s ease-in-out infinite; }
+.nc-beam-caps-a { animation: ncBeamCapsA 6s ease-in-out infinite; will-change: transform, opacity; }
+.nc-beam-caps-b { animation: ncBeamCapsB 6s ease-in-out infinite; will-change: transform, opacity; }
 .nc-twinkle-a { animation: ncTwinkle 3.2s ease-in-out infinite; }
 .nc-twinkle-b { animation: ncTwinkle 4.4s ease-in-out -1.6s infinite; }
 .nc-blink-a { animation: ncBlink 1.8s ease-in-out infinite; }
