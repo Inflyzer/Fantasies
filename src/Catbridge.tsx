@@ -1,25 +1,59 @@
 import React from 'react';
 
+const LEFT_LAMPS = [
+  [22, 800, 738, 4.5],
+  [164, 690, 646, 3.8],
+  [276, 603, 572, 3.1],
+  [364, 535, 513, 2.5],
+  [432, 483, 469, 1.9],
+];
+
+const RIGHT_LAMPS = [
+  [380, 800, 738, 4.5],
+  [428, 690, 646, 3.8],
+  [463, 603, 572, 3.1],
+  [491, 535, 513, 2.5],
+  [512, 483, 469, 1.9],
+];
+
 export function CatBridgeLayer() {
   return (
     <g id="cat-bridge-layer">
       <g fill="#0c1329">
-        <rect x="444" y="458" width="12" height="58" />
-        <rect x="478" y="458" width="12" height="58" />
-        <rect x="330" y="492" width="18" height="108" />
-        <rect x="394" y="492" width="18" height="108" />
-        <rect x="175" y="545" width="24" height="185" />
-        <rect x="275" y="545" width="24" height="185" />
+        <rect x="444" y="470" width="8" height="45" />
+        <rect x="478" y="470" width="8" height="45" />
+        <rect x="330" y="510" width="14" height="90" />
+        <rect x="394" y="510" width="14" height="90" />
+        <rect x="175" y="575" width="20" height="150" />
+        <rect x="275" y="575" width="20" height="150" />
       </g>
 
-      <polygon points="-240,860 442,458 494,458 265,930" fill="#1b2647" />
-      <polygon points="265,930 494,458 502,462 292,950" fill="#0d1326" />
-      <polygon points="-240,860 442,458 446,460 -205,872" fill="#3a4d82" />
-      <polygon points="260,928 492,458 496,459 272,934" fill="#3a4d82" />
+      <polygon points="-240,940 442,470 494,470 265,940" fill="#182240" />
+      <polygon points="265,940 494,470 502,472 288,940" fill="#0d1326" />
+      <polygon points="-240,940 442,470 446,471 -215,940" fill="#3a4d82" />
+      <polygon points="260,940 492,470 496,471 272,940" fill="#3a4d82" />
 
-      <line x1="-10" y1="895" x2="469" y2="458.5" stroke="#fbbf24" strokeWidth="3.5" />
-      <line x1="-125" y1="877" x2="455.5" y2="458.2" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="16 14" opacity="0.65" />
-      <line x1="128" y1="912" x2="482" y2="458.8" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="16 14" opacity="0.65" />
+      <line x1="12" y1="940" x2="468.5" y2="470" stroke="#fb923c" strokeWidth="4.5" />
+      <line x1="18" y1="940" x2="469.5" y2="470" stroke="#fb923c" strokeWidth="2.5" opacity="0.7" />
+      <line x1="-112" y1="940" x2="455.5" y2="470" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="16 14" opacity="0.65" />
+      <line x1="142" y1="940" x2="482" y2="470" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="16 14" opacity="0.65" />
+
+      <g>
+        {LEFT_LAMPS.map(([x, y1, y2, r], i) => (
+          <React.Fragment key={i}>
+            <line x1={x} y1={y1} x2={x} y2={y2} stroke="#475569" strokeWidth={r * 0.65} />
+            <circle cx={x} cy={y2} r={r} fill="#fde047" />
+            <circle cx={x} cy={y2} r={r * 2.2} fill="#fde047" opacity="0.22" />
+          </React.Fragment>
+        ))}
+        {RIGHT_LAMPS.map(([x, y1, y2, r], i) => (
+          <React.Fragment key={i}>
+            <line x1={x} y1={y1} x2={x} y2={y2} stroke="#475569" strokeWidth={r * 0.65} />
+            <circle cx={x} cy={y2} r={r} fill="#fde047" />
+            <circle cx={x} cy={y2} r={r * 2.2} fill="#fde047" opacity="0.22" />
+          </React.Fragment>
+        ))}
+      </g>
 
       <g className="nc-car-up-1">
         <polygon points="-16,-8 16,-8 12,10 -12,10" fill="#ef4444" />

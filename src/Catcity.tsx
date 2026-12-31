@@ -1,178 +1,213 @@
 import React from 'react';
 
+const BACK_TOWERS = [
+  [0,235,42,235,38],[40,185,54,285,48],[92,250,46,220,0],[136,165,58,305,152],
+  [192,215,52,255,0],[242,190,62,280,174],[302,225,54,245,0],[354,205,48,265,190],
+  [400,245,56,225,0],[454,265,52,205,0],[504,230,48,240,214],[550,255,46,215,0],
+  [594,210,56,260,192],[648,245,52,225,0],[698,270,56,200,0],[752,240,54,230,222],
+  [804,195,58,275,178],[860,155,62,315,138],[920,215,48,255,0],[966,180,34,290,165]
+];
+
+const BACK_WINDOWS = [
+  [14,252],[26,274],[14,310],[54,208],[72,228],[54,256],[72,284],
+  [152,188],[174,210],[152,240],[174,270],[210,238],[226,264],
+  [260,214],[282,238],[260,268],[320,248],[370,228],[384,254],
+  [518,252],[612,232],[628,258],[822,218],[842,244],[880,178],[900,206],[980,204]
+];
+
+const FRONT_BUILDINGS = [
+  [0,278,34,192],[32,330,30,140],[60,302,38,168],[96,352,28,118],
+  [122,288,42,182],[162,340,34,130],[194,314,36,156],[228,360,30,110],
+  [256,296,44,174],[298,345,32,125],[328,318,38,152],[364,362,30,108],
+  [392,332,36,138],[426,372,34,98],[458,388,36,82],[492,366,34,104],
+  [524,336,38,134],[560,308,42,162],[600,350,32,120],[630,292,46,178],
+  [674,338,34,132],[706,315,38,155],[742,358,30,112],[770,300,42,170],
+  [810,334,36,136],[844,284,44,186],[886,342,32,128],[916,310,38,160],
+  [952,352,26,118],[976,296,24,174]
+];
+
+const WINDOWS_Y = [
+  [8,292],[18,292],[8,312],[18,328],[8,348],[18,366],[8,386],[18,404],[8,424],[18,442],
+  [42,346],[42,368],[42,390],[42,412],[42,434],[70,318],[82,318],[70,338],[82,358],[70,378],
+  [82,398],[70,418],[82,438],[106,370],[106,394],[106,418],[134,304],[148,304],[134,324],
+  [148,344],[134,364],[148,384],[134,404],[148,424],[134,444],[174,358],[174,382],[174,406],
+  [174,430],[206,332],[216,352],[206,372],[216,392],[206,412],[216,432],[240,378],[240,404],
+  [268,314],[284,314],[268,334],[284,354],[268,374],[284,394],[268,414],[284,434],[310,364],
+  [310,388],[310,412],[340,336],[352,356],[340,376],[352,396],[340,416],[376,382],[376,408],
+  [404,350],[414,372],[404,394],[414,416],[438,392],[438,418],[472,408],[472,432],[504,386],
+  [504,412],[536,354],[548,374],[536,394],[548,414],[572,326],[586,326],[572,346],[586,366],
+  [572,386],[586,406],[572,426],[612,368],[612,392],[612,416],[642,310],[658,310],[642,330],
+  [658,350],[642,370],[658,390],[642,410],[658,430],[686,356],[686,380],[686,404],[718,334],
+  [730,354],[718,374],[730,394],[718,414],[754,376],[754,402],[782,318],[796,318],[782,338],
+  [796,358],[782,378],[796,398],[782,418],[822,352],[832,374],[822,396],[832,418],[856,302],
+  [870,302],[856,322],[870,342],[856,362],[870,382],[856,402],[870,422],[898,360],[898,384],
+  [898,408],[928,328],[940,348],[928,368],[940,388],[928,408],[962,372],[962,398],[984,316],[984,340],[984,364],[984,388]
+];
+
+const WINDOWS_B = [
+  [18,302],[8,328],[18,348],[8,366],[18,386],[8,404],[18,424],[42,357],[42,379],[42,401],
+  [42,423],[82,328],[70,348],[82,368],[70,388],[82,408],[70,428],[106,382],[106,406],[148,314],
+  [134,334],[148,354],[134,374],[148,394],[134,414],[148,434],[174,370],[174,394],[174,418],
+  [216,342],[206,362],[216,382],[206,402],[216,422],[240,391],[284,324],[268,344],[284,364],
+  [268,384],[284,404],[268,424],[310,376],[310,400],[352,346],[340,366],[352,386],[340,406],
+  [376,395],[414,361],[404,383],[414,405],[438,405],[472,420],[504,399],[548,364],[536,384],
+  [548,404],[586,336],[572,356],[586,376],[572,396],[586,416],[612,380],[612,404],[658,320],
+  [642,340],[658,360],[642,380],[658,400],[642,420],[686,368],[686,392],[730,344],[718,364],
+  [730,384],[718,404],[754,389],[796,328],[782,348],[796,368],[782,388],[796,408],[832,363],
+  [822,385],[832,407],[870,312],[856,332],[870,352],[856,372],[870,392],[856,412],[898,372],
+  [898,396],[940,338],[928,358],[940,378],[928,398],[962,385],[984,328],[984,352],[984,376]
+];
+
+const SHORE_LAMPS = Array.from({ length: 33 }, (_, i) => 16 + i * 30);
+
+const RIPPLES_Y = [
+  [120,495,55],[290,515,75],[580,502,65],[860,510,60],[160,565,80],[610,555,95],
+  [880,585,70],[95,645,90],[550,625,110],[895,660,75],[45,735,105],[520,705,120],[915,730,65]
+];
+
+const RIPPLES_B = [
+  [210,530,60],[670,528,85],[350,595,70],[810,620,85],[250,685,95],[650,675,115],[380,755,110]
+];
+
 export function CatCityLayer() {
   return (
     <g id="cat-city-layer">
-      <g id="nc-far-skyscrapers">
-        <path d="M 380 450 L 380 305 L 392 305 L 392 290 L 424 290 L 424 305 L 436 305 L 436 450 Z" fill="#0d152d" />
-        <rect x="406" y="254" width="4" height="36" fill="#0d152d" />
-        <path d="M 442 450 L 442 292 L 456 276 L 494 276 L 508 292 L 508 450 Z" fill="#0b1226" />
-        <rect x="514" y="298" width="52" height="152" fill="#0e1730" />
-        <path d="M 572 450 L 572 308 L 584 308 L 584 282 L 626 282 L 626 308 L 638 308 L 638 450 Z" fill="#0a1124" />
-        <path d="M 644 450 L 644 335 L 710 335 L 710 450 Z" fill="#0d152d" />
-        <path d="M 852 450 L 852 318 L 870 302 L 908 302 L 926 318 L 926 450 Z" fill="#0b1226" />
-        <rect x="887" y="270" width="4" height="32" fill="#0b1226" />
-        <rect x="932" y="286" width="68" height="164" fill="#0d152d" />
+      <g fill="#16224a">
+        {BACK_TOWERS.map(([x, y, w, h, spireY], i) => (
+          <React.Fragment key={i}>
+            <rect x={x} y={y} width={w} height={h} />
+            {spireY > 0 && (
+              <>
+                <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={spireY} stroke="#1d2c5e" strokeWidth="2.5" />
+                <circle cx={x + w / 2} cy={spireY} r="2.2" fill="#ff3355" className="nc-blink-a" />
+              </>
+            )}
+          </React.Fragment>
+        ))}
+        <rect x="44" y="177" width="46" height="8" />
+        <rect x="142" y="157" width="46" height="8" />
+        <rect x="248" y="182" width="50" height="8" />
+        <rect x="866" y="147" width="50" height="8" />
+      </g>
 
-        <g fill="#5b7bb2" opacity="0.45" className="nc-twinkle-a">
-          <rect x="398" y="302" width="4" height="5" />
-          <rect x="412" y="314" width="4" height="5" />
-          <rect x="462" y="288" width="4" height="5" />
-          <rect x="486" y="302" width="4" height="5" />
-          <rect x="526" y="312" width="5" height="5" />
-          <rect x="594" y="294" width="4" height="5" />
-          <rect x="880" y="314" width="4" height="5" />
-          <rect x="950" y="300" width="5" height="5" />
-        </g>
-        <g fill="#8aa4d6" opacity="0.4" className="nc-twinkle-b">
-          <rect x="404" y="328" width="4" height="5" />
-          <rect x="474" y="316" width="4" height="5" />
-          <rect x="546" y="326" width="5" height="5" />
-          <rect x="610" y="308" width="4" height="5" />
-          <rect x="896" y="328" width="4" height="5" />
-          <rect x="972" y="316" width="5" height="5" />
+      <g fill="#6082c7" opacity="0.32" className="nc-twinkle-b">
+        {BACK_WINDOWS.map(([x, y], i) => (
+          <rect key={i} x={x} y={y} width="4" height="6" />
+        ))}
+      </g>
+
+      <rect x="0" y="345" width="1000" height="127" fill="url(#ncHazeGrad)" />
+
+      <g fill="#080d21">
+        {FRONT_BUILDINGS.map(([x, y, w, h], i) => (
+          <rect key={i} x={x} y={y} width={w} height={h} />
+        ))}
+        <rect x="0" y="458" width="1000" height="14" fill="#060917" />
+      </g>
+
+      <g fill="#fde047" className="nc-twinkle-a">
+        {WINDOWS_Y.map(([x, y], i) => (
+          <rect key={i} x={x} y={y} width="5" height="7" />
+        ))}
+      </g>
+      <g fill="#7dd3fc" className="nc-twinkle-b">
+        {WINDOWS_B.map(([x, y], i) => (
+          <rect key={i} x={x} y={y} width="5" height="7" />
+        ))}
+      </g>
+
+      <rect y="470" width="1000" height="530" fill="url(#ncRiverGrad)" />
+      <line x1="0" y1="470" x2="1000" y2="470" stroke="#3b4d80" strokeWidth="1.5" opacity="0.7" />
+
+      <g>
+        {SHORE_LAMPS.map((x, i) => {
+          const isBeacon = i % 5 === 1;
+          const isCyan = i % 10 === 6;
+          const color = isBeacon ? (isCyan ? '#38bdf8' : '#ff3355') : '#ffd166';
+          return (
+            <React.Fragment key={i}>
+              <line x1={x} y1="470" x2={x} y2="464" stroke="#64748b" strokeWidth="1.4" />
+              <circle cx={x} cy="463" r={isBeacon ? 2.4 : 2.1} fill={color} />
+              <line
+                x1={x}
+                y1="472"
+                x2={x}
+                y2={isBeacon ? 495 : 490}
+                stroke={color}
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+                opacity="0.65"
+                className={i % 2 === 0 ? 'nc-twinkle-a' : 'nc-twinkle-b'}
+              />
+            </React.Fragment>
+          );
+        })}
+      </g>
+
+      <g className="nc-moon-water">
+        <polygon points="710,470 780,470 885,840 605,840" fill="url(#ncMoonWaterGrad)" />
+        <g fill="#ffe885" opacity="0.55">
+          <rect x="716" y="476" width="58" height="3" rx="1.5" />
+          <rect x="708" y="492" width="74" height="3.5" rx="1.7" />
+          <rect x="698" y="514" width="94" height="4" rx="2" />
+          <rect x="688" y="542" width="114" height="4.5" rx="2.2" />
+          <rect x="676" y="576" width="138" height="5" rx="2.5" />
+          <rect x="664" y="616" width="162" height="5.5" rx="2.7" />
+          <rect x="652" y="662" width="186" height="6" rx="3" />
+          <rect x="638" y="714" width="214" height="6.5" rx="3.2" />
+          <rect x="624" y="772" width="242" height="7" rx="3.5" />
         </g>
       </g>
 
-      <rect x="360" y="355" width="640" height="95" fill="url(#ncHazeGrad)" />
-
-      <g id="nc-city-front">
-        <rect x="360" y="395" width="42" height="55" fill="#131c3d" />
-        <polygon points="406,450 406,338 424,322 442,338 442,450" fill="#0f1733" />
-        <rect x="422" y="298" width="4" height="24" fill="#0f1733" />
-        <circle cx="424" cy="296" r="2.8" fill="#ff4757" className="nc-blink-a" />
-        <rect x="448" y="368" width="48" height="82" fill="#162147" />
-        <rect x="502" y="352" width="38" height="98" fill="#101836" />
-        <rect x="546" y="380" width="54" height="70" fill="#18244d" />
-        <rect x="606" y="345" width="44" height="105" fill="#111a3b" />
-        <rect x="656" y="388" width="46" height="62" fill="#152045" />
-        <rect x="708" y="398" width="40" height="52" fill="#101836" />
-        <rect x="754" y="378" width="48" height="72" fill="#162147" />
-        <rect x="808" y="340" width="46" height="110" fill="#0f1733" />
-        <rect x="829" y="314" width="4" height="26" fill="#0f1733" />
-        <circle cx="831" cy="312" r="2.8" fill="#ff4757" className="nc-blink-b" />
-        <rect x="860" y="365" width="52" height="85" fill="#152045" />
-        <rect x="918" y="350" width="42" height="100" fill="#101836" />
-        <rect x="965" y="375" width="35" height="75" fill="#162147" />
-
-        <g fill="#ffd166" className="nc-twinkle-a">
-          <rect x="415" y="348" width="5" height="6" />
-          <rect x="415" y="376" width="5" height="6" />
-          <rect x="458" y="380" width="6" height="6" />
-          <rect x="478" y="396" width="6" height="6" />
-          <rect x="512" y="366" width="5" height="6" />
-          <rect x="558" y="392" width="6" height="6" />
-          <rect x="616" y="360" width="6" height="6" />
-          <rect x="616" y="390" width="6" height="6" />
-          <rect x="668" y="400" width="5" height="6" />
-          <rect x="766" y="390" width="6" height="6" />
-          <rect x="818" y="356" width="6" height="6" />
-          <rect x="818" y="388" width="6" height="6" />
-          <rect x="872" y="378" width="6" height="6" />
-          <rect x="928" y="364" width="5" height="6" />
-          <rect x="974" y="388" width="6" height="6" />
+      <g opacity="0.45">
+        <g fill="#facc15" className="nc-twinkle-a">
+          {RIPPLES_Y.map(([x, y, w], i) => (
+            <rect key={i} x={x} y={y} width={w} height="2.5" rx="1.2" />
+          ))}
         </g>
-
-        <g fill="#74c0fc" className="nc-twinkle-b">
-          <rect x="428" y="362" width="5" height="6" />
-          <rect x="428" y="392" width="5" height="6" />
-          <rect x="468" y="380" width="6" height="6" />
-          <rect x="524" y="382" width="5" height="6" />
-          <rect x="578" y="406" width="6" height="6" />
-          <rect x="632" y="375" width="6" height="6" />
-          <rect x="632" y="406" width="6" height="6" />
-          <rect x="720" y="410" width="5" height="6" />
-          <rect x="782" y="406" width="6" height="6" />
-          <rect x="836" y="372" width="6" height="6" />
-          <rect x="890" y="394" width="6" height="6" />
-          <rect x="942" y="380" width="5" height="6" />
-        </g>
-
-        <rect x="360" y="446" width="640" height="5" fill="#090e21" />
-        <g fill="#ffd166" className="nc-twinkle-a">
-          <circle cx="378" cy="445" r="3.4" />
-          <circle cx="430" cy="445" r="3.4" />
-          <circle cx="484" cy="445" r="3.4" />
-          <circle cx="538" cy="445" r="3.4" />
-          <circle cx="592" cy="445" r="3.4" />
-          <circle cx="646" cy="445" r="3.4" />
-          <circle cx="700" cy="445" r="3.4" />
-          <circle cx="754" cy="445" r="3.4" />
-          <circle cx="808" cy="445" r="3.4" />
-          <circle cx="862" cy="445" r="3.4" />
-          <circle cx="916" cy="445" r="3.4" />
-          <circle cx="970" cy="445" r="3.4" />
-        </g>
-        <g fill="#ff9f43" className="nc-twinkle-b">
-          <circle cx="404" cy="445" r="3.2" />
-          <circle cx="457" cy="445" r="3.2" />
-          <circle cx="511" cy="445" r="3.2" />
-          <circle cx="565" cy="445" r="3.2" />
-          <circle cx="619" cy="445" r="3.2" />
-          <circle cx="673" cy="445" r="3.2" />
-          <circle cx="727" cy="445" r="3.2" />
-          <circle cx="781" cy="445" r="3.2" />
-          <circle cx="835" cy="445" r="3.2" />
-          <circle cx="889" cy="445" r="3.2" />
-          <circle cx="943" cy="445" r="3.2" />
-          <circle cx="992" cy="445" r="3.2" />
+        <g fill="#38bdf8" className="nc-twinkle-b">
+          {RIPPLES_B.map(([x, y, w], i) => (
+            <rect key={i} x={x} y={y} width={w} height="2.5" rx="1.2" />
+          ))}
         </g>
       </g>
 
-      <g id="nc-river-layer">
-        <rect x="0" y="450" width="1000" height="550" fill="url(#ncRiverGrad)" />
-
-        <g fill="#ffd166" opacity="0.45" className="nc-twinkle-b">
-          <rect x="376" y="452" width="4" height="18" rx="2" />
-          <rect x="428" y="452" width="4" height="22" rx="2" />
-          <rect x="482" y="452" width="4" height="16" rx="2" />
-          <rect x="536" y="452" width="4" height="24" rx="2" />
-          <rect x="590" y="452" width="4" height="19" rx="2" />
-          <rect x="644" y="452" width="4" height="15" rx="2" />
-          <rect x="698" y="452" width="4" height="21" rx="2" />
-          <rect x="806" y="452" width="4" height="23" rx="2" />
-          <rect x="860" y="452" width="4" height="17" rx="2" />
-          <rect x="914" y="452" width="4" height="22" rx="2" />
-          <rect x="968" y="452" width="4" height="18" rx="2" />
+      <g className="nc-ship-far">
+        <polygon points="0,0 110,0 98,14 12,14" fill="#0d152e" />
+        <rect x="20" y="-10" width="66" height="10" rx="2" fill="#e2e8f0" />
+        <rect x="44" y="-17" width="16" height="7" rx="1" fill="#cbd5e1" />
+        <rect x="49" y="-23" width="6" height="6" fill="#ef4444" />
+        <g fill="#fde047">
+          <rect x="25" y="-7" width="6" height="4" />
+          <rect x="35" y="-7" width="6" height="4" />
+          <rect x="45" y="-7" width="6" height="4" />
+          <rect x="55" y="-7" width="6" height="4" />
+          <rect x="65" y="-7" width="6" height="4" />
+          <rect x="75" y="-7" width="6" height="4" />
         </g>
+        <circle cx="105" cy="-2" r="2.2" fill="#34d399" />
+        <circle cx="5" cy="-2" r="2.2" fill="#ff3355" />
+        <line x1="-18" y1="15" x2="128" y2="15" stroke="#7dd3fc" strokeWidth="2" opacity="0.45" />
+      </g>
 
-        <g className="nc-moon-water">
-          <ellipse cx="750" cy="462" rx="85" ry="5" fill="#fff099" opacity="0.55" />
-          <ellipse cx="745" cy="478" rx="105" ry="6" fill="#ffe680" opacity="0.48" />
-          <ellipse cx="755" cy="498" rx="125" ry="7" fill="#ffd966" opacity="0.42" />
-          <ellipse cx="742" cy="522" rx="145" ry="8" fill="#ffd966" opacity="0.36" />
-          <ellipse cx="758" cy="550" rx="165" ry="9" fill="#ffc94d" opacity="0.30" />
-          <ellipse cx="740" cy="585" rx="185" ry="11" fill="#ffc94d" opacity="0.24" />
-          <ellipse cx="755" cy="625" rx="205" ry="12" fill="#ffbe3b" opacity="0.19" />
-          <ellipse cx="745" cy="672" rx="220" ry="14" fill="#ffbe3b" opacity="0.14" />
+      <g className="nc-ship-near">
+        <polygon points="0,0 155,0 138,18 17,18" fill="#0b1226" />
+        <rect x="18" y="3" width="119" height="3" fill="#38bdf8" opacity="0.7" />
+        <rect x="28" y="-13" width="96" height="13" rx="3" fill="#f1f5f9" />
+        <rect x="44" y="-23" width="58" height="10" rx="2" fill="#cbd5e1" />
+        <rect x="66" y="-31" width="10" height="8" fill="#f97316" />
+        <g fill="#fef08a">
+          <rect x="34" y="-9" width="8" height="5" />
+          <rect x="47" y="-9" width="8" height="5" />
+          <rect x="60" y="-9" width="8" height="5" />
+          <rect x="73" y="-9" width="8" height="5" />
+          <rect x="86" y="-9" width="8" height="5" />
+          <rect x="99" y="-9" width="8" height="5" />
+          <rect x="112" y="-9" width="8" height="5" />
         </g>
-
-        <g className="nc-ship-far">
-          <path d="M 0 18 L 78 18 L 68 30 L 8 30 Z" fill="#152242" />
-          <rect x="16" y="10" width="42" height="8" rx="2" fill="#223563" />
-          <rect x="28" y="4" width="14" height="6" fill="#2c437a" />
-          <circle cx="22" cy="14" r="1.8" fill="#ffe066" />
-          <circle cx="32" cy="14" r="1.8" fill="#ffe066" />
-          <circle cx="42" cy="14" r="1.8" fill="#ffe066" />
-          <circle cx="52" cy="14" r="1.8" fill="#ffe066" />
-          <circle cx="74" cy="16" r="2.2" fill="#38ff88" />
-          <ellipse cx="39" cy="32" rx="46" ry="2.5" fill="#74c0fc" opacity="0.22" />
-        </g>
-
-        <g className="nc-ship-near">
-          <path d="M 10 34 L 135 34 L 120 52 L 22 52 Z" fill="#101a36" />
-          <rect x="28" y="20" width="76" height="14" rx="3" fill="#1d2e5c" />
-          <rect x="44" y="10" width="38" height="10" rx="2" fill="#283e78" />
-          <rect x="56" y="2" width="10" height="8" fill="#ff6b6b" />
-          <circle cx="38" cy="27" r="2.5" fill="#ffd166" />
-          <circle cx="52" cy="27" r="2.5" fill="#ffd166" />
-          <circle cx="66" cy="27" r="2.5" fill="#ffd166" />
-          <circle cx="80" cy="27" r="2.5" fill="#ffd166" />
-          <circle cx="94" cy="27" r="2.5" fill="#ffd166" />
-          <circle cx="14" cy="31" r="2.8" fill="#ff4757" />
-          <circle cx="131" cy="31" r="2.8" fill="#ffffff" />
-          <ellipse cx="72" cy="55" rx="75" ry="4" fill="#ffd166" opacity="0.24" />
-        </g>
+        <circle cx="8" cy="-2" r="2.6" fill="#ff3355" />
+        <circle cx="147" cy="-2" r="2.6" fill="#34d399" />
+        <line x1="-22" y1="19" x2="176" y2="19" stroke="#7dd3fc" strokeWidth="2.5" opacity="0.5" />
       </g>
     </g>
   );

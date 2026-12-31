@@ -1,54 +1,46 @@
 import React from 'react';
+import { CatRoofAnt } from './Catroof';
 
 export function CatHeroLayer() {
   return (
     <g id="cat-hero-layer">
-      <polygon points="0,805 1000,775 1000,1000 0,1000" fill="#080c1c" />
-      <polygon points="0,805 1000,775 1000,788 0,818" fill="#1b274d" />
-
-      <g id="nc-tv-antenna">
-        <line x1="175" y1="802" x2="175" y2="545" stroke="#1e293b" strokeWidth="10" strokeLinecap="round" />
-        <line x1="172" y1="802" x2="172" y2="545" stroke="#475569" strokeWidth="3" />
-        <line x1="175" y1="775" x2="125" y2="804" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
-        <line x1="175" y1="775" x2="225" y2="801" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
-        <line x1="105" y1="590" x2="265" y2="565" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
-        <line x1="120" y1="560" x2="125" y2="615" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
-        <line x1="145" y1="556" x2="150" y2="611" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
-        <line x1="175" y1="552" x2="180" y2="607" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
-        <line x1="205" y1="548" x2="210" y2="603" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
-        <line x1="235" y1="544" x2="240" y2="599" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
-        <circle cx="175" cy="542" r="5" fill="#ff3355" className="nc-blink-a" />
-      </g>
+      <CatRoofAnt />
 
       <g id="nc-cat-silhouette">
+        <ellipse cx="660" cy="908" rx="74" ry="12" fill="#04060d" opacity="0.6" />
         <path
-          d="M 555 788 C 635 765 705 715 735 660 C 750 632 728 612 710 626 C 695 638 708 665 692 695 C 668 740 605 768 535 780 Z"
-          fill="#060914"
+          d="M 692 894 C 742 896 774 868 770 830 C 768 812 752 806 746 820 C 742 830 752 842 746 858 C 738 876 716 882 686 882 Z"
+          fill="#070a14"
           className="nc-cat-tail"
         />
         <path
-          d="M 385 802 C 380 730 398 635 435 588 L 520 588 C 555 635 572 725 568 796 Z"
-          fill="#060914"
+          d="M 605 908 C 600 854 612 804 632 778 L 678 778 C 698 804 710 854 705 908 Z"
+          fill="url(#ncCatGrad)"
         />
+        <ellipse cx="628" cy="906" rx="14" ry="7" fill="#070a14" />
+        <ellipse cx="668" cy="906" rx="14" ry="7" fill="#070a14" />
         <path
-          d="M 485 595 C 525 630 542 700 542 775"
+          d="M 632 782 C 614 812 608 854 610 902"
           fill="none"
-          stroke="#4f74bd"
-          strokeWidth="3.5"
+          stroke="#93c5fd"
+          strokeWidth="2.5"
           strokeLinecap="round"
           opacity="0.55"
         />
         <g className="nc-cat-head">
-          <ellipse cx="478" cy="542" rx="64" ry="56" fill="#060914" />
-          <polygon points="422,512 414,442 462,492" fill="#060914" />
-          <polygon points="494,492 542,442 534,512" fill="#060914" className="nc-cat-ear" />
-          <path d="M 498 492 L 540 445 L 533 508" fill="none" stroke="#648ce0" strokeWidth="2.5" opacity="0.6" />
-          <path d="M 538 518 C 546 535 545 560 532 578" fill="none" stroke="#648ce0" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
-          <g stroke="#33487a" strokeWidth="2" strokeLinecap="round" opacity="0.75">
-            <line x1="422" y1="548" x2="365" y2="542" />
-            <line x1="422" y1="558" x2="362" y2="564" />
-            <line x1="534" y1="548" x2="592" y2="542" />
-            <line x1="534" y1="558" x2="594" y2="564" />
+          <ellipse cx="655" cy="752" rx="36" ry="30" fill="#070a14" />
+          <polygon points="622,738 618,705 644,726" fill="#070a14" />
+          <polygon points="666,726 692,705 688,738" fill="#070a14" className="nc-cat-ear" />
+          <path d="M 620 736 L 619 707 L 642 725" fill="none" stroke="#93c5fd" strokeWidth="2" opacity="0.65" />
+          <path d="M 668 725 L 691 707 L 689 736" fill="none" stroke="#93c5fd" strokeWidth="2" opacity="0.65" />
+          <path d="M 624 742 Q 655 726 686 742" fill="none" stroke="#93c5fd" strokeWidth="2" opacity="0.45" />
+          <g stroke="#cbd5e1" strokeWidth="1.6" strokeLinecap="round" opacity="0.75">
+            <line x1="622" y1="752" x2="594" y2="748" />
+            <line x1="621" y1="758" x2="592" y2="758" />
+            <line x1="623" y1="764" x2="596" y2="768" />
+            <line x1="688" y1="752" x2="716" y2="748" />
+            <line x1="689" y1="758" x2="718" y2="758" />
+            <line x1="687" y1="764" x2="714" y2="768" />
           </g>
         </g>
       </g>
