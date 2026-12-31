@@ -37,9 +37,10 @@ export default function FloorBuilder({
 
   const handleToggleFloorMode = (floorIdx: number) => {
     onFloorsChange((prev) =>
-      prev.map((fl, fIdx) =>
-        fIdx === floorIdx ? { ...fl, mode: fl.mode === 'all' ? 'any' : 'all' } : fl
-      )
+      prev.map((fl, fIdx) => {
+        if (fIdx !== floorIdx || fl.blocks.length <= 1) return fl;
+        return { ...fl, mode: fl.mode === 'all' ? 'any' : 'all' };
+      })
     );
   };
 
@@ -68,7 +69,9 @@ export default function FloorBuilder({
   const handleMove = (floorIdx: number, blockIdx: number, dir: -1 | 1) => {
     const { nextFloors, nextActiveFloor } = moveBlockInFloors(floors, floorIdx, blockIdx, dir);
     setActiveFloorIdx(nextActiveFloor);
-    onFloorsChange(nextFloors);
+    onFloorsChange(
+      nextFloors.map((fl) => (fl.blocks.length <= 1 ? { ...fl, mode: 'all' } : fl))
+    );
   };
 
   const addBlock = (floorIdx: number) => {
@@ -84,8 +87,13 @@ export default function FloorBuilder({
     onFloorsChange((prev) =>
       prev.map((fl, fIdx) => {
         if (fIdx !== floorIdx) return fl;
-        const next = fl.blocks.filter((_, bIdx) => bIdx !== blockIdx);
-        return { ...fl, blocks: next.length > 0 ? next : [{ text: '', locked: false }] };
+        const filtered = fl.blocks.filter((_, bIdx) => bIdx !== blockIdx);
+        const nextBlocks = filtered.length > 0 ? filtered : [{ text: '', locked: false }];
+        return {
+          ...fl,
+          mode: nextBlocks.length <= 1 ? 'all' : fl.mode,
+          blocks: nextBlocks,
+        };
       })
     );
   };

@@ -22,6 +22,14 @@
   overflow: hidden;
   user-select: none;
   flex-shrink: 0;
+  transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.floor-mode-window.is-single-sealed {
+  background: var(--t-card);
+  border-color: var(--t-border);
+  box-shadow: none;
+  cursor: default;
 }
 
 .floor-mode-shuttle {
@@ -31,9 +39,16 @@
   height: var(--knob);
   border-radius: 999px;
   background: var(--t-tint);
+  opacity: 1;
   transform: translateX(0);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
   pointer-events: none;
+}
+
+.floor-mode-window.is-single-sealed .floor-mode-shuttle {
+  opacity: 0;
 }
 
 .floor-mode-window.is-any .floor-mode-shuttle {

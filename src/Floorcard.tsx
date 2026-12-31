@@ -38,7 +38,8 @@ export default function Floorcard({
   const num = floorIdx + 1;
   const limit = num * 5;
   const canDeleteBlock = floor.blocks.length > 1;
-  const isAny = floor.mode === 'any';
+  const isLockedSingle = floor.blocks.length <= 1;
+  const isAny = !isLockedSingle && floor.mode === 'any';
 
   const renderArrows = (blockIdx: number) => {
     const up = floorIdx > 0 || blockIdx > 0;
@@ -93,13 +94,18 @@ export default function Floorcard({
             type="button"
             role="switch"
             aria-checked={isAny}
-            className={`floor-mode-window ${isAny ? 'is-any' : ''}`}
+            disabled={isLockedSingle}
+            className={`floor-mode-window ${isAny ? 'is-any' : ''} ${
+              isLockedSingle ? 'is-single-sealed' : ''
+            }`}
             onClick={(e) => {
               e.stopPropagation();
-              onToggleMode();
+              if (!isLockedSingle) onToggleMode();
             }}
             title={
-              isAny
+              isLockedSingle
+                ? 'Добавь второй блок на этаж, чтобы выбрать режим'
+                : isAny
                 ? 'Выбор любого одного блока закрывает весь этаж'
                 : 'Нужно пройти все блоки этажа'
             }
