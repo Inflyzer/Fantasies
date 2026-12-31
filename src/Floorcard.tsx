@@ -1,5 +1,6 @@
 import React from 'react';
 import { type FloorDraft } from './Order';
+import { IconTrash } from './Acticons';
 import Blockcard from './Blockcard';
 
 interface Props {
@@ -40,6 +41,7 @@ export default function Floorcard({
   const canDeleteBlock = floor.blocks.length > 1;
   const isLockedSingle = floor.blocks.length <= 1;
   const isAny = !isLockedSingle && floor.mode === 'any';
+  const isFloorSealed = totalFloors <= 1;
 
   const renderArrows = (blockIdx: number) => {
     const up = floorIdx > 0 || blockIdx > 0;
@@ -117,18 +119,22 @@ export default function Floorcard({
             </span>
           </button>
         </div>
-        {totalFloors > 1 && (
-          <button
-            type="button"
-            className="remove-block-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemoveFloor();
-            }}
-          >
-            Удалить этаж
-          </button>
-        )}
+
+        <button
+          type="button"
+          disabled={isFloorSealed}
+          className={`floor-del-circle ${isFloorSealed ? 'is-sealed' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isFloorSealed) onRemoveFloor();
+          }}
+          aria-label="Удалить этаж"
+          title={isFloorSealed ? 'Нельзя удалить единственный этаж' : 'Удалить этаж'}
+        >
+          <span className="floor-del-icon" aria-hidden="true">
+            <IconTrash />
+          </span>
+        </button>
       </div>
 
       {floor.blocks.map((block, blockIdx) =>
