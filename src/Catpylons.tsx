@@ -292,6 +292,48 @@ export function CatBridgePylonsBack() {
   );
 }
 
+export function CatBridgePylonsFrontBottom() {
+  return (
+    <g id="bridge-pylons-front-bottom">
+      {/* Нижняя (подводная) часть правого дальнего пилона */}
+      <polygon
+        points={`${R_FAR_BASE_X - 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 8},${R_FAR_BASE_Y + 66} ${R_FAR_BASE_X - 8},${R_FAR_BASE_Y + 66}`}
+        fill="#0b1121"
+      />
+      <line
+        x1={R_FAR_BASE_X - 5}
+        y1={R_FAR_BASE_Y}
+        x2={R_FAR_BASE_X - 7}
+        y2={R_FAR_BASE_Y + 66}
+        stroke="#526ca1"
+        strokeWidth="1.2"
+        opacity="0.6"
+      />
+      <ellipse cx={R_FAR_BASE_X} cy={R_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
+
+      {/* Нижняя (подводная) часть правого ближнего пилона */}
+      <polygon
+        points={`${R_NEAR_BASE_X - 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116} ${R_NEAR_BASE_X - 15},${R_NEAR_BASE_Y + 116}`}
+        fill="#0b1121"
+      />
+      <polygon
+        points={`${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 20},${R_NEAR_BASE_Y - 4} ${R_NEAR_BASE_X + 23},${R_NEAR_BASE_Y + 111} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116}`}
+        fill="#070a12"
+      />
+      <line
+        x1={R_NEAR_BASE_X - 11}
+        y1={R_NEAR_BASE_Y}
+        x2={R_NEAR_BASE_X - 14}
+        y2={R_NEAR_BASE_Y + 116}
+        stroke="#647fb8"
+        strokeWidth="1.8"
+        opacity="0.72"
+      />
+      <ellipse cx={R_NEAR_BASE_X} cy={R_NEAR_BASE_Y + 116} rx="26" ry="4.2" fill="#7dd3fc" opacity="0.26" />
+    </g>
+  );
+}
+
 export function CatBridgePylonsFront() {
   const { frontHangers, midHangers, endHangers } = useMemo(() => {
     const front: Hanger[] = [];
@@ -367,23 +409,8 @@ export function CatBridgePylonsFront() {
       ))}
       <polygon points={endCablePts} fill="#93c5fd" opacity="0.8" />
 
-      {/* 2. Правый дальний пилон */}
+      {/* 2. Правый дальний пилон (верхняя часть) */}
       <g id="right-far-pylon">
-        <polygon
-          points={`${R_FAR_BASE_X - 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 8},${R_FAR_BASE_Y + 66} ${R_FAR_BASE_X - 8},${R_FAR_BASE_Y + 66}`}
-          fill="#0b1121"
-        />
-        <line
-          x1={R_FAR_BASE_X - 5}
-          y1={R_FAR_BASE_Y}
-          x2={R_FAR_BASE_X - 7}
-          y2={R_FAR_BASE_Y + 66}
-          stroke="#526ca1"
-          strokeWidth="1.2"
-          opacity="0.6"
-        />
-        <ellipse cx={R_FAR_BASE_X} cy={R_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
-
         <polygon
           points={`${R_FAR_BASE_X - 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 6},${R_FAR_BASE_Y} ${R_FAR_TOP[0] + 4},${R_FAR_TOP[1]} ${R_FAR_TOP[0] - 4},${R_FAR_TOP[1]}`}
           fill="#121b33"
@@ -436,27 +463,8 @@ export function CatBridgePylonsFront() {
       ))}
       <polygon points={midCablePts} fill="#93c5fd" opacity="0.9" />
 
-      {/* 4. Правый ближний пилон */}
+      {/* 4. Правый ближний пилон (верхняя часть) */}
       <g id="right-near-pylon">
-        <polygon
-          points={`${R_NEAR_BASE_X - 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116} ${R_NEAR_BASE_X - 15},${R_NEAR_BASE_Y + 116}`}
-          fill="#0b1121"
-        />
-        <polygon
-          points={`${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 20},${R_NEAR_BASE_Y - 4} ${R_NEAR_BASE_X + 23},${R_NEAR_BASE_Y + 111} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116}`}
-          fill="#070a12"
-        />
-        <line
-          x1={R_NEAR_BASE_X - 11}
-          y1={R_NEAR_BASE_Y}
-          x2={R_NEAR_BASE_X - 14}
-          y2={R_NEAR_BASE_Y + 116}
-          stroke="#647fb8"
-          strokeWidth="1.8"
-          opacity="0.72"
-        />
-        <ellipse cx={R_NEAR_BASE_X} cy={R_NEAR_BASE_Y + 116} rx="26" ry="4.2" fill="#7dd3fc" opacity="0.26" />
-
         <polygon
           points={`${R_NEAR_BASE_X - 11},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 11},${R_NEAR_BASE_Y} ${R_NEAR_TOP[0] + 8},${R_NEAR_TOP[1]} ${R_NEAR_TOP[0] - 8},${R_NEAR_TOP[1]}`}
           fill="#141e38"
