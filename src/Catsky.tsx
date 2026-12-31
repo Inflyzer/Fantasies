@@ -55,6 +55,16 @@ export function CatSkyLayer() {
       <g id="moon">
         <circle cx="750" cy="205" r="420" fill="url(#moonWide)" className="nc-moon-halo" />
         <circle cx="750" cy="205" r="265" fill="url(#moonHalo)" className="nc-moon-halo" />
+
+        {/* Задняя половина колец Сатурна (скрыта за диском луны) */}
+        <g transform="translate(750, 205) rotate(-14)" fill="none" strokeLinecap="round">
+          <path d="M -258 0 A 258 62 0 0 1 258 0" stroke="#ffe699" strokeWidth="10" opacity="0.22" />
+          <path d="M -234 0 A 234 56 0 0 1 234 0" stroke="#fff3c4" strokeWidth="22" opacity="0.36" />
+          <path d="M -204 0 A 204 49 0 0 1 204 0" stroke="#fceea7" strokeWidth="18" opacity="0.46" />
+          <path d="M -178 0 A 178 43 0 0 1 178 0" stroke="#e3ca76" strokeWidth="12" opacity="0.34" />
+          <path d="M -156 0 A 156 37 0 0 1 156 0" stroke="#fff8d6" strokeWidth="7" opacity="0.24" />
+        </g>
+
         <circle cx="750" cy="205" r="112" fill="url(#moonDisc)" />
         <circle cx="715" cy="175" r="22" fill="#d9be6c" opacity="0.38" />
         <circle cx="785" cy="160" r="14" fill="#d9be6c" opacity="0.32" />
@@ -62,6 +72,15 @@ export function CatSkyLayer() {
         <circle cx="732" cy="245" r="17" fill="#d9be6c" opacity="0.3" />
         <circle cx="695" cy="215" r="11" fill="#cfa94e" opacity="0.35" />
         <circle cx="760" cy="198" r="9" fill="#c7a146" opacity="0.3" />
+
+        {/* Передняя половина колец Сатурна (проходит перед диском луны) */}
+        <g transform="translate(750, 205) rotate(-14)" fill="none" strokeLinecap="round">
+          <path d="M -258 0 A 258 62 0 0 0 258 0" stroke="#ffe699" strokeWidth="10" opacity="0.26" />
+          <path d="M -234 0 A 234 56 0 0 0 234 0" stroke="#fff3c4" strokeWidth="22" opacity="0.44" />
+          <path d="M -204 0 A 204 49 0 0 0 204 0" stroke="#fceea7" strokeWidth="18" opacity="0.54" />
+          <path d="M -178 0 A 178 43 0 0 0 178 0" stroke="#e3ca76" strokeWidth="12" opacity="0.4" />
+          <path d="M -156 0 A 156 37 0 0 0 156 0" stroke="#fff8d6" strokeWidth="7" opacity="0.28" />
+        </g>
       </g>
 
       <g className="nc-meteor-1">
