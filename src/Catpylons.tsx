@@ -1,194 +1,329 @@
 import React, { useMemo } from 'react';
 
-interface CableSeg {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+interface Hanger {
+  x: number;
+  yTop: number;
+  yBot: number;
   w: number;
   op: number;
 }
 
-export function leftRailX(y: number): number {
-  return -278 + (484 - -278) * ((y - 1020) / (474 - 1020));
+function leftRailX(y: number): number {
+  return -282 + (482 - -282) * ((y - 1020) / (474 - 1020));
 }
 
-export function rightRailX(y: number): number {
-  return 323 + (517 - 323) * ((y - 1020) / (474 - 1020));
+function rightRailX(y: number): number {
+  return 326 + (519 - 326) * ((y - 1020) / (474 - 1020));
 }
 
-function centerLineX(y: number): number {
-  return 15 + (500 - 15) * ((y - 1020) / (474 - 1020));
+function quadPoint(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  t: number
+): [number, number] {
+  const mt = 1 - t;
+  const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
+  const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+  return [x, y];
 }
 
-function buildFan(
-  axL: number,
-  ayL: number,
-  axR: number,
-  ayR: number,
-  ys: number[],
+function buildHangers(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  ts: number[],
   w: number,
   op: number
-): CableSeg[] {
-  const out: CableSeg[] = [];
-  for (const y of ys) {
-    out.push({
-      x1: Number(axL.toFixed(1)),
-      y1: Number(ayL.toFixed(1)),
-      x2: Number(leftRailX(y).toFixed(1)),
-      y2: Number(y.toFixed(1)),
+): Hanger[] {
+  return ts.map((t) => {
+    const [x, yTop] = quadPoint(p0, p1, p2, t);
+    const [_, yBot] = quadPoint([p0[0], p0[1]], [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2], [p2[0], p2[1]], t);
+    void _;
+    return {
+      x: Number(x.toFixed(1)),
+      yTop: Number(yTop.toFixed(1)),
+      yBot: Number(yBot.toFixed(1)),
       w,
       op,
-    });
-    out.push({
-      x1: Number(axR.toFixed(1)),
-      y1: Number(ayR.toFixed(1)),
-      x2: Number(rightRailX(y).toFixed(1)),
-      y2: Number(y.toFixed(1)),
-      w,
-      op,
-    });
-  }
-  return out;
+    };
+  });
 }
 
-export function CatBridgePylonsBack() {
-  const farCables = useMemo(
-    () => [
-      ...buildFan(443, 412, 463, 414, [526, 517, 508, 500], 0.85, 0.44),
-      ...buildFan(443, 412, 463, 414, [576, 566, 556, 546], 0.95, 0.5),
-    ],
-    []
-  );
+// Координаты бортов моста в опорных сечениях (глубина ближнего и дальнего пролётов)
+// Левый борт: y=760 -> x=96, y=560 -> x=376
+// Правый борт: y=795 -> x=406, y=575 -> x=483
 
-  const nearBackCables = useMemo(
-    () => buildFan(272, 344, 336, 354, [662, 642, 622, 603, 585, 568], 1.45, 0.58),
-    []
-  );
+const L_NEAR_TOP: [number, number] = [88, 395];
+const L_FAR_TOP: [number, number] = [372, 422];
+const L_FRONT_ANCHOR: [number, number] = [-260, 1005];
+const L_END_ANCHOR: [number, number] = [482, 474];
+
+const L_FRONT_CTRL: [number, number] = [-85, 845];
+const L_MID_CTRL: [number, number] = [235, 558];
+const L_END_CTRL: [number, number] = [432, 466];
+
+const R_NEAR_TOP: [number, number] = [414, 418];
+const R_FAR_TOP: [number, number] = [487, 434];
+const R_FRONT_ANCHOR: [number, number] = [332, 1005];
+const R_END_ANCHOR: [number, number] = [519, 474];
+
+const R_FRONT_CTRL: [number, number] = [376, 865];
+const R_MID_CTRL: [number, number] = [454, 578];
+const R_END_CTRL: [number, number] = [505, 470];
+
+export function CatBridgePylonsBack() {
+  const leftMidHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.93];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(L_NEAR_TOP, L_MID_CTRL, L_FAR_TOP, t);
+      const yBot = 760 + (560 - 760) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: Number((1.4 - t * 0.5).toFixed(2)),
+        op: 0.68,
+      });
+    }
+    return segs;
+  }, []);
+
+  const leftFrontHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.22, 0.38, 0.53, 0.67, 0.8, 0.91];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(L_FRONT_ANCHOR, L_FRONT_CTRL, L_NEAR_TOP, t);
+      const yBot = 1005 + (760 - 1005) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: Number((1.8 - t * 0.35).toFixed(2)),
+        op: 0.75,
+      });
+    }
+    return segs;
+  }, []);
+
+  const leftEndHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.22, 0.45, 0.68];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(L_FAR_TOP, L_END_CTRL, L_END_ANCHOR, t);
+      const yBot = 560 + (474 - 560) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: 0.85,
+        op: 0.55,
+      });
+    }
+    return segs;
+  }, []);
+
+  void buildHangers;
+  void leftRailX;
 
   return (
     <g id="bridge-pylons-back">
-      {/* Подводные опоры (быки) дальнего пилона */}
-      <polygon points="366,556 381,556 383,626 364,626" fill="#0d1529" />
-      <line x1="367" y1="556" x2="365" y2="626" stroke="#4f6799" strokeWidth="1.2" opacity="0.6" />
-      <ellipse cx="373.5" cy="626" rx="14" ry="2.6" fill="#7dd3fc" opacity="0.22" />
+      {/* Подводные опоры (быки) левого борта, уходящие в реку */}
+      <polygon points="366,558 378,558 380,624 364,624" fill="#0d1529" />
+      <line x1="367" y1="558" x2="365" y2="624" stroke="#526ca1" strokeWidth="1.2" opacity="0.6" />
+      <ellipse cx="372" cy="624" rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
 
-      <polygon points="484,562 499,562 501,632 482,632" fill="#0a1020" />
-      <ellipse cx="491.5" cy="632" rx="14" ry="2.6" fill="#7dd3fc" opacity="0.22" />
+      <polygon points="76,758 100,758 103,876 73,876" fill="#0e162b" />
+      <line x1="77" y1="758" x2="74" y2="876" stroke="#647fb8" strokeWidth="1.8" opacity="0.72" />
+      <ellipse cx="88" cy="876" rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
 
-      {/* Подводные опоры (быки) ближнего пилона */}
-      <polygon points="75,770 107,770 111,884 71,884" fill="#0e162b" />
-      <line x1="76" y1="770" x2="72" y2="884" stroke="#647fb8" strokeWidth="1.8" opacity="0.72" />
-      <ellipse cx="91" cy="884" rx="28" ry="4.4" fill="#7dd3fc" opacity="0.26" />
+      {/* Левый дальний пилон (строго вертикальная стойка за левым отбойником) */}
+      <polygon points="366,558 377,558 376,422 368,422" fill="#141e38" />
+      <line x1="368" y1="422" x2="366" y2="558" stroke="#6d88c4" strokeWidth="1.3" opacity="0.72" />
+      <rect x="366" y="418" width="12" height="5" rx="1.5" fill="#1e2d52" stroke="#6d88c4" strokeWidth="0.9" />
+      <line x1="372" y1="418" x2="372" y2="407" stroke="#6d88c4" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="372" cy="406" r="3.2" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
+      <circle cx="372" cy="406" r="1.7" fill="#ff3b5c" className="nc-blink-a" />
 
-      <polygon points="402,800 434,800 438,914 398,914" fill="#090f1f" />
-      <line x1="403" y1="800" x2="399" y2="914" stroke="#4c6496" strokeWidth="1.5" opacity="0.55" />
-      <ellipse cx="418" cy="914" rx="28" ry="4.4" fill="#7dd3fc" opacity="0.26" />
+      {/* Левый ближний пилон (строго вертикальная стойка за левым отбойником) */}
+      <polygon points="76,758 98,758 96,395 80,395" fill="#16213d" />
+      <polygon points="98,758 104,755 101,395 96,395" fill="#090e1c" />
+      <line x1="80" y1="395" x2="76" y2="758" stroke="#7aa2f7" strokeWidth="2" opacity="0.8" />
+      <rect x="77" y="389" width="24" height="8" rx="2" fill="#1d2b4f" stroke="#7aa2f7" strokeWidth="1.1" />
+      <line x1="88" y1="389" x2="88" y2="368" stroke="#7aa2f7" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="88" cy="366" r="5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
+      <circle cx="88" cy="366" r="2.6" fill="#ff3b5c" className="nc-blink-b" />
 
-      {/* Левая (дальняя по перспективе) нога дальнего пилона */}
-      <polygon points="366,556 378,556 446,406 438,406" fill="#141e38" />
-      <line x1="366" y1="556" x2="438" y2="406" stroke="#6d88c4" strokeWidth="1.3" opacity="0.72" />
-
-      {/* Левая (дальняя по перспективе) нога ближнего пилона */}
-      <polygon points="75,770 102,770 282,336 264,336" fill="#16213d" />
-      <line x1="75" y1="770" x2="264" y2="336" stroke="#7aa2f7" strokeWidth="2.1" opacity="0.8" />
-      <line x1="102" y1="770" x2="282" y2="336" stroke="#4a649c" strokeWidth="1.2" opacity="0.55" />
-
-      {/* Ванты дальнего пилона */}
-      {farCables.map((c, idx) => (
+      {/* Левые вертикальные подвесы */}
+      {[...leftFrontHangers, ...leftMidHangers, ...leftEndHangers].map((h, idx) => (
         <line
-          key={`fc-${idx}`}
-          x1={c.x1}
-          y1={c.y1}
-          x2={c.x2}
-          y2={c.y2}
-          stroke="#93c5fd"
-          strokeWidth={c.w}
-          opacity={c.op}
-          strokeLinecap="round"
-        />
-      ))}
-
-      {/* Задний веер вант ближнего пилона */}
-      {nearBackCables.map((c, idx) => (
-        <line
-          key={`nbc-${idx}`}
-          x1={c.x1}
-          y1={c.y1}
-          x2={c.x2}
-          y2={c.y2}
+          key={`lh-${idx}`}
+          x1={h.x}
+          y1={h.yTop}
+          x2={h.x}
+          y2={h.yBot}
           stroke="#bae6fd"
-          strokeWidth={c.w}
-          opacity={c.op}
+          strokeWidth={h.w}
+          opacity={h.op}
           strokeLinecap="round"
         />
       ))}
+
+      {/* Левый несущий трос (три плавные дуги через вершины левых пилонов) */}
+      <path
+        d={`M ${L_FRONT_ANCHOR[0]} ${L_FRONT_ANCHOR[1]} Q ${L_FRONT_CTRL[0]} ${L_FRONT_CTRL[1]} ${L_NEAR_TOP[0]} ${L_NEAR_TOP[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3.6"
+        opacity="0.88"
+        strokeLinecap="round"
+      />
+      <path
+        d={`M ${L_NEAR_TOP[0]} ${L_NEAR_TOP[1]} Q ${L_MID_CTRL[0]} ${L_MID_CTRL[1]} ${L_FAR_TOP[0]} ${L_FAR_TOP[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3"
+        opacity="0.84"
+        strokeLinecap="round"
+      />
+      <path
+        d={`M ${L_FAR_TOP[0]} ${L_FAR_TOP[1]} Q ${L_END_CTRL[0]} ${L_END_CTRL[1]} ${L_END_ANCHOR[0]} ${L_END_ANCHOR[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="1.9"
+        opacity="0.72"
+        strokeLinecap="round"
+      />
     </g>
   );
 }
 
 export function CatBridgePylonsFront() {
-  const nearFrontCables = useMemo(
-    () => buildFan(272, 344, 336, 354, [870, 838, 807, 777, 748, 720], 1.65, 0.7),
-    []
-  );
+  const rightMidHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.93];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(R_NEAR_TOP, R_MID_CTRL, R_FAR_TOP, t);
+      const yBot = 795 + (575 - 795) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: Number((1.4 - t * 0.5).toFixed(2)),
+        op: 0.72,
+      });
+    }
+    return segs;
+  }, []);
 
-  // Контрольная точка оси полотна на глубине ближнего пилона (y ≈ 735): centerLineX(735) ≈ 268
-  const _axisCheck = centerLineX(735);
-  void _axisCheck;
+  const rightFrontHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.22, 0.38, 0.53, 0.67, 0.8, 0.91];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(R_FRONT_ANCHOR, R_FRONT_CTRL, R_NEAR_TOP, t);
+      const yBot = 1005 + (795 - 1005) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: Number((1.8 - t * 0.35).toFixed(2)),
+        op: 0.78,
+      });
+    }
+    return segs;
+  }, []);
+
+  const rightEndHangers = useMemo(() => {
+    const segs: Hanger[] = [];
+    const steps = [0.22, 0.45, 0.68];
+    for (const t of steps) {
+      const [x, yTop] = quadPoint(R_FAR_TOP, R_END_CTRL, R_END_ANCHOR, t);
+      const yBot = 575 + (474 - 575) * t;
+      segs.push({
+        x: Number(x.toFixed(1)),
+        yTop: Number(yTop.toFixed(1)),
+        yBot: Number(yBot.toFixed(1)),
+        w: 0.85,
+        op: 0.58,
+      });
+    }
+    return segs;
+  }, []);
+
+  void rightRailX;
 
   return (
     <g id="bridge-pylons-front">
-      {/* Дальний пилон (правая нога, ригель и вершина поверх дальнего полотна) */}
-      <g id="far-pylon-cap">
-        <polygon points="498,562 486,562 458,408 466,408" fill="#10182e" />
-        <line x1="486" y1="562" x2="458" y2="408" stroke="#6d88c4" strokeWidth="1.2" opacity="0.65" />
-        <polygon points="438,402 466,405 466,416 438,413" fill="#192545" stroke="#627db8" strokeWidth="1" />
-        <polygon points="419,446 476,451 476,459 419,454" fill="#141e38" />
-        <line x1="443" y1="402" x2="443" y2="390" stroke="#6d88c4" strokeWidth="1.4" strokeLinecap="round" />
-        <line x1="461" y1="405" x2="461" y2="393" stroke="#6d88c4" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="443" cy="389" r="3.4" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
-        <circle cx="443" cy="389" r="1.8" fill="#ff3b5c" className="nc-blink-a" />
-        <circle cx="461" cy="392" r="3.4" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
-        <circle cx="461" cy="392" r="1.8" fill="#ff3b5c" className="nc-blink-a" />
-      </g>
-
-      {/* Передний веер вант ближнего пилона */}
-      {nearFrontCables.map((c, idx) => (
+      {/* Правые вертикальные подвесы */}
+      {[...rightFrontHangers, ...rightMidHangers, ...rightEndHangers].map((h, idx) => (
         <line
-          key={`nfc-${idx}`}
-          x1={c.x1}
-          y1={c.y1}
-          x2={c.x2}
-          y2={c.y2}
+          key={`rh-${idx}`}
+          x1={h.x}
+          y1={h.yTop}
+          x2={h.x}
+          y2={h.yBot}
           stroke="#bae6fd"
-          strokeWidth={c.w}
-          opacity={c.op}
+          strokeWidth={h.w}
+          opacity={h.op}
           strokeLinecap="round"
         />
       ))}
 
-      {/* Ближний пилон: правая (передняя) нога накрывает правый край полотна и уходит в реку */}
-      <g id="near-pylon-cap">
-        <polygon points="432,800 405,800 324,344 342,344" fill="#121b33" />
-        <polygon points="432,800 441,796 349,344 342,344" fill="#080c17" />
-        <line x1="405" y1="800" x2="324" y2="344" stroke="#7aa2f7" strokeWidth="2" opacity="0.75" />
+      {/* Правый несущий трос (три плавные дуги вдоль правого борта моста) */}
+      <path
+        d={`M ${R_FRONT_ANCHOR[0]} ${R_FRONT_ANCHOR[1]} Q ${R_FRONT_CTRL[0]} ${R_FRONT_CTRL[1]} ${R_NEAR_TOP[0]} ${R_NEAR_TOP[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3.6"
+        opacity="0.9"
+        strokeLinecap="round"
+      />
+      <path
+        d={`M ${R_NEAR_TOP[0]} ${R_NEAR_TOP[1]} Q ${R_MID_CTRL[0]} ${R_MID_CTRL[1]} ${R_FAR_TOP[0]} ${R_FAR_TOP[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3"
+        opacity="0.86"
+        strokeLinecap="round"
+      />
+      <path
+        d={`M ${R_FAR_TOP[0]} ${R_FAR_TOP[1]} Q ${R_END_CTRL[0]} ${R_END_CTRL[1]} ${R_END_ANCHOR[0]} ${R_END_ANCHOR[1]}`}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="1.9"
+        opacity="0.74"
+        strokeLinecap="round"
+      />
 
-        {/* Верхняя портальная перемычка с наклоном в перспективу */}
-        <polygon points="264,328 342,340 344,358 262,346" fill="#192545" stroke="#6c8cd1" strokeWidth="1.3" />
+      {/* Правый дальний пилон с быком в воде */}
+      <g id="right-far-pylon">
+        <polygon points="482,575 494,575 496,642 480,642" fill="#0b1121" />
+        <line x1="483" y1="575" x2="481" y2="642" stroke="#526ca1" strokeWidth="1.2" opacity="0.6" />
+        <ellipse cx="488" cy="642" rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
 
-        {/* Средняя поперечная балка (ригель) портала */}
-        <polygon points="212,462 364,484 366,500 210,478" fill="#16213d" />
-        <line x1="212" y1="462" x2="364" y2="484" stroke="#7aa2f7" strokeWidth="1.6" opacity="0.78" />
-        <line x1="210" y1="478" x2="366" y2="500" stroke="#080c17" strokeWidth="2" />
+        <polygon points="482,575 493,575 491,434 483,434" fill="#121b33" />
+        <line x1="483" y1="434" x2="482" y2="575" stroke="#6d88c4" strokeWidth="1.3" opacity="0.72" />
+        <rect x="481" y="430" width="12" height="5" rx="1.5" fill="#1e2d52" stroke="#6d88c4" strokeWidth="0.9" />
+        <line x1="487" y1="430" x2="487" y2="419" stroke="#6d88c4" strokeWidth="1.3" strokeLinecap="round" />
+        <circle cx="487" cy="418" r="3.2" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
+        <circle cx="487" cy="418" r="1.7" fill="#ff3b5c" className="nc-blink-a" />
+      </g>
 
-        {/* Шпили и авиационные сигнальные огни */}
-        <line x1="274" y1="330" x2="274" y2="306" stroke="#7aa2f7" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="332" y1="338" x2="332" y2="314" stroke="#7aa2f7" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="274" cy="304" r="5.5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
-        <circle cx="274" cy="304" r="2.8" fill="#ff3b5c" className="nc-blink-b" />
-        <circle cx="332" cy="312" r="5.5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
-        <circle cx="332" cy="312" r="2.8" fill="#ff3b5c" className="nc-blink-b" />
+      {/* Правый ближний пилон с быком в воде */}
+      <g id="right-near-pylon">
+        <polygon points="402,795 426,795 429,916 399,916" fill="#0b1121" />
+        <polygon points="426,795 435,791 438,910 429,916" fill="#070a12" />
+        <line x1="403" y1="795" x2="400" y2="916" stroke="#647fb8" strokeWidth="1.8" opacity="0.72" />
+        <ellipse cx="416" cy="916" rx="26" ry="4.2" fill="#7dd3fc" opacity="0.26" />
+
+        <polygon points="402,795 424,795 422,418 406,418" fill="#141e38" />
+        <polygon points="424,795 431,792 428,418 422,418" fill="#080c17" />
+        <line x1="406" y1="418" x2="402" y2="795" stroke="#7aa2f7" strokeWidth="2" opacity="0.8" />
+        <rect x="403" y="412" width="24" height="8" rx="2" fill="#1d2b4f" stroke="#7aa2f7" strokeWidth="1.1" />
+        <line x1="414" y1="412" x2="414" y2="391" stroke="#7aa2f7" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="414" cy="389" r="5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
+        <circle cx="414" cy="389" r="2.6" fill="#ff3b5c" className="nc-blink-b" />
       </g>
     </g>
   );
