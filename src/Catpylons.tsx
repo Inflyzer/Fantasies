@@ -20,12 +20,6 @@ function quadPoint(
   return [x, y];
 }
 
-// Единая перспектива поперечных сечений моста:
-// Левый край: (-296, 1020) -> (482, 474)
-// Правый край: (338, 1020) -> (519, 474)
-// Ближнее сечение (u = 0.45): левый борт (54, 774), правый борт (419, 774)
-// Дальнее сечение (u = 0.82): левый борт (342, 572), правый борт (486, 572)
-
 const L_NEAR_BASE_X = 54;
 const L_NEAR_BASE_Y = 774;
 const L_NEAR_TOP: [number, number] = [54, 396];
@@ -104,7 +98,7 @@ export function CatBridgePylonsBack() {
 
   return (
     <g id="bridge-pylons-back">
-      {/* Подводные опоры (быки) левого борта, уходящие в реку */}
+      {/* Подводные опоры (быки) левого борта */}
       <polygon
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 8},${L_FAR_BASE_Y + 66} ${L_FAR_BASE_X - 8},${L_FAR_BASE_Y + 66}`}
         fill="#0d1529"
@@ -135,7 +129,33 @@ export function CatBridgePylonsBack() {
       />
       <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
 
-      {/* Левый дальний пилон */}
+      {/* Левые вертикальные подвесы (рисуются ДО пилонов, чтобы уходить за них) */}
+      {leftHangers.map((h, idx) => (
+        <line
+          key={`lh-${idx}`}
+          x1={h.x}
+          y1={h.yTop}
+          x2={h.x}
+          y2={h.yBot}
+          stroke="#bae6fd"
+          strokeWidth={h.w}
+          opacity={h.op}
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* Непрерывный левый несущий трос (рисуется ДО наголовников пилонов) */}
+      <path
+        d={leftMainCableD}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3.2"
+        opacity="0.92"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Левый дальний пилон поверх тросов */}
       <polygon
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_TOP[0] + 4},${L_FAR_TOP[1]} ${L_FAR_TOP[0] - 4},${L_FAR_TOP[1]}`}
         fill="#141e38"
@@ -171,7 +191,7 @@ export function CatBridgePylonsBack() {
       <circle cx={L_FAR_TOP[0]} cy={L_FAR_TOP[1] - 15} r="3.2" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
       <circle cx={L_FAR_TOP[0]} cy={L_FAR_TOP[1] - 15} r="1.7" fill="#ff3b5c" className="nc-blink-a" />
 
-      {/* Левый ближний пилон */}
+      {/* Левый ближний пилон поверх тросов */}
       <polygon
         points={`${L_NEAR_BASE_X - 11},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 11},${L_NEAR_BASE_Y} ${L_NEAR_TOP[0] + 8},${L_NEAR_TOP[1]} ${L_NEAR_TOP[0] - 8},${L_NEAR_TOP[1]}`}
         fill="#16213d"
@@ -210,32 +230,6 @@ export function CatBridgePylonsBack() {
       />
       <circle cx={L_NEAR_TOP[0]} cy={L_NEAR_TOP[1] - 26} r="5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
       <circle cx={L_NEAR_TOP[0]} cy={L_NEAR_TOP[1] - 26} r="2.6" fill="#ff3b5c" className="nc-blink-b" />
-
-      {/* Левые вертикальные подвесы */}
-      {leftHangers.map((h, idx) => (
-        <line
-          key={`lh-${idx}`}
-          x1={h.x}
-          y1={h.yTop}
-          x2={h.x}
-          y2={h.yBot}
-          stroke="#bae6fd"
-          strokeWidth={h.w}
-          opacity={h.op}
-          strokeLinecap="round"
-        />
-      ))}
-
-      {/* Непрерывный левый несущий трос поверх седел обоих левых пилонов */}
-      <path
-        d={leftMainCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="3.2"
-        opacity="0.92"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </g>
   );
 }
@@ -305,7 +299,18 @@ export function CatBridgePylonsFront() {
         />
       ))}
 
-      {/* Правый дальний пилон с быком в воде */}
+      {/* Непрерывный правый несущий трос (рисуется ДО пилонов, чтобы пилоны перекрывали его непрозрачно) */}
+      <path
+        d={rightMainCableD}
+        fill="none"
+        stroke="#93c5fd"
+        strokeWidth="3.2"
+        opacity="0.94"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Правый дальний пилон с быком в воде поверх тросов */}
       <g id="right-far-pylon">
         <polygon
           points={`${R_FAR_BASE_X - 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 8},${R_FAR_BASE_Y + 66} ${R_FAR_BASE_X - 8},${R_FAR_BASE_Y + 66}`}
@@ -358,7 +363,7 @@ export function CatBridgePylonsFront() {
         <circle cx={R_FAR_TOP[0]} cy={R_FAR_TOP[1] - 15} r="1.7" fill="#ff3b5c" className="nc-blink-a" />
       </g>
 
-      {/* Правый ближний пилон с быком в воде */}
+      {/* Правый ближний пилон с быком в воде поверх тросов */}
       <g id="right-near-pylon">
         <polygon
           points={`${R_NEAR_BASE_X - 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116} ${R_NEAR_BASE_X - 15},${R_NEAR_BASE_Y + 116}`}
@@ -418,17 +423,6 @@ export function CatBridgePylonsFront() {
         <circle cx={R_NEAR_TOP[0]} cy={R_NEAR_TOP[1] - 26} r="5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
         <circle cx={R_NEAR_TOP[0]} cy={R_NEAR_TOP[1] - 26} r="2.6" fill="#ff3b5c" className="nc-blink-b" />
       </g>
-
-      {/* Непрерывный правый несущий трос поверх седел обоих правых пилонов */}
-      <path
-        d={rightMainCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="3.2"
-        opacity="0.94"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </g>
   );
 }
