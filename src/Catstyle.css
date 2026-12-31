@@ -1,0 +1,188 @@
+.nightcat-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes ncCloudRight {
+  0% { transform: translate3d(-260px, 0, 0); }
+  100% { transform: translate3d(1220px, 0, 0); }
+}
+
+@keyframes ncCloudLeft {
+  0% { transform: translate3d(1200px, 0, 0); }
+  100% { transform: translate3d(-280px, 0, 0); }
+}
+
+@keyframes ncPlane1 {
+  0% { transform: translate3d(-140px, 135px, 0); }
+  100% { transform: translate3d(1140px, 135px, 0); }
+}
+
+@keyframes ncPlane2 {
+  0% { transform: translate3d(1140px, 255px, 0) scale(-0.78, 0.78); }
+  100% { transform: translate3d(-140px, 255px, 0) scale(-0.78, 0.78); }
+}
+
+@keyframes ncBirdsFlock1 {
+  0% { transform: translate3d(-160px, 178px, 0); }
+  100% { transform: translate3d(1160px, 148px, 0); }
+}
+
+@keyframes ncBirdsFlock2 {
+  0% { transform: translate3d(1160px, 218px, 0) scale(-0.76, 0.76); }
+  100% { transform: translate3d(-160px, 194px, 0) scale(-0.76, 0.76); }
+}
+
+@keyframes ncWingLeft {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes ncWingRight {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes ncMeteor1 {
+  0%, 72% { transform: translate3d(-150px, -80px, 0) rotate(24deg); opacity: 0; }
+  75% { opacity: 1; }
+  88% { transform: translate3d(650px, 280px, 0) rotate(24deg); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes ncMeteor2 {
+  0%, 35% { transform: translate3d(820px, -60px, 0) rotate(152deg); opacity: 0; }
+  38% { opacity: 1; }
+  50% { transform: translate3d(180px, 250px, 0) rotate(152deg); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes ncMeteor3 {
+  0%, 55% { transform: translate3d(120px, -50px, 0) rotate(28deg); opacity: 0; }
+  58% { opacity: 1; }
+  68% { transform: translate3d(540px, 180px, 0) rotate(28deg); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes ncShipRight {
+  0% { transform: translate3d(-180px, 0, 0); }
+  100% { transform: translate3d(1180px, 0, 0); }
+}
+
+@keyframes ncShipLeft {
+  0% { transform: translate3d(1160px, 0, 0); }
+  100% { transform: translate3d(-180px, 0, 0); }
+}
+
+@keyframes ncTailWag {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(9deg); }
+  70% { transform: rotate(-7deg); }
+}
+
+@keyframes ncEarTwitch {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-8deg); }
+  96% { transform: rotate(3deg); }
+}
+
+@keyframes ncHeadLook {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-3deg); }
+  75% { transform: rotate(2.5deg); }
+}
+
+@keyframes ncMoonPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes ncTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@keyframes ncBlink {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+
+@keyframes ncRipplesMove {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.8; }
+  50% { transform: translate3d(14px, 0, 0); opacity: 1; }
+}
+
+@keyframes ncBeamCapsA {
+  0%, 100% { transform: translate3d(-9px, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(9px, 0, 0); opacity: 1; }
+}
+
+@keyframes ncBeamCapsB {
+  0%, 100% { transform: translate3d(9px, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(-9px, 0, 0); opacity: 1; }
+}
+
+@keyframes ncWinFgFade {
+  0%, 18% { opacity: 0.9; }
+  42%, 58% { opacity: 0.05; }
+  82%, 100% { opacity: 0.9; }
+}
+
+@keyframes ncWinBgFade {
+  0%, 18% { opacity: 0.38; }
+  42%, 58% { opacity: 0.03; }
+  82%, 100% { opacity: 0.38; }
+}
+
+.nc-cloud-1 { animation: ncCloudRight 68s linear -10s infinite; will-change: transform; }
+.nc-cloud-2 { animation: ncCloudLeft 78s linear -36s infinite; will-change: transform; }
+.nc-cloud-3 { animation: ncCloudRight 62s linear -44s infinite; will-change: transform; }
+.nc-cloud-4 { animation: ncCloudLeft 56s linear -18s infinite; will-change: transform; }
+.nc-cloud-5 { animation: ncCloudRight 84s linear -58s infinite; will-change: transform; }
+.nc-cloud-6 { animation: ncCloudLeft 72s linear -12s infinite; will-change: transform; }
+
+.nc-plane-1 { animation: ncPlane1 26s linear infinite; will-change: transform; }
+.nc-plane-2 { animation: ncPlane2 34s linear infinite; will-change: transform; }
+
+.nc-birds-1 { animation: ncBirdsFlock1 31s linear -6s infinite; will-change: transform; }
+.nc-birds-2 { animation: ncBirdsFlock2 39s linear -17s infinite; will-change: transform; }
+
+.nc-wing-l-a { transform-origin: 0px 0px; animation: ncWingLeft 0.56s ease-in-out infinite; }
+.nc-wing-r-a { transform-origin: 0px 0px; animation: ncWingRight 0.56s ease-in-out infinite; }
+
+.nc-wing-l-b { transform-origin: 0px 0px; animation: ncWingLeft 0.58s ease-in-out -0.19s infinite; }
+.nc-wing-r-b { transform-origin: 0px 0px; animation: ncWingRight 0.58s ease-in-out -0.19s infinite; }
+
+.nc-wing-l-c { transform-origin: 0px 0px; animation: ncWingLeft 0.62s ease-in-out -0.37s infinite; }
+.nc-wing-r-c { transform-origin: 0px 0px; animation: ncWingRight 0.62s ease-in-out -0.37s infinite; }
+
+.nc-meteor-1 { animation: ncMeteor1 8.5s linear infinite; will-change: transform, opacity; }
+.nc-meteor-2 { animation: ncMeteor2 11s linear infinite; will-change: transform, opacity; }
+.nc-meteor-3 { animation: ncMeteor3 13.5s linear infinite; will-change: transform, opacity; }
+
+.nc-ship-right { animation: ncShipRight 38s linear -8s infinite; will-change: transform; }
+.nc-ship-left { animation: ncShipLeft 46s linear -19s infinite; will-change: transform; }
+
+.nc-cat-tail { transform-origin: 48px 95px; animation: ncTailWag 5.5s ease-in-out infinite; }
+.nc-cat-ear { transform-origin: 22px -55px; animation: ncEarTwitch 6.5s ease-in-out infinite; }
+.nc-cat-head { transform-origin: 5px -22px; animation: ncHeadLook 8s ease-in-out infinite; }
+
+.nc-moon-halo { transform-origin: 750px 205px; animation: ncMoonPulse 7s ease-in-out infinite; }
+.nc-moon-water { animation: ncTwinkle 6s ease-in-out infinite; }
+.nc-beam-caps-a { animation: ncBeamCapsA 6s ease-in-out infinite; will-change: transform, opacity; }
+.nc-beam-caps-b { animation: ncBeamCapsB 6s ease-in-out infinite; will-change: transform, opacity; }
+.nc-twinkle-a { animation: ncTwinkle 3.2s ease-in-out infinite; }
+.nc-twinkle-b { animation: ncTwinkle 4.4s ease-in-out -1.6s infinite; }
+.nc-blink-a { animation: ncBlink 1.8s ease-in-out infinite; }
+.nc-blink-b { animation: ncBlink 2.3s ease-in-out -0.9s infinite; }
+.nc-ripples { animation: ncRipplesMove 4.2s ease-in-out infinite; will-change: transform; }
+
+.nc-win-fg-1 { animation: ncWinFgFade 3.8s ease-in-out 0s infinite; will-change: opacity; }
+.nc-win-fg-2 { animation: ncWinFgFade 4.6s ease-in-out -2.3s infinite; will-change: opacity; }
+.nc-win-fg-3 { animation: ncWinFgFade 5.4s ease-in-out -1.4s infinite; will-change: opacity; }
+.nc-win-fg-4 { animation: ncWinFgFade 6.2s ease-in-out -4.1s infinite; will-change: opacity; }
+
+.nc-win-bg-1 { animation: ncWinBgFade 4.2s ease-in-out -0.8s infinite; will-change: opacity; }
+.nc-win-bg-2 { animation: ncWinBgFade 5.0s ease-in-out -2.9s infinite; will-change: opacity; }
+.nc-win-bg-3 { animation: ncWinBgFade 5.8s ease-in-out -1.7s infinite; will-change: opacity; }

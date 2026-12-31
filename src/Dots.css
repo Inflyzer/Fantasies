@@ -1,0 +1,26 @@
+.unread-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--t-grad);
+  border: 1.5px solid var(--t-solid);
+  box-shadow: 0 0 8px var(--t-glow-hi);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.chat-icon-wrap .unread-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  pointer-events: none;
+}
+
+.direct-room-card .unread-dot {
+  margin-left: 6px;
+}
+
+.chat-room-top .unread-dot {
+  margin-left: 8px;
+}

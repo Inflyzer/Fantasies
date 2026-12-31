@@ -1,0 +1,258 @@
+.pending-gallery {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: transparent !important;
+  border: none !important;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pending-gallery::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-card);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.pending-audio-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pending-audio-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 12px;
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.pending-audio-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 140px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  background: var(--t-card);
+  box-sizing: border-box;
+}
+
+.pending-audio-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pending-audio-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--t-deep);
+  border: 1px solid var(--t-border);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.pending-audio-inner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pending-audio-uploading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pending-audio-remove {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  padding: 0;
+  margin: 0;
+  border-radius: 12px !important;
+  border: 1px solid var(--t-border) !important;
+  background: var(--t-danger-bg) !important;
+  box-shadow: none !important;
+  color: var(--t-danger-text);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.pending-thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--t-deep);
+  border: 1px solid var(--t-border);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.pending-thumb img,
+.pending-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pending-doc {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--t-text);
+  font-size: 10px;
+}
+
+.pending-doc small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  margin-top: 2px;
+}
+
+.pending-vid-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.pending-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.pending-ring-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pending-ring-svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.pending-ring-bg {
+  stroke: rgba(255, 255, 255, 0.22);
+}
+
+.pending-ring-fg {
+  stroke: var(--c1, #10b981);
+  transition: stroke-dashoffset 120ms linear;
+}
+
+.pending-ring-pct {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.pending-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.pending-bar-fill {
+  height: 100%;
+  background: var(--t-grad);
+}
+
+.pending-remove-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(0, 0, 0, 0.8);
+  color: var(--t-danger-text);
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
