@@ -317,18 +317,19 @@ export function CatBridgeLayer() {
 
       <CatBridgePylonsBack />
 
-      <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
-      <polygon points="325,765 360,765 365,1020 320,1020" fill="#080d1a" />
-      <polygon points="320,635 342,635 345,705 317,705" fill="#0b1121" />
-      <polygon points="410,635 432,635 435,705 407,705" fill="#080d1a" />
-      <polygon points="412,545 426,545 428,592 410,592" fill="#0b1121" />
-      <polygon points="466,545 480,545 482,592 464,592" fill="#080d1a" />
+      <polygon points="180,765 215,765 220,1020 175,1020" fill="#080d1a" />
+      <polygon points="325,765 360,765 365,1020 320,1020" fill="#131e38" />
+      <polygon points="320,635 342,635 345,705 317,705" fill="#080d1a" />
+      <polygon points="410,635 432,635 435,705 407,705" fill="#131e38" />
+      <polygon points="412,545 426,545 428,592 410,592" fill="#080d1a" />
+      <polygon points="466,545 480,545 482,592 464,592" fill="#131e38" />
 
       <polygon points="-316,1020 480,474 522,474 373,1020" fill="#0c1222" />
       <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
-      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#3a4a73" />
-      <polygon points="323,1020 353,1020 521,474 517,474" fill="#2d3b5e" />
+      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#222d4a" />
+      <polygon points="323,1020 353,1020 521,474 517,474" fill="#4f659c" />
+      <line x1="353" y1="1020" x2="521" y2="474" stroke="#9bb8f2" strokeWidth="1.6" opacity="0.65" />
 
       <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
@@ -344,27 +345,27 @@ export function CatBridgeLayer() {
       </g>
 
       <g id="bridge-lights">
-        <line x1="25" y1="795" x2="25" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="25" y1="735" x2="36" y2="735" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="25" y1="795" x2="25" y2="735" stroke="#52627a" strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="25" y1="735" x2="36" y2="735" stroke="#52627a" strokeWidth="3" strokeLinecap="round" />
         <circle cx="38" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
         <circle cx="38" cy="735" r="4.6" fill="#ffe89e" />
 
-        <line x1="168" y1="694" x2="168" y2="648" stroke="#64748b" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="168" y1="648" x2="177" y2="648" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="168" y1="694" x2="168" y2="648" stroke="#52627a" strokeWidth="2.9" strokeLinecap="round" />
+        <line x1="168" y1="648" x2="177" y2="648" stroke="#52627a" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="178" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
         <circle cx="178" cy="648" r="3.7" fill="#ffe89e" />
 
-        <line x1="278" y1="617" x2="278" y2="582" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="278" y1="582" x2="285" y2="582" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="278" y1="617" x2="278" y2="582" stroke="#52627a" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="278" y1="582" x2="285" y2="582" stroke="#52627a" strokeWidth="1.9" strokeLinecap="round" />
         <circle cx="286" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="286" cy="582" r="2.8" fill="#ffe89e" />
 
-        <line x1="362" y1="558" x2="362" y2="532" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="362" y1="532" x2="367" y2="532" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="362" y1="558" x2="362" y2="532" stroke="#52627a" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="362" y1="532" x2="367" y2="532" stroke="#52627a" strokeWidth="1.4" strokeLinecap="round" />
         <circle cx="368" cy="532" r="2.2" fill="#ffe89e" />
 
-        <line x1="425" y1="514" x2="425" y2="496" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="425" y1="496" x2="429" y2="496" stroke="#64748b" strokeWidth="1.1" strokeLinecap="round" />
+        <line x1="425" y1="514" x2="425" y2="496" stroke="#52627a" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="425" y1="496" x2="429" y2="496" stroke="#52627a" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="430" cy="496" r="1.6" fill="#ffe89e" />
 
         <line x1="215" y1="795" x2="215" y2="733" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
@@ -398,27 +399,27 @@ export function CatBridgeLayer() {
         <circle cx="460" cy="496" r="1.5" fill="#ffe89e" />
         <circle cx="468" cy="496" r="1.5" fill="#ffe89e" />
 
-        <line x1="406" y1="795" x2="406" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="406" y1="735" x2="395" y2="735" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="406" y1="795" x2="406" y2="735" stroke="#8aa2c9" strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="406" y1="735" x2="395" y2="735" stroke="#8aa2c9" strokeWidth="3" strokeLinecap="round" />
         <circle cx="393" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
         <circle cx="393" cy="735" r="4.6" fill="#ffe89e" />
 
-        <line x1="442" y1="694" x2="442" y2="648" stroke="#64748b" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="442" y1="648" x2="433" y2="648" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="442" y1="694" x2="442" y2="648" stroke="#8aa2c9" strokeWidth="2.9" strokeLinecap="round" />
+        <line x1="442" y1="648" x2="433" y2="648" stroke="#8aa2c9" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="432" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
         <circle cx="432" cy="648" r="3.7" fill="#ffe89e" />
 
-        <line x1="469" y1="617" x2="469" y2="582" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="469" y1="582" x2="462" y2="582" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="469" y1="617" x2="469" y2="582" stroke="#8aa2c9" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="469" y1="582" x2="462" y2="582" stroke="#8aa2c9" strokeWidth="1.9" strokeLinecap="round" />
         <circle cx="461" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="461" cy="582" r="2.8" fill="#ffe89e" />
 
-        <line x1="490" y1="558" x2="490" y2="532" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="490" y1="532" x2="485" y2="532" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="490" y1="558" x2="490" y2="532" stroke="#8aa2c9" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="490" y1="532" x2="485" y2="532" stroke="#8aa2c9" strokeWidth="1.4" strokeLinecap="round" />
         <circle cx="484" cy="532" r="2.2" fill="#ffe89e" />
 
-        <line x1="505" y1="514" x2="505" y2="496" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="505" y1="496" x2="501" y2="496" stroke="#64748b" strokeWidth="1.1" strokeLinecap="round" />
+        <line x1="505" y1="514" x2="505" y2="496" stroke="#8aa2c9" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="505" y1="496" x2="501" y2="496" stroke="#8aa2c9" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
       </g>
 
