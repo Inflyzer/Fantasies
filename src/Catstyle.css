@@ -4,14 +4,14 @@
   display: block;
 }
 
-@keyframes ncCloud1 {
-  0% { transform: translate3d(-220px, 0, 0); }
-  100% { transform: translate3d(1200px, 0, 0); }
+@keyframes ncCloudRight {
+  0% { transform: translate3d(-260px, 0, 0); }
+  100% { transform: translate3d(1220px, 0, 0); }
 }
 
-@keyframes ncCloud2 {
-  0% { transform: translate3d(1180px, 0, 0); }
-  100% { transform: translate3d(-240px, 0, 0); }
+@keyframes ncCloudLeft {
+  0% { transform: translate3d(1200px, 0, 0); }
+  100% { transform: translate3d(-280px, 0, 0); }
 }
 
 @keyframes ncPlane1 {
@@ -135,9 +135,14 @@
   82%, 100% { opacity: 0.38; }
 }
 
-.nc-cloud-1 { animation: ncCloud1 68s linear infinite; will-change: transform; }
-.nc-cloud-2 { animation: ncCloud2 82s linear infinite; will-change: transform; }
-.nc-cloud-3 { animation: ncCloud1 54s linear -18s infinite; will-change: transform; }
+.nc-cloud-1 { animation: ncCloudRight 68s linear -12s infinite; will-change: transform; }
+.nc-cloud-2 { animation: ncCloudLeft 82s linear -34s infinite; will-change: transform; }
+.nc-cloud-3 { animation: ncCloudRight 54s linear -24s infinite; will-change: transform; }
+.nc-cloud-4 { animation: ncCloudLeft 94s linear -18s infinite; will-change: transform; }
+.nc-cloud-5 { animation: ncCloudRight 76s linear -49s infinite; will-change: transform; }
+.nc-cloud-6 { animation: ncCloudLeft 62s linear -41s infinite; will-change: transform; }
+.nc-cloud-7 { animation: ncCloudRight 88s linear -61s infinite; will-change: transform; }
+.nc-cloud-8 { animation: ncCloudLeft 72s linear -9s infinite; will-change: transform; }
 
 .nc-plane-1 { animation: ncPlane1 26s linear infinite; will-change: transform; }
 .nc-plane-2 { animation: ncPlane2 34s linear infinite; will-change: transform; }

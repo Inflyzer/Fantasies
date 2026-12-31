@@ -112,6 +112,14 @@ export function CatSkyLayer() {
         </g>
       </g>
 
+      {/* Верхние облака позади Сатурна */}
+      <g opacity="0.54" className="nc-cloud-4" filter="url(#softCloudBlur)">
+        <path d="M 10 88 Q 48 64 96 72 Q 142 52 192 70 Q 238 72 258 92 L 4 92 Z" fill="#1e3163" />
+      </g>
+      <g opacity="0.48" className="nc-cloud-5" filter="url(#softCloudBlur)">
+        <path d="M 15 112 Q 55 86 105 94 Q 150 76 198 95 Q 235 98 245 115 L 8 115 Z" fill="#253b73" />
+      </g>
+
       <g id="moon">
         <circle cx="750" cy="205" r="420" fill="url(#moonWide)" className="nc-moon-halo" />
         <circle cx="750" cy="205" r="265" fill="url(#moonHalo)" className="nc-moon-halo" />
@@ -163,9 +171,12 @@ export function CatSkyLayer() {
         <circle cx="95" cy="1.2" r="2.2" fill="#e0f7ff" />
       </g>
 
-      {/* Видимые облака с мягко растушёванными краями */}
+      {/* Средний ярус облаков */}
       <g opacity="0.68" className="nc-cloud-1" filter="url(#softCloudBlur)">
         <path d="M 20 130 Q 45 100 85 108 Q 115 80 160 98 Q 200 95 220 125 Q 250 132 245 150 L 10 150 Q -5 138 20 130 Z" fill="#283e78" />
+      </g>
+      <g opacity="0.6" className="nc-cloud-6" filter="url(#softCloudBlur)">
+        <path d="M 18 175 Q 52 146 98 156 Q 140 132 190 152 Q 232 154 248 178 L 12 178 Z" fill="#2c4482" />
       </g>
       <g opacity="0.58" className="nc-cloud-2" filter="url(#softCloudBlur)">
         <path d="M 15 265 Q 50 235 95 245 Q 135 215 185 238 Q 230 238 250 265 L 5 265 Z" fill="#30488a" />
@@ -258,8 +269,15 @@ export function CatSkyLayer() {
         <circle cx="-3.5" cy="1.2" r="1.6" fill="#ffffff" className="nc-blink-b" />
       </g>
 
+      {/* Нижний ярус облаков переднего плана */}
       <g opacity="0.72" className="nc-cloud-3" filter="url(#softCloudBlur)">
         <path d="M 30 225 Q 65 190 115 202 Q 160 172 215 195 Q 265 192 290 225 Q 315 235 305 248 L 15 248 Q 0 236 30 225 Z" fill="#23376b" />
+      </g>
+      <g opacity="0.64" className="nc-cloud-7" filter="url(#softCloudBlur)">
+        <path d="M 12 204 Q 44 176 88 184 Q 128 164 175 182 Q 214 184 228 206 L 6 206 Z" fill="#283e78" />
+      </g>
+      <g opacity="0.62" className="nc-cloud-8" filter="url(#softCloudBlur)">
+        <path d="M 22 288 Q 62 256 112 266 Q 158 242 210 264 Q 256 266 274 290 L 10 290 Z" fill="#1e3163" />
       </g>
     </g>
   );
