@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { BridgeGoldenGateStructure } from './Bridgelights';
+import { BridgeTrafficLayer } from './Bridgetraffic';
 
 interface LaneSpec {
   id: string;
@@ -20,8 +21,6 @@ interface LaneSpec {
 
 type VehicleKind = 'car' | 'truck' | 'bus';
 
-const DARK_BODY = '#131c2e';
-const LIGHT_BODY = '#3b4963';
 const SLOTS_PER_LANE = 3;
 
 const LANES: LaneSpec[] = [
@@ -107,10 +106,7 @@ interface DashPoly {
 
 function easeProgress(u: number, dir: 'away' | 'toward'): number {
   const c = Math.max(0, Math.min(1, u));
-  if (dir === 'away') {
-    return 1 - Math.pow(1 - c, 2.35);
-  }
-  return Math.pow(c, 2.35);
+  return dir === 'away' ? 1 - Math.pow(1 - c, 2.35) : Math.pow(c, 2.35);
 }
 
 function randBetween(min: number, max: number): number {
@@ -125,12 +121,7 @@ function pickVehicleKind(lane: LaneSpec, allowHeavy: boolean): VehicleKind {
   return 'car';
 }
 
-function buildPerspectiveDashes(
-  xNear: number,
-  yNear: number,
-  xFar: number,
-  yFar: number
-): DashPoly[] {
+function buildPerspectiveDashes(xNear: number, yNear: number, xFar: number, yFar: number): DashPoly[] {
   const result: DashPoly[] = [];
   const stepCycle = 0.044;
   const dashRatio = 0.46;
@@ -147,9 +138,7 @@ function buildPerspectiveDashes(
 
     const w0 = 3.2 * (1 - p0) + 0.35 * p0;
     const w1 = 3.2 * (1 - p1) + 0.35 * p1;
-
     const fade = u0 > 0.78 ? Math.max(0.12, 1 - (u0 - 0.78) / 0.2) : 1;
-    const opacity = Number((0.72 * fade).toFixed(3));
 
     const pts = [
       `${(cx0 - w0).toFixed(2)},${cy0.toFixed(2)}`,
@@ -158,9 +147,8 @@ function buildPerspectiveDashes(
       `${(cx1 - w1).toFixed(2)},${cy1.toFixed(2)}`,
     ].join(' ');
 
-    result.push({ points: pts, opacity });
+    result.push({ points: pts, opacity: Number((0.72 * fade).toFixed(3)) });
   }
-
   return result;
 }
 
@@ -173,9 +161,10 @@ export function CatBridgeLayer() {
   const busLightRefs = useRef<Record<string, SVGGElement | null>>({});
 
   const laneMarkings = useMemo(() => {
-    const leftDashes = buildPerspectiveDashes(-138, 1020, 491, 474);
-    const rightDashes = buildPerspectiveDashes(173, 1020, 509, 474);
-    return [...leftDashes, ...rightDashes];
+    return [
+      ...buildPerspectiveDashes(-138, 1020, 491, 474),
+      ...buildPerspectiveDashes(173, 1020, 509, 474),
+    ];
   }, []);
 
   useEffect(() => {
@@ -185,74 +174,41 @@ export function CatBridgeLayer() {
     const states: Record<string, VehicleState[]> = {};
     for (const lane of LANES) {
       const slot0Kind = pickVehicleKind(lane, true);
-      const slot0Dur =
-        slot0Kind === 'car'
-          ? randBetween(lane.minDurCar, lane.maxDurCar)
-          : randBetween(lane.minDurHeavy, lane.maxDurHeavy);
-      const slot0Start = now0 - slot0Dur * randBetween(0.62, 0.78);
+      const slot0Dur = slot0Kind === 'car'
+        ? randBetween(lane.minDurCar, lane.maxDurCar)
+        : randBetween(lane.minDurHeavy, lane.maxDurHeavy);
 
       const slot1Kind = pickVehicleKind(lane, slot0Kind === 'car');
-      const slot1Min = slot1Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
-      const slot1Max = slot1Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
-      const slot1Dur = randBetween(slot1Min, slot1Max);
-      const slot1Start = now0 - slot1Dur * randBetween(0.22, 0.38);
+      const slot1Dur = randBetween(
+        slot1Kind === 'car' ? lane.minDurCar : lane.minDurHeavy,
+        slot1Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy
+      );
 
       const slot2Kind = pickVehicleKind(lane, slot1Kind === 'car');
-      const slot2Min = slot2Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
-      const slot2Max = slot2Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
-      const slot2Dur = randBetween(slot2Min, slot2Max);
+      const slot2Dur = randBetween(
+        slot2Kind === 'car' ? lane.minDurCar : lane.minDurHeavy,
+        slot2Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy
+      );
       const slot2Start = now0 + randBetween(0.2, 1.4);
 
       states[lane.id] = [
-        {
-          kind: slot0Kind,
-          isLight: Math.random() < 0.45,
-          active: true,
-          startTime: slot0Start,
-          duration: slot0Dur,
-          nextLaunchTime: 0,
-        },
-        {
-          kind: slot1Kind,
-          isLight: Math.random() < 0.45,
-          active: true,
-          startTime: slot1Start,
-          duration: slot1Dur,
-          nextLaunchTime: 0,
-        },
-        {
-          kind: slot2Kind,
-          isLight: Math.random() < 0.45,
-          active: false,
-          startTime: slot2Start,
-          duration: slot2Dur,
-          nextLaunchTime: slot2Start,
-        },
+        { kind: slot0Kind, isLight: Math.random() < 0.45, active: true, startTime: now0 - slot0Dur * randBetween(0.62, 0.78), duration: slot0Dur, nextLaunchTime: 0 },
+        { kind: slot1Kind, isLight: Math.random() < 0.45, active: true, startTime: now0 - slot1Dur * randBetween(0.22, 0.38), duration: slot1Dur, nextLaunchTime: 0 },
+        { kind: slot2Kind, isLight: Math.random() < 0.45, active: false, startTime: slot2Start, duration: slot2Dur, nextLaunchTime: slot2Start },
       ];
     }
 
     const hideAllForSlot = (key: string) => {
-      const a = carDarkRefs.current[key];
-      const b = carLightRefs.current[key];
-      const c = truckDarkRefs.current[key];
-      const d = truckLightRefs.current[key];
-      const e = busDarkRefs.current[key];
-      const f = busLightRefs.current[key];
-      if (a) a.style.opacity = '0';
-      if (b) b.style.opacity = '0';
-      if (c) c.style.opacity = '0';
-      if (d) d.style.opacity = '0';
-      if (e) e.style.opacity = '0';
-      if (f) f.style.opacity = '0';
+      const refs = [carDarkRefs, carLightRefs, truckDarkRefs, truckLightRefs, busDarkRefs, busLightRefs];
+      for (const r of refs) {
+        const el = r.current[key];
+        if (el) el.style.opacity = '0';
+      }
     };
 
     const getActiveEl = (key: string, v: VehicleState) => {
-      if (v.kind === 'bus') {
-        return v.isLight ? busLightRefs.current[key] : busDarkRefs.current[key];
-      }
-      if (v.kind === 'truck') {
-        return v.isLight ? truckLightRefs.current[key] : truckDarkRefs.current[key];
-      }
+      if (v.kind === 'bus') return v.isLight ? busLightRefs.current[key] : busDarkRefs.current[key];
+      if (v.kind === 'truck') return v.isLight ? truckLightRefs.current[key] : truckDarkRefs.current[key];
       return v.isLight ? carLightRefs.current[key] : carDarkRefs.current[key];
     };
 
@@ -275,9 +231,7 @@ export function CatBridgeLayer() {
 
         let latestLead: VehicleState | null = null;
         for (const o of others) {
-          if (!latestLead || o.startTime > latestLead.startTime) {
-            latestLead = o;
-          }
+          if (!latestLead || o.startTime > latestLead.startTime) latestLead = o;
         }
 
         const allowHeavy = !latestLead || latestLead.kind === 'car';
@@ -293,9 +247,7 @@ export function CatBridgeLayer() {
             v.nextLaunchTime = otherEnd + minHeadway - maxD;
             return;
           }
-          if (dur < minAllowedDur) {
-            dur = randBetween(Math.max(minD, minAllowedDur), maxD);
-          }
+          if (dur < minAllowedDur) dur = randBetween(Math.max(minD, minAllowedDur), maxD);
         }
 
         v.kind = nextKind;
@@ -319,11 +271,8 @@ export function CatBridgeLayer() {
       const scale = lane.startScale + (lane.endScale - lane.startScale) * p;
 
       let alpha = 1;
-      if (lane.dir === 'away') {
-        if (rawU > 0.9) alpha = Math.max(0, 1 - (rawU - 0.9) / 0.1);
-      } else {
-        if (rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
-      }
+      if (lane.dir === 'away' && rawU > 0.9) alpha = Math.max(0, 1 - (rawU - 0.9) / 0.1);
+      else if (lane.dir === 'toward' && rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
 
       hideAllForSlot(key);
       const activeEl = getActiveEl(key, v);
@@ -336,10 +285,7 @@ export function CatBridgeLayer() {
     const tick = (nowMs: number) => {
       const t = nowMs / 1000;
       for (const lane of LANES) {
-        const list = states[lane.id];
-        for (let i = 0; i < SLOTS_PER_LANE; i++) {
-          updateVehicle(lane, list[i], i, t);
-        }
+        for (let i = 0; i < SLOTS_PER_LANE; i++) updateVehicle(lane, states[lane.id][i], i, t);
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -362,7 +308,6 @@ export function CatBridgeLayer() {
         </linearGradient>
       </defs>
 
-      {/* Полотно моста и боковые отбойники в терракотовом цвете Золотых Ворот */}
       <polygon points="-316,1020 480,474 522,474 373,1020" fill="#2b0c09" />
       <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
@@ -373,271 +318,23 @@ export function CatBridgeLayer() {
 
       <g id="bridge-lane-markings">
         {laneMarkings.map((dash, idx) => (
-          <polygon
-            key={idx}
-            points={dash.points}
-            fill="#cbd5e1"
-            opacity={dash.opacity}
-          />
+          <polygon key={idx} points={dash.points} fill="#cbd5e1" opacity={dash.opacity} />
         ))}
       </g>
 
-      {/* Пилоны, тросы, ванты и водные опоры Золотых Ворот */}
       <BridgeGoldenGateStructure />
 
-      {/* Уличные фонари вдоль пролётов */}
-      <g id="bridge-lights">
-        <line x1="25" y1="795" x2="25" y2="735" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="25" y1="735" x2="36" y2="735" stroke="#9a3412" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="38" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
-        <circle cx="38" cy="735" r="4.6" fill="#ffe89e" />
-
-        <line x1="168" y1="694" x2="168" y2="648" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="168" y1="648" x2="177" y2="648" stroke="#9a3412" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="178" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
-        <circle cx="178" cy="648" r="3.7" fill="#ffe89e" />
-
-        <line x1="278" y1="617" x2="278" y2="582" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="278" y1="582" x2="285" y2="582" stroke="#9a3412" strokeWidth="1.9" strokeLinecap="round" />
-        <circle cx="286" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
-        <circle cx="286" cy="582" r="2.8" fill="#ffe89e" />
-
-        <line x1="362" y1="558" x2="362" y2="532" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="362" y1="532" x2="367" y2="532" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="368" cy="532" r="2.2" fill="#ffe89e" />
-
-        <line x1="425" y1="514" x2="425" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="425" y1="496" x2="429" y2="496" stroke="#9a3412" strokeWidth="1.1" strokeLinecap="round" />
-        <circle cx="430" cy="496" r="1.6" fill="#ffe89e" />
-
-        <line x1="215" y1="795" x2="215" y2="733" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="205" y1="733" x2="225" y2="733" stroke="#9a3412" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="204" cy="733" r="8" fill="#ffe89e" opacity="0.26" />
-        <circle cx="204" cy="733" r="4.2" fill="#ffe89e" />
-        <circle cx="226" cy="733" r="8" fill="#ffe89e" opacity="0.26" />
-        <circle cx="226" cy="733" r="4.2" fill="#ffe89e" />
-
-        <line x1="305" y1="694" x2="305" y2="646" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="297" y1="646" x2="313" y2="646" stroke="#9a3412" strokeWidth="2.3" strokeLinecap="round" />
-        <circle cx="296" cy="646" r="6.2" fill="#ffe89e" opacity="0.26" />
-        <circle cx="296" cy="646" r="3.4" fill="#ffe89e" />
-        <circle cx="314" cy="646" r="6.2" fill="#ffe89e" opacity="0.26" />
-        <circle cx="314" cy="646" r="3.4" fill="#ffe89e" />
-
-        <line x1="373" y1="617" x2="373" y2="581" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="367" y1="581" x2="379" y2="581" stroke="#9a3412" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="366" cy="581" r="4.8" fill="#ffe89e" opacity="0.24" />
-        <circle cx="366" cy="581" r="2.6" fill="#ffe89e" />
-        <circle cx="380" cy="581" r="4.8" fill="#ffe89e" opacity="0.24" />
-        <circle cx="380" cy="581" r="2.6" fill="#ffe89e" />
-
-        <line x1="425" y1="558" x2="425" y2="531" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="421" y1="531" x2="429" y2="531" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="420" cy="531" r="2" fill="#ffe89e" />
-        <circle cx="430" cy="531" r="2" fill="#ffe89e" />
-
-        <line x1="464" y1="514" x2="464" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="461" y1="496" x2="467" y2="496" stroke="#9a3412" strokeWidth="1" strokeLinecap="round" />
-        <circle cx="460" cy="496" r="1.5" fill="#ffe89e" />
-        <circle cx="468" cy="496" r="1.5" fill="#ffe89e" />
-
-        <line x1="406" y1="795" x2="406" y2="735" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="406" y1="735" x2="395" y2="735" stroke="#9a3412" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="393" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
-        <circle cx="393" cy="735" r="4.6" fill="#ffe89e" />
-
-        <line x1="442" y1="694" x2="442" y2="648" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="442" y1="648" x2="433" y2="648" stroke="#9a3412" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="432" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
-        <circle cx="432" cy="648" r="3.7" fill="#ffe89e" />
-
-        <line x1="469" y1="617" x2="469" y2="582" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="469" y1="582" x2="462" y2="582" stroke="#9a3412" strokeWidth="1.9" strokeLinecap="round" />
-        <circle cx="461" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
-        <circle cx="461" cy="582" r="2.8" fill="#ffe89e" />
-
-        <line x1="490" y1="558" x2="490" y2="532" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="490" y1="532" x2="485" y2="532" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="484" cy="532" r="2.2" fill="#ffe89e" />
-
-        <line x1="505" y1="514" x2="505" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="505" y1="496" x2="501" y2="496" stroke="#9a3412" strokeWidth="1.1" strokeLinecap="round" />
-        <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
-      </g>
-
-      {/* Попутные полосы 1 и 2 */}
-      {awayLanes.map((laneId) =>
-        slotIndices.map((idx) => {
-          const key = `${laneId}_${idx}`;
-          return (
-            <React.Fragment key={key}>
-              <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.95" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-                <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-                <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={LIGHT_BODY} />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={DARK_BODY} />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#e0f2fe" strokeWidth="1.3" opacity="0.9" strokeLinecap="round" />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-
-              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
-                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#ffffff" strokeWidth="1.3" opacity="0.95" strokeLinecap="round" />
-                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-              </g>
-            </React.Fragment>
-          );
-        })
-      )}
-
-      {/* Встречные полосы 3 и 4 */}
-      {towardLanes.map((laneId) =>
-        slotIndices.map((idx) => {
-          const key = `${laneId}_${idx}`;
-          return (
-            <React.Fragment key={key}>
-              <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
-                <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-                <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-                <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-                <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-              </g>
-
-              <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
-                <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
-                <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
-                <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
-                <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.95" strokeLinecap="round" />
-                <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-                <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-                <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-                <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-              </g>
-
-              <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
-                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="-10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-                <circle cx="-10" cy="-2.5" r="3" fill="#fff9d6" />
-                <circle cx="10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-                <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
-              </g>
-
-              <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.94" />
-                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="-10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-                <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
-                <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-                <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
-              </g>
-
-              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
-                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
-                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="-10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-                <circle cx="-10" cy="-2.5" r="3" fill="#fff9d6" />
-                <circle cx="10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-                <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
-              </g>
-
-              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
-                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.94" />
-                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-                <circle cx="-10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-                <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
-                <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-                <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
-              </g>
-            </React.Fragment>
-          );
-        })
-      )}
+      <BridgeTrafficLayer
+        awayLanes={awayLanes}
+        towardLanes={towardLanes}
+        slotIndices={slotIndices}
+        carDarkRefs={carDarkRefs}
+        carLightRefs={carLightRefs}
+        truckDarkRefs={truckDarkRefs}
+        truckLightRefs={truckLightRefs}
+        busDarkRefs={busDarkRefs}
+        busLightRefs={busLightRefs}
+      />
     </g>
   );
 }
