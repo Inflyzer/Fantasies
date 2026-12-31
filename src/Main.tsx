@@ -9,6 +9,7 @@ import './Feedcards.css';
 import './Roomstyle.css';
 import './Dots.css';
 import './Formstyle.css';
+import './Modeswitch.css';
 import './Liststyle.css';
 import './Chatstyle.css';
 import './Composer.css';

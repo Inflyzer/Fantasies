@@ -93,7 +93,7 @@ export default function Floorcard({
             type="button"
             role="switch"
             aria-checked={isAny}
-            className={`floor-mode-switch ${isAny ? 'is-any' : ''}`}
+            className={`floor-mode-window ${isAny ? 'is-any' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               onToggleMode();
@@ -104,9 +104,11 @@ export default function Floorcard({
                 : 'Нужно пройти все блоки этажа'
             }
           >
-            <span className="floor-mode-thumb" aria-hidden="true" />
-            <span className={`floor-mode-opt ${!isAny ? 'is-selected' : ''}`}>Все</span>
-            <span className={`floor-mode-opt ${isAny ? 'is-selected' : ''}`}>Один из</span>
+            <span className="floor-mode-shuttle" aria-hidden="true">
+              <span className="floor-mode-side">Все</span>
+              <span className="floor-mode-knob" />
+              <span className="floor-mode-side">Один из</span>
+            </span>
           </button>
         </div>
         {totalFloors > 1 && (
