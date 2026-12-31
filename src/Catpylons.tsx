@@ -20,6 +20,34 @@ function quadPoint(
   return [x, y];
 }
 
+function buildTaperedCable(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  wStart: number,
+  wEnd: number,
+  steps = 22
+): string {
+  const topPts: string[] = [];
+  const botPts: string[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const [x, y] = quadPoint(p0, p1, p2, t);
+    const tx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+    const ty = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    const halfW = (wStart + (wEnd - wStart) * t) / 2;
+
+    topPts.push(`${(x + nx * halfW).toFixed(2)},${(y + ny * halfW).toFixed(2)}`);
+    botPts.unshift(`${(x - nx * halfW).toFixed(2)},${(y - ny * halfW).toFixed(2)}`);
+  }
+
+  return [...topPts, ...botPts].join(' ');
+}
+
 const L_NEAR_BASE_X = 54;
 const L_NEAR_BASE_Y = 774;
 const L_NEAR_TOP: [number, number] = [54, 396];
@@ -51,54 +79,63 @@ const R_END_CTRL: [number, number] = [503, 464];
 export function CatBridgePylonsBack() {
   const { frontHangers, midHangers, endHangers } = useMemo(() => {
     const front: Hanger[] = [];
-    for (const t of [0.2, 0.36, 0.52, 0.68, 0.84]) {
+    for (const t of [0.18, 0.34, 0.5, 0.66, 0.82]) {
       const [x, yTop] = quadPoint(L_FRONT_ANCHOR, L_FRONT_CTRL, L_NEAR_TOP, t);
       const yBot = L_FRONT_ANCHOR[1] + (L_NEAR_BASE_Y - L_FRONT_ANCHOR[1]) * t;
       front.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: Number((1.75 - t * 0.3).toFixed(2)),
-        op: 0.78,
+        w: Number((2.4 - t * 0.7).toFixed(2)),
+        op: Number((0.86 - t * 0.06).toFixed(2)),
       });
     }
 
     const mid: Hanger[] = [];
-    for (const t of [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.93]) {
+    for (const t of [0.1, 0.21, 0.32, 0.43, 0.54, 0.65, 0.76, 0.86, 0.94]) {
       const [x, yTop] = quadPoint(L_NEAR_TOP, L_MID_CTRL, L_FAR_TOP, t);
       const yBot = L_NEAR_BASE_Y + (L_FAR_BASE_Y - L_NEAR_BASE_Y) * t;
       mid.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: Number((1.4 - t * 0.45).toFixed(2)),
-        op: 0.72,
+        w: Number((1.65 - t * 0.7).toFixed(2)),
+        op: Number((0.78 - t * 0.14).toFixed(2)),
       });
     }
 
     const end: Hanger[] = [];
-    for (const t of [0.22, 0.46, 0.7]) {
+    for (const t of [0.18, 0.38, 0.58, 0.76]) {
       const [x, yTop] = quadPoint(L_FAR_TOP, L_END_CTRL, L_END_ANCHOR, t);
       const yBot = L_FAR_BASE_Y + (L_END_ANCHOR[1] - L_FAR_BASE_Y) * t;
       end.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: 0.85,
-        op: 0.58,
+        w: Number((0.9 - t * 0.38).toFixed(2)),
+        op: Number((0.62 - t * 0.18).toFixed(2)),
       });
     }
 
     return { frontHangers: front, midHangers: mid, endHangers: end };
   }, []);
 
-  const endCableD = `M ${L_FAR_TOP[0]} ${L_FAR_TOP[1]} Q ${L_END_CTRL[0]} ${L_END_CTRL[1]} ${L_END_ANCHOR[0]} ${L_END_ANCHOR[1]}`;
-  const midCableD = `M ${L_NEAR_TOP[0]} ${L_NEAR_TOP[1]} Q ${L_MID_CTRL[0]} ${L_MID_CTRL[1]} ${L_FAR_TOP[0]} ${L_FAR_TOP[1]}`;
-  const frontCableD = `M ${L_FRONT_ANCHOR[0]} ${L_FRONT_ANCHOR[1]} Q ${L_FRONT_CTRL[0]} ${L_FRONT_CTRL[1]} ${L_NEAR_TOP[0]} ${L_NEAR_TOP[1]}`;
+  const endCablePts = useMemo(
+    () => buildTaperedCable(L_FAR_TOP, L_END_CTRL, L_END_ANCHOR, 2.0, 0.8, 16),
+    []
+  );
+  const midCablePts = useMemo(
+    () => buildTaperedCable(L_NEAR_TOP, L_MID_CTRL, L_FAR_TOP, 3.4, 2.0, 24),
+    []
+  );
+  const frontCablePts = useMemo(
+    () => buildTaperedCable(L_FRONT_ANCHOR, L_FRONT_CTRL, L_NEAR_TOP, 5.4, 3.4, 20),
+    []
+  );
 
   return (
     <g id="bridge-pylons-back">
-      {/* 1. Дальний пролёт левого борта (идёт ЗА дальний пилон) */}
+      {/* 1. Дальний пролёт левого борта (за дальним пилоном) */}
       {endHangers.map((h, idx) => (
         <line
           key={`leh-${idx}`}
@@ -112,16 +149,9 @@ export function CatBridgePylonsBack() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={endCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="2.1"
-        opacity="0.82"
-        strokeLinecap="round"
-      />
+      <polygon points={endCablePts} fill="#93c5fd" opacity="0.78" />
 
-      {/* 2. Левый дальний пилон (перекрывает дальний трос, но сам находится за средним) */}
+      {/* 2. Левый дальний пилон */}
       <polygon
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 8},${L_FAR_BASE_Y + 66} ${L_FAR_BASE_X - 8},${L_FAR_BASE_Y + 66}`}
         fill="#0d1529"
@@ -172,7 +202,7 @@ export function CatBridgePylonsBack() {
       <circle cx={L_FAR_TOP[0]} cy={L_FAR_TOP[1] - 15} r="3.2" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
       <circle cx={L_FAR_TOP[0]} cy={L_FAR_TOP[1] - 15} r="1.7" fill="#ff3b5c" className="nc-blink-a" />
 
-      {/* 3. Средний пролёт левого борта (ПЕРЕД дальним пилоном, но ЗА ближним) */}
+      {/* 3. Средний пролёт левого борта (перед дальним пилоном, но за ближним) */}
       {midHangers.map((h, idx) => (
         <line
           key={`lmh-${idx}`}
@@ -186,16 +216,9 @@ export function CatBridgePylonsBack() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={midCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="2.8"
-        opacity="0.88"
-        strokeLinecap="round"
-      />
+      <polygon points={midCablePts} fill="#93c5fd" opacity="0.88" />
 
-      {/* 4. Левый ближний пилон (перекрывает средний пролёт, но сам за передним) */}
+      {/* 4. Левый ближний пилон */}
       <polygon
         points={`${L_NEAR_BASE_X - 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116} ${L_NEAR_BASE_X - 15},${L_NEAR_BASE_Y + 116}`}
         fill="#0e162b"
@@ -250,7 +273,7 @@ export function CatBridgePylonsBack() {
       <circle cx={L_NEAR_TOP[0]} cy={L_NEAR_TOP[1] - 26} r="5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
       <circle cx={L_NEAR_TOP[0]} cy={L_NEAR_TOP[1] - 26} r="2.6" fill="#ff3b5c" className="nc-blink-b" />
 
-      {/* 5. Передний пролёт левого борта (ПЕРЕД ближним пилоном — ближе всех к зрителю) */}
+      {/* 5. Передний пролёт левого борта (перед ближним пилоном) */}
       {frontHangers.map((h, idx) => (
         <line
           key={`lfh-${idx}`}
@@ -264,14 +287,7 @@ export function CatBridgePylonsBack() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={frontCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="3.4"
-        opacity="0.94"
-        strokeLinecap="round"
-      />
+      <polygon points={frontCablePts} fill="#93c5fd" opacity="0.95" />
     </g>
   );
 }
@@ -279,54 +295,63 @@ export function CatBridgePylonsBack() {
 export function CatBridgePylonsFront() {
   const { frontHangers, midHangers, endHangers } = useMemo(() => {
     const front: Hanger[] = [];
-    for (const t of [0.2, 0.36, 0.52, 0.68, 0.84]) {
+    for (const t of [0.18, 0.34, 0.5, 0.66, 0.82]) {
       const [x, yTop] = quadPoint(R_FRONT_ANCHOR, R_FRONT_CTRL, R_NEAR_TOP, t);
       const yBot = R_FRONT_ANCHOR[1] + (R_NEAR_BASE_Y - R_FRONT_ANCHOR[1]) * t;
       front.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: Number((1.75 - t * 0.3).toFixed(2)),
-        op: 0.8,
+        w: Number((2.4 - t * 0.7).toFixed(2)),
+        op: Number((0.88 - t * 0.06).toFixed(2)),
       });
     }
 
     const mid: Hanger[] = [];
-    for (const t of [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.93]) {
+    for (const t of [0.1, 0.21, 0.32, 0.43, 0.54, 0.65, 0.76, 0.86, 0.94]) {
       const [x, yTop] = quadPoint(R_NEAR_TOP, R_MID_CTRL, R_FAR_TOP, t);
       const yBot = R_NEAR_BASE_Y + (R_FAR_BASE_Y - R_NEAR_BASE_Y) * t;
       mid.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: Number((1.4 - t * 0.45).toFixed(2)),
-        op: 0.74,
+        w: Number((1.65 - t * 0.7).toFixed(2)),
+        op: Number((0.8 - t * 0.14).toFixed(2)),
       });
     }
 
     const end: Hanger[] = [];
-    for (const t of [0.22, 0.46, 0.7]) {
+    for (const t of [0.18, 0.38, 0.58, 0.76]) {
       const [x, yTop] = quadPoint(R_FAR_TOP, R_END_CTRL, R_END_ANCHOR, t);
       const yBot = R_FAR_BASE_Y + (R_END_ANCHOR[1] - R_FAR_BASE_Y) * t;
       end.push({
         x: Number(x.toFixed(1)),
         yTop: Number(yTop.toFixed(1)),
         yBot: Number(yBot.toFixed(1)),
-        w: 0.85,
-        op: 0.6,
+        w: Number((0.9 - t * 0.38).toFixed(2)),
+        op: Number((0.64 - t * 0.18).toFixed(2)),
       });
     }
 
     return { frontHangers: front, midHangers: mid, endHangers: end };
   }, []);
 
-  const endCableD = `M ${R_FAR_TOP[0]} ${R_FAR_TOP[1]} Q ${R_END_CTRL[0]} ${R_END_CTRL[1]} ${R_END_ANCHOR[0]} ${R_END_ANCHOR[1]}`;
-  const midCableD = `M ${R_NEAR_TOP[0]} ${R_NEAR_TOP[1]} Q ${R_MID_CTRL[0]} ${R_MID_CTRL[1]} ${R_FAR_TOP[0]} ${R_FAR_TOP[1]}`;
-  const frontCableD = `M ${R_FRONT_ANCHOR[0]} ${R_FRONT_ANCHOR[1]} Q ${R_FRONT_CTRL[0]} ${R_FRONT_CTRL[1]} ${R_NEAR_TOP[0]} ${R_NEAR_TOP[1]}`;
+  const endCablePts = useMemo(
+    () => buildTaperedCable(R_FAR_TOP, R_END_CTRL, R_END_ANCHOR, 2.0, 0.8, 16),
+    []
+  );
+  const midCablePts = useMemo(
+    () => buildTaperedCable(R_NEAR_TOP, R_MID_CTRL, R_FAR_TOP, 3.4, 2.0, 24),
+    []
+  );
+  const frontCablePts = useMemo(
+    () => buildTaperedCable(R_FRONT_ANCHOR, R_FRONT_CTRL, R_NEAR_TOP, 5.4, 3.4, 20),
+    []
+  );
 
   return (
     <g id="bridge-pylons-front">
-      {/* 1. Дальний пролёт правого борта (идёт ЗА дальний пилон) */}
+      {/* 1. Дальний пролёт правого борта (за дальним пилоном) */}
       {endHangers.map((h, idx) => (
         <line
           key={`reh-${idx}`}
@@ -340,16 +365,9 @@ export function CatBridgePylonsFront() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={endCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="2.1"
-        opacity="0.82"
-        strokeLinecap="round"
-      />
+      <polygon points={endCablePts} fill="#93c5fd" opacity="0.8" />
 
-      {/* 2. Правый дальний пилон (перекрывает дальний пролёт, но находится за средним) */}
+      {/* 2. Правый дальний пилон */}
       <g id="right-far-pylon">
         <polygon
           points={`${R_FAR_BASE_X - 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 6},${R_FAR_BASE_Y} ${R_FAR_BASE_X + 8},${R_FAR_BASE_Y + 66} ${R_FAR_BASE_X - 8},${R_FAR_BASE_Y + 66}`}
@@ -402,7 +420,7 @@ export function CatBridgePylonsFront() {
         <circle cx={R_FAR_TOP[0]} cy={R_FAR_TOP[1] - 15} r="1.7" fill="#ff3b5c" className="nc-blink-a" />
       </g>
 
-      {/* 3. Средний пролёт правого борта (ПЕРЕД дальним пилоном, но ЗА ближним) */}
+      {/* 3. Средний пролёт правого борта (перед дальним пилоном, но за ближним) */}
       {midHangers.map((h, idx) => (
         <line
           key={`rmh-${idx}`}
@@ -416,16 +434,9 @@ export function CatBridgePylonsFront() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={midCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="2.8"
-        opacity="0.88"
-        strokeLinecap="round"
-      />
+      <polygon points={midCablePts} fill="#93c5fd" opacity="0.9" />
 
-      {/* 4. Правый ближний пилон (перекрывает средний пролёт, но находится за передним) */}
+      {/* 4. Правый ближний пилон */}
       <g id="right-near-pylon">
         <polygon
           points={`${R_NEAR_BASE_X - 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116} ${R_NEAR_BASE_X - 15},${R_NEAR_BASE_Y + 116}`}
@@ -486,7 +497,7 @@ export function CatBridgePylonsFront() {
         <circle cx={R_NEAR_TOP[0]} cy={R_NEAR_TOP[1] - 26} r="2.6" fill="#ff3b5c" className="nc-blink-b" />
       </g>
 
-      {/* 5. Передний пролёт правого борта (ПЕРЕД ближним пилоном — ближе всех к зрителю) */}
+      {/* 5. Передний пролёт правого борта (перед ближним пилоном) */}
       {frontHangers.map((h, idx) => (
         <line
           key={`rfh-${idx}`}
@@ -500,14 +511,7 @@ export function CatBridgePylonsFront() {
           strokeLinecap="round"
         />
       ))}
-      <path
-        d={frontCableD}
-        fill="none"
-        stroke="#93c5fd"
-        strokeWidth="3.4"
-        opacity="0.94"
-        strokeLinecap="round"
-      />
+      <polygon points={frontCablePts} fill="#93c5fd" opacity="0.96" />
     </g>
   );
 }
