@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
+type VehicleKind = 'car' | 'truck' | 'bus';
+
 interface LaneSpec {
   id: string;
   dir: 'away' | 'toward';
@@ -13,7 +15,10 @@ interface LaneSpec {
   maxDurCar: number;
   minDurTruck: number;
   maxDurTruck: number;
+  minDurBus: number;
+  maxDurBus: number;
   truckChance: number;
+  busChance: number;
 }
 
 const DARK_BODY = '#131c2e';
@@ -33,7 +38,10 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.8,
     minDurTruck: 16.6,
     maxDurTruck: 19.8,
-    truckChance: 0.28,
+    minDurBus: 15.0,
+    maxDurBus: 18.0,
+    truckChance: 0.2,
+    busChance: 0.2,
   },
   {
     id: 'lane2',
@@ -48,7 +56,10 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.0,
     minDurTruck: 15.8,
     maxDurTruck: 19.0,
-    truckChance: 0.08,
+    minDurBus: 14.5,
+    maxDurBus: 17.5,
+    truckChance: 0.09,
+    busChance: 0,
   },
   {
     id: 'lane3',
@@ -63,7 +74,10 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.0,
     minDurTruck: 15.8,
     maxDurTruck: 19.0,
-    truckChance: 0.08,
+    minDurBus: 14.5,
+    maxDurBus: 17.5,
+    truckChance: 0.09,
+    busChance: 0,
   },
   {
     id: 'lane4',
@@ -78,12 +92,15 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.8,
     minDurTruck: 16.6,
     maxDurTruck: 19.8,
-    truckChance: 0.28,
+    minDurBus: 15.0,
+    maxDurBus: 18.0,
+    truckChance: 0.2,
+    busChance: 0.2,
   },
 ];
 
 interface VehicleState {
-  isTruck: boolean;
+  kind: VehicleKind;
   isLight: boolean;
   active: boolean;
   startTime: number;
@@ -106,6 +123,20 @@ function easeProgress(u: number, dir: 'away' | 'toward'): number {
 
 function randBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
+}
+
+function pickVehicleKind(lane: LaneSpec, forbidHeavy: boolean): VehicleKind {
+  if (forbidHeavy) return 'car';
+  const r = Math.random();
+  if (r < lane.busChance) return 'bus';
+  if (r < lane.busChance + lane.truckChance) return 'truck';
+  return 'car';
+}
+
+function getDurationRange(lane: LaneSpec, kind: VehicleKind): [number, number] {
+  if (kind === 'bus') return [lane.minDurBus, lane.maxDurBus];
+  if (kind === 'truck') return [lane.minDurTruck, lane.maxDurTruck];
+  return [lane.minDurCar, lane.maxDurCar];
 }
 
 function buildPerspectiveDashes(
@@ -152,6 +183,8 @@ export function CatBridgeLayer() {
   const carLightRefs = useRef<Record<string, SVGGElement | null>>({});
   const truckDarkRefs = useRef<Record<string, SVGGElement | null>>({});
   const truckLightRefs = useRef<Record<string, SVGGElement | null>>({});
+  const busDarkRefs = useRef<Record<string, SVGGElement | null>>({});
+  const busLightRefs = useRef<Record<string, SVGGElement | null>>({});
 
   const laneMarkings = useMemo(() => {
     const leftDashes = buildPerspectiveDashes(-138, 1020, 491, 474);
@@ -168,16 +201,15 @@ export function CatBridgeLayer() {
       const leadDur = randBetween(lane.minDurCar, lane.maxDurCar);
       const leadStart = now0 - leadDur * randBetween(0.45, 0.65);
 
-      const secondIsTruck = Math.random() < lane.truckChance;
-      const minD = secondIsTruck ? lane.minDurTruck : lane.minDurCar;
-      const maxD = secondIsTruck ? lane.maxDurTruck : lane.maxDurCar;
+      const secondKind = pickVehicleKind(lane, false);
+      const [minD, maxD] = getDurationRange(lane, secondKind);
       const chosenDur = randBetween(minD, maxD);
       const leadEnd = leadStart + leadDur;
       const safeStart = Math.max(now0 + 0.15, leadEnd + 1.35 - chosenDur);
 
       states[lane.id] = [
         {
-          isTruck: false,
+          kind: 'car',
           isLight: Math.random() < 0.45,
           active: true,
           startTime: leadStart,
@@ -185,7 +217,7 @@ export function CatBridgeLayer() {
           nextLaunchTime: 0,
         },
         {
-          isTruck: secondIsTruck,
+          kind: secondKind,
           isLight: Math.random() < 0.45,
           active: false,
           startTime: safeStart,
@@ -200,14 +232,21 @@ export function CatBridgeLayer() {
       const b = carLightRefs.current[key];
       const c = truckDarkRefs.current[key];
       const d = truckLightRefs.current[key];
+      const e = busDarkRefs.current[key];
+      const f = busLightRefs.current[key];
       if (a) a.style.opacity = '0';
       if (b) b.style.opacity = '0';
       if (c) c.style.opacity = '0';
       if (d) d.style.opacity = '0';
+      if (e) e.style.opacity = '0';
+      if (f) f.style.opacity = '0';
     };
 
     const getActiveEl = (key: string, v: VehicleState) => {
-      if (v.isTruck) {
+      if (v.kind === 'bus') {
+        return v.isLight ? busLightRefs.current[key] : busDarkRefs.current[key];
+      }
+      if (v.kind === 'truck') {
         return v.isLight ? truckLightRefs.current[key] : truckDarkRefs.current[key];
       }
       return v.isLight ? carLightRefs.current[key] : carDarkRefs.current[key];
@@ -221,9 +260,8 @@ export function CatBridgeLayer() {
         if (t < v.nextLaunchTime) return;
 
         const other = states[lane.id][1 - idx];
-        const nextIsTruck = !other.isTruck && Math.random() < lane.truckChance;
-        const minD = nextIsTruck ? lane.minDurTruck : lane.minDurCar;
-        const maxD = nextIsTruck ? lane.maxDurTruck : lane.maxDurCar;
+        const nextKind = pickVehicleKind(lane, other.kind !== 'car');
+        const [minD, maxD] = getDurationRange(lane, nextKind);
         let dur = randBetween(minD, maxD);
 
         if (other.active) {
@@ -240,7 +278,7 @@ export function CatBridgeLayer() {
           }
         }
 
-        v.isTruck = nextIsTruck;
+        v.kind = nextKind;
         v.isLight = Math.random() < 0.45;
         v.active = true;
         v.startTime = t;
@@ -460,6 +498,34 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
+
+              {/* Тёмный автобус со стеклянным задним окном */}
+              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3.2" fill={DARK_BODY} />
+                <rect x="-11.5" y="-26.5" width="23" height="12" rx="1.6" fill="#7dd3fc" opacity="0.88" />
+                <line x1="-9" y1="-24" x2="9" y2="-24" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.88" strokeLinecap="round" />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+              </g>
+
+              {/* Светлый автобус со стеклянным задним окном */}
+              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <rect x="-15" y="-32" width="30" height="35" rx="3.2" fill={LIGHT_BODY} />
+                <rect x="-11.5" y="-26.5" width="23" height="12" rx="1.6" fill="#bae6fd" opacity="0.92" />
+                <line x1="-9" y1="-24" x2="9" y2="-24" stroke="#ffffff" strokeWidth="1.2" opacity="0.94" strokeLinecap="round" />
+                <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+                <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+                <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+                <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+              </g>
             </React.Fragment>
           );
         })
@@ -515,6 +581,38 @@ export function CatBridgeLayer() {
 
               {/* Светлый грузовик */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
+                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.94" />
+                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="-10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
+                <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
+                <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
+                <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
+              </g>
+
+              {/* Тёмный автобус */}
+              <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+                <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+                <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
+                <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
+                <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
+                <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+                <circle cx="-10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
+                <circle cx="-10" cy="-2.5" r="3" fill="#fff9d6" />
+                <circle cx="10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
+                <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
+              </g>
+
+              {/* Светлый автобус */}
+              <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
