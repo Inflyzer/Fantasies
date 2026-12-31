@@ -13,6 +13,7 @@ interface LaneSpec {
   maxDurCar: number;
   minDurTruck: number;
   maxDurTruck: number;
+  truckChance: number;
 }
 
 const LANES: LaneSpec[] = [
@@ -29,6 +30,7 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.2,
     minDurTruck: 16.0,
     maxDurTruck: 19.2,
+    truckChance: 0.28,
   },
   {
     id: 'lane2',
@@ -43,6 +45,7 @@ const LANES: LaneSpec[] = [
     maxDurCar: 14.4,
     minDurTruck: 15.2,
     maxDurTruck: 18.4,
+    truckChance: 0.08,
   },
   {
     id: 'lane3',
@@ -57,6 +60,7 @@ const LANES: LaneSpec[] = [
     maxDurCar: 14.4,
     minDurTruck: 15.2,
     maxDurTruck: 18.4,
+    truckChance: 0.08,
   },
   {
     id: 'lane4',
@@ -71,6 +75,7 @@ const LANES: LaneSpec[] = [
     maxDurCar: 15.2,
     minDurTruck: 16.0,
     maxDurTruck: 19.2,
+    truckChance: 0.28,
   },
 ];
 
@@ -95,7 +100,8 @@ function randBetween(min: number, max: number): number {
 }
 
 export function CatBridgeLayer() {
-  const nodeRefs = useRef<Record<string, SVGGElement | null>>({});
+  const carRefs = useRef<Record<string, SVGGElement | null>>({});
+  const truckRefs = useRef<Record<string, SVGGElement | null>>({});
 
   useEffect(() => {
     let rafId = 0;
@@ -106,11 +112,12 @@ export function CatBridgeLayer() {
       const leadDur = randBetween(lane.minDurCar, lane.maxDurCar);
       const leadStart = now0 - leadDur * randBetween(0.45, 0.65);
 
-      const minTrailDur = lane.minDurTruck;
-      const maxTrailDur = lane.maxDurTruck;
-      const chosenTrailDur = randBetween(minTrailDur, maxTrailDur);
+      const secondIsTruck = Math.random() < lane.truckChance;
+      const minD = secondIsTruck ? lane.minDurTruck : lane.minDurCar;
+      const maxD = secondIsTruck ? lane.maxDurTruck : lane.maxDurCar;
+      const chosenDur = randBetween(minD, maxD);
       const leadEnd = leadStart + leadDur;
-      const safeStart = Math.max(now0 + 0.15, leadEnd + 1.2 - chosenTrailDur);
+      const safeStart = Math.max(now0 + 0.15, leadEnd + 1.35 - chosenDur);
 
       states[lane.id] = [
         {
@@ -121,28 +128,30 @@ export function CatBridgeLayer() {
           nextLaunchTime: 0,
         },
         {
-          isTruck: true,
+          isTruck: secondIsTruck,
           active: false,
           startTime: safeStart,
-          duration: chosenTrailDur,
+          duration: chosenDur,
           nextLaunchTime: safeStart,
         },
       ];
     }
 
     const updateVehicle = (lane: LaneSpec, v: VehicleState, idx: number, t: number) => {
-      const el = nodeRefs.current[`${lane.id}_${idx}`];
-      if (!el) return;
+      const key = `${lane.id}_${idx}`;
+      const carEl = carRefs.current[key];
+      const truckEl = truckRefs.current[key];
+      if (!carEl || !truckEl) return;
 
       if (!v.active) {
-        if (t < v.nextLaunchTime) {
-          el.style.opacity = '0';
-          return;
-        }
+        carEl.style.opacity = '0';
+        truckEl.style.opacity = '0';
+        if (t < v.nextLaunchTime) return;
 
         const other = states[lane.id][1 - idx];
-        const minD = v.isTruck ? lane.minDurTruck : lane.minDurCar;
-        const maxD = v.isTruck ? lane.maxDurTruck : lane.maxDurCar;
+        const nextIsTruck = !other.isTruck && Math.random() < lane.truckChance;
+        const minD = nextIsTruck ? lane.minDurTruck : lane.minDurCar;
+        const maxD = nextIsTruck ? lane.maxDurTruck : lane.maxDurCar;
         let dur = randBetween(minD, maxD);
 
         if (other.active) {
@@ -152,7 +161,6 @@ export function CatBridgeLayer() {
 
           if (minAllowedDur > maxD) {
             v.nextLaunchTime = otherEnd + minSafeGap - maxD;
-            el.style.opacity = '0';
             return;
           }
           if (dur < minAllowedDur) {
@@ -160,6 +168,7 @@ export function CatBridgeLayer() {
           }
         }
 
+        v.isTruck = nextIsTruck;
         v.active = true;
         v.startTime = t;
         v.duration = dur;
@@ -169,7 +178,8 @@ export function CatBridgeLayer() {
       if (rawU >= 1) {
         v.active = false;
         v.nextLaunchTime = t + randBetween(0.4, 2.2);
-        el.style.opacity = '0';
+        carEl.style.opacity = '0';
+        truckEl.style.opacity = '0';
         return;
       }
 
@@ -185,8 +195,12 @@ export function CatBridgeLayer() {
         if (rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
       }
 
-      el.style.opacity = alpha.toFixed(3);
-      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      const activeEl = v.isTruck ? truckEl : carEl;
+      const hiddenEl = v.isTruck ? carEl : truckEl;
+
+      hiddenEl.style.opacity = '0';
+      activeEl.style.opacity = alpha.toFixed(3);
+      activeEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
     };
 
     const tick = (nowMs: number) => {
@@ -311,102 +325,118 @@ export function CatBridgeLayer() {
       </g>
 
       {/* Попутная полоса 1 */}
-      <g ref={(el) => { nodeRefs.current.lane1_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
-        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
-        <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-        <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-        <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-        <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-      </g>
-      <g ref={(el) => { nodeRefs.current.lane1_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#334155" strokeWidth="1" />
-        <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#0f172a" />
-        <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-        <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-        <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-        <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-      </g>
+      {[0, 1].map((idx) => (
+        <React.Fragment key={`l1_${idx}`}>
+          <g ref={(el) => { carRefs.current[`lane1_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
+            <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+            <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+            <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+            <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+            <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+            <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+          </g>
+          <g ref={(el) => { truckRefs.current[`lane1_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#334155" strokeWidth="1" />
+            <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#0f172a" />
+            <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+            <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+            <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+            <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+          </g>
+        </React.Fragment>
+      ))}
 
       {/* Попутная полоса 2 */}
-      <g ref={(el) => { nodeRefs.current.lane2_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
-        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
-        <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-        <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-        <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
-        <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
-      </g>
-      <g ref={(el) => { nodeRefs.current.lane2_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#475569" strokeWidth="1" />
-        <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#1e293b" />
-        <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
-        <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-        <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-        <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
-        <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
-      </g>
+      {[0, 1].map((idx) => (
+        <React.Fragment key={`l2_${idx}`}>
+          <g ref={(el) => { carRefs.current[`lane2_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
+            <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
+            <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
+            <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+            <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+            <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
+            <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
+          </g>
+          <g ref={(el) => { truckRefs.current[`lane2_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+            <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#1e293b" />
+            <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
+            <circle cx="-10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+            <circle cx="-10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+            <circle cx="10.5" cy="-2.5" r="5" fill="#ff2a4b" opacity="0.38" />
+            <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
+          </g>
+        </React.Fragment>
+      ))}
 
       {/* Встречная полоса 3 */}
-      <g ref={(el) => { nodeRefs.current.lane3_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
-        <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
-        <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
-        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
-        <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-        <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-        <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-        <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-      </g>
-      <g ref={(el) => { nodeRefs.current.lane3_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-        <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-        <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1" />
-        <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
-        <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
-        <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="-10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-        <circle cx="-10" cy="-2.5" r="3" fill="#fff9d6" />
-        <circle cx="10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
-        <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
-      </g>
+      {[0, 1].map((idx) => (
+        <React.Fragment key={`l3_${idx}`}>
+          <g ref={(el) => { carRefs.current[`lane3_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
+            <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
+            <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
+            <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
+            <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
+            <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
+            <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
+            <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
+            <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
+          </g>
+          <g ref={(el) => { truckRefs.current[`lane3_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+            <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
+            <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1" />
+            <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
+            <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="-10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
+            <circle cx="-10" cy="-2.5" r="3" fill="#fff9d6" />
+            <circle cx="10" cy="-2.5" r="5.5" fill="#fff9d6" opacity="0.4" />
+            <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
+          </g>
+        </React.Fragment>
+      ))}
 
       {/* Встречная полоса 4 */}
-      <g ref={(el) => { nodeRefs.current.lane4_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
-        <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
-        <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
-        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
-        <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-        <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-        <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
-        <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
-      </g>
-      <g ref={(el) => { nodeRefs.current.lane4_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-        <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
-        <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
-        <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1" />
-        <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.92" />
-        <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-        <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
-        <circle cx="-10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-        <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
-        <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
-        <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
-      </g>
+      {[0, 1].map((idx) => (
+        <React.Fragment key={`l4_${idx}`}>
+          <g ref={(el) => { carRefs.current[`lane4_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
+            <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
+            <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
+            <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+            <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+            <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
+            <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
+            <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
+            <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
+          </g>
+          <g ref={(el) => { truckRefs.current[`lane4_${idx}`] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
+            <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+            <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
+            <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1" />
+            <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.92" />
+            <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="-10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="0" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="10" cy="-29.5" r="1.5" fill="#ffbe0b" />
+            <circle cx="-10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
+            <circle cx="-10" cy="-2.5" r="3" fill="#ffffff" />
+            <circle cx="10" cy="-2.5" r="5.5" fill="#ffffff" opacity="0.4" />
+            <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
+          </g>
+        </React.Fragment>
+      ))}
     </g>
   );
 }
