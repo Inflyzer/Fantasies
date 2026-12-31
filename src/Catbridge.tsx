@@ -3,23 +3,23 @@ import React from 'react';
 export function CatBridgeLayer() {
   return (
     <g id="bridge">
-      <polygon points="180,765 215,765 220,855 175,855" fill="#0b1121" />
-      <polygon points="325,765 360,765 365,855 320,855" fill="#080d1a" />
+      <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
+      <polygon points="325,765 360,765 365,1020 320,1020" fill="#080d1a" />
       <polygon points="320,635 342,635 345,705 317,705" fill="#0b1121" />
       <polygon points="410,635 432,635 435,705 407,705" fill="#080d1a" />
       <polygon points="412,545 426,545 428,592 410,592" fill="#0b1121" />
       <polygon points="466,545 480,545 482,592 464,592" fill="#080d1a" />
 
-      <polygon points="-90,880 480,474 522,474 415,880" fill="#0c1222" />
-      <polygon points="-78,865 482,474 520,474 393,865" fill="url(#bridgeRoad)" />
+      <polygon points="-316,1020 480,474 522,474 373,1020" fill="#0c1222" />
+      <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
-      <polygon points="-86,865 -60,865 484,474 480,474" fill="#3a4a73" />
-      <polygon points="373,865 395,865 521,474 517,474" fill="#2d3b5e" />
+      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#3a4a73" />
+      <polygon points="323,1020 353,1020 521,474 517,474" fill="#2d3b5e" />
 
-      <polygon points="147,865 158,865 501,474 499,474" fill="#f4a261" opacity="0.9" />
+      <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
-      <line x1="40" y1="865" x2="491" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
-      <line x1="265" y1="865" x2="509" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
+      <line x1="-138" y1="1020" x2="491" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
+      <line x1="173" y1="1020" x2="509" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
 
       <g id="bridge-lights">
         <line x1="18" y1="795" x2="18" y2="738" stroke="#475569" strokeWidth="3.5" />

@@ -10,37 +10,37 @@ export function CatHeroLayer() {
         <line x1="0" y1="972" x2="1000" y2="958" stroke="#171f33" strokeWidth="2" />
 
         <g id="antenna-group">
-          <polygon points="825,870 895,878 895,965 825,955" fill="#13192b" />
-          <polygon points="895,878 925,868 925,955 895,965" fill="#0b0f1c" />
-          <polygon points="820,868 895,876 930,866 855,859" fill="#232d4a" />
+          <polygon points="825,862 895,870 895,942 825,932" fill="#13192b" />
+          <polygon points="895,870 925,860 925,932 895,942" fill="#0b0f1c" />
+          <polygon points="820,860 895,868 930,858 855,851" fill="#232d4a" />
 
-          <line x1="872" y1="870" x2="872" y2="635" stroke="#3c4c75" strokeWidth="5" strokeLinecap="round" />
-          <line x1="870" y1="870" x2="870" y2="635" stroke="#8da5db" strokeWidth="1.5" opacity="0.6" />
+          <line x1="872" y1="862" x2="872" y2="625" stroke="#3c4c75" strokeWidth="5" strokeLinecap="round" />
+          <line x1="870" y1="862" x2="870" y2="625" stroke="#8da5db" strokeWidth="1.5" opacity="0.6" />
 
-          <line x1="872" y1="735" x2="824" y2="868" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
-          <line x1="872" y1="735" x2="926" y2="866" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
-          <line x1="872" y1="735" x2="895" y2="876" stroke="#687eb8" strokeWidth="1.3" opacity="0.85" />
-          <line x1="872" y1="735" x2="856" y2="860" stroke="#3c4c75" strokeWidth="1.2" opacity="0.65" />
-          <circle cx="872" cy="735" r="3" fill="#687eb8" />
+          <line x1="872" y1="725" x2="824" y2="860" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
+          <line x1="872" y1="725" x2="926" y2="858" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
+          <line x1="872" y1="725" x2="895" y2="868" stroke="#687eb8" strokeWidth="1.3" opacity="0.85" />
+          <line x1="872" y1="725" x2="856" y2="852" stroke="#3c4c75" strokeWidth="1.2" opacity="0.65" />
+          <circle cx="872" cy="725" r="3" fill="#687eb8" />
 
-          <line x1="818" y1="660" x2="926" y2="645" stroke="#4d6091" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="826" y1="642" x2="826" y2="678" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="844" y1="638" x2="844" y2="676" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="862" y1="635" x2="862" y2="673" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="884" y1="632" x2="884" y2="670" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="904" y1="629" x2="904" y2="667" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="920" y1="627" x2="920" y2="663" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="818" y1="650" x2="926" y2="635" stroke="#4d6091" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="826" y1="632" x2="826" y2="668" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="844" y1="628" x2="844" y2="666" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="862" y1="625" x2="862" y2="663" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="884" y1="622" x2="884" y2="660" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="904" y1="619" x2="904" y2="657" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="920" y1="617" x2="920" y2="653" stroke="#687eb8" strokeWidth="2.5" />
 
-          <line x1="835" y1="712" x2="910" y2="702" stroke="#4d6091" strokeWidth="3" strokeLinecap="round" />
-          <line x1="842" y1="698" x2="842" y2="724" stroke="#687eb8" strokeWidth="2" />
-          <line x1="902" y1="690" x2="902" y2="716" stroke="#687eb8" strokeWidth="2" />
+          <line x1="835" y1="702" x2="910" y2="692" stroke="#4d6091" strokeWidth="3" strokeLinecap="round" />
+          <line x1="842" y1="688" x2="842" y2="714" stroke="#687eb8" strokeWidth="2" />
+          <line x1="902" y1="680" x2="902" y2="706" stroke="#687eb8" strokeWidth="2" />
 
-          <circle cx="872" cy="632" r="6.5" fill="#ff3b5c" opacity="0.35" className="nc-blink-b" />
-          <circle cx="872" cy="632" r="3.5" fill="#ff3b5c" className="nc-blink-b" />
+          <circle cx="872" cy="622" r="6.5" fill="#ff3b5c" opacity="0.35" className="nc-blink-b" />
+          <circle cx="872" cy="622" r="3.5" fill="#ff3b5c" className="nc-blink-b" />
         </g>
       </g>
 
-      <g id="cat-closeup" transform="translate(632, 834) scale(1.42)">
+      <g id="cat-closeup" transform="translate(632, 782) scale(1.42)">
         <ellipse cx="10" cy="112" rx="72" ry="14" fill="#04060a" opacity="0.75" />
 
         <g className="nc-cat-tail">

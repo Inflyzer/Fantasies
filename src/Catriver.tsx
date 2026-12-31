@@ -34,14 +34,16 @@ const RIPPLES: [number, number, number, number, string][] = [
   [390,753,74,3.4,'#fff3b0'],[293,592,41,2.3,'#fff3b0'],[144,736,71,3.3,'#72efdd'],
   [338,569,36,2.1,'#ffd166'],[492,546,31,2.0,'#72efdd'],[541,637,50,2.6,'#fff3b0'],
   [487,612,45,2.4,'#72efdd'],[811,629,49,2.5,'#4ea8de'],[763,632,49,2.6,'#fff3b0'],
-  [571,716,67,3.1,'#fff3b0'],[910,652,53,2.7,'#fff3b0'],[64,698,63,3.0,'#fff3b0']
+  [571,716,67,3.1,'#fff3b0'],[910,652,53,2.7,'#fff3b0'],[64,698,63,3.0,'#fff3b0'],
+  [82,868,88,3.8,'#4ea8de'],[520,875,92,3.9,'#fff3b0'],[860,865,86,3.8,'#ffd166'],
+  [410,895,94,4.0,'#72efdd'],[715,890,90,3.9,'#fff3b0']
 ];
 
 export function CatRiverLayer() {
   return (
     <g id="river">
-      <rect x="0" y="474" width="1000" height="390" fill="url(#riverGrad)" />
-      <polygon points="695,474 805,474 880,855 620,855" fill="url(#moonReflection)" className="nc-moon-water" />
+      <rect x="0" y="474" width="1000" height="546" fill="url(#riverGrad)" />
+      <polygon points="695,474 805,474 912,1020 588,1020" fill="url(#moonReflection)" className="nc-moon-water" />
 
       <g id="shoreline-lights">
         <rect x="0" y="467" width="1000" height="7" fill="#070b19" />
