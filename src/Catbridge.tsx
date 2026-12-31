@@ -1,6 +1,208 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+
+interface LaneSpec {
+  id: string;
+  dir: 'away' | 'toward';
+  startX: number;
+  startY: number;
+  startScale: number;
+  endX: number;
+  endY: number;
+  endScale: number;
+  minDurCar: number;
+  maxDurCar: number;
+  minDurTruck: number;
+  maxDurTruck: number;
+}
+
+const LANES: LaneSpec[] = [
+  {
+    id: 'lane1',
+    dir: 'away',
+    startX: -10.2,
+    startY: 862,
+    startScale: 1.32,
+    endX: 483.9,
+    endY: 476,
+    endScale: 0.11,
+    minDurCar: 12.2,
+    maxDurCar: 15.2,
+    minDurTruck: 16.0,
+    maxDurTruck: 19.2,
+  },
+  {
+    id: 'lane2',
+    dir: 'away',
+    startX: 98.1,
+    startY: 862,
+    startScale: 1.32,
+    endX: 493.0,
+    endY: 476,
+    endScale: 0.11,
+    minDurCar: 11.4,
+    maxDurCar: 14.4,
+    minDurTruck: 15.2,
+    maxDurTruck: 18.4,
+  },
+  {
+    id: 'lane3',
+    dir: 'toward',
+    startX: 503.5,
+    startY: 476,
+    startScale: 0.11,
+    endX: 212.3,
+    endY: 862,
+    endScale: 1.32,
+    minDurCar: 11.4,
+    maxDurCar: 14.4,
+    minDurTruck: 15.2,
+    maxDurTruck: 18.4,
+  },
+  {
+    id: 'lane4',
+    dir: 'toward',
+    startX: 512.5,
+    startY: 476,
+    startScale: 0.11,
+    endX: 320.5,
+    endY: 862,
+    endScale: 1.32,
+    minDurCar: 12.2,
+    maxDurCar: 15.2,
+    minDurTruck: 16.0,
+    maxDurTruck: 19.2,
+  },
+];
+
+interface VehicleState {
+  isTruck: boolean;
+  active: boolean;
+  startTime: number;
+  duration: number;
+  nextLaunchTime: number;
+}
+
+function easeProgress(u: number, dir: 'away' | 'toward'): number {
+  const c = Math.max(0, Math.min(1, u));
+  if (dir === 'away') {
+    return 1 - Math.pow(1 - c, 2.35);
+  }
+  return Math.pow(c, 2.35);
+}
+
+function randBetween(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
 
 export function CatBridgeLayer() {
+  const nodeRefs = useRef<Record<string, SVGGElement | null>>({});
+
+  useEffect(() => {
+    let rafId = 0;
+    const now0 = performance.now() / 1000;
+
+    const states: Record<string, VehicleState[]> = {};
+    for (const lane of LANES) {
+      const leadDur = randBetween(lane.minDurCar, lane.maxDurCar);
+      const leadStart = now0 - leadDur * randBetween(0.45, 0.65);
+
+      const minTrailDur = lane.minDurTruck;
+      const maxTrailDur = lane.maxDurTruck;
+      const chosenTrailDur = randBetween(minTrailDur, maxTrailDur);
+      const leadEnd = leadStart + leadDur;
+      const safeStart = Math.max(now0 + 0.15, leadEnd + 1.2 - chosenTrailDur);
+
+      states[lane.id] = [
+        {
+          isTruck: false,
+          active: true,
+          startTime: leadStart,
+          duration: leadDur,
+          nextLaunchTime: 0,
+        },
+        {
+          isTruck: true,
+          active: false,
+          startTime: safeStart,
+          duration: chosenTrailDur,
+          nextLaunchTime: safeStart,
+        },
+      ];
+    }
+
+    const updateVehicle = (lane: LaneSpec, v: VehicleState, idx: number, t: number) => {
+      const el = nodeRefs.current[`${lane.id}_${idx}`];
+      if (!el) return;
+
+      if (!v.active) {
+        if (t < v.nextLaunchTime) {
+          el.style.opacity = '0';
+          return;
+        }
+
+        const other = states[lane.id][1 - idx];
+        const minD = v.isTruck ? lane.minDurTruck : lane.minDurCar;
+        const maxD = v.isTruck ? lane.maxDurTruck : lane.maxDurCar;
+        let dur = randBetween(minD, maxD);
+
+        if (other.active) {
+          const otherEnd = other.startTime + other.duration;
+          const minSafeGap = 1.35;
+          const minAllowedDur = otherEnd + minSafeGap - t;
+
+          if (minAllowedDur > maxD) {
+            v.nextLaunchTime = otherEnd + minSafeGap - maxD;
+            el.style.opacity = '0';
+            return;
+          }
+          if (dur < minAllowedDur) {
+            dur = randBetween(Math.max(minD, minAllowedDur), maxD);
+          }
+        }
+
+        v.active = true;
+        v.startTime = t;
+        v.duration = dur;
+      }
+
+      const rawU = (t - v.startTime) / v.duration;
+      if (rawU >= 1) {
+        v.active = false;
+        v.nextLaunchTime = t + randBetween(0.4, 2.2);
+        el.style.opacity = '0';
+        return;
+      }
+
+      const p = easeProgress(rawU, lane.dir);
+      const x = lane.startX + (lane.endX - lane.startX) * p;
+      const y = lane.startY + (lane.endY - lane.startY) * p;
+      const scale = lane.startScale + (lane.endScale - lane.startScale) * p;
+
+      let alpha = 1;
+      if (lane.dir === 'away') {
+        if (rawU > 0.9) alpha = Math.max(0, 1 - (rawU - 0.9) / 0.1);
+      } else {
+        if (rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
+      }
+
+      el.style.opacity = alpha.toFixed(3);
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    };
+
+    const tick = (nowMs: number) => {
+      const t = nowMs / 1000;
+      for (const lane of LANES) {
+        const list = states[lane.id];
+        updateVehicle(lane, list[0], 0, t);
+        updateVehicle(lane, list[1], 1, t);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
   return (
     <g id="bridge">
       <defs>
@@ -108,8 +310,8 @@ export function CatBridgeLayer() {
         <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
       </g>
 
-      {/* Попутная полоса 1: легковушка + грузовик */}
-      <g className="nc-car-1a">
+      {/* Попутная полоса 1 */}
+      <g ref={(el) => { nodeRefs.current.lane1_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
         <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
         <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
@@ -118,7 +320,7 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
       </g>
-      <g className="nc-car-1b">
+      <g ref={(el) => { nodeRefs.current.lane1_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#334155" strokeWidth="1" />
         <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#0f172a" />
         <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
@@ -130,8 +332,8 @@ export function CatBridgeLayer() {
         <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
       </g>
 
-      {/* Попутная полоса 2: легковушка + грузовик */}
-      <g className="nc-car-2a">
+      {/* Попутная полоса 2 */}
+      <g ref={(el) => { nodeRefs.current.lane2_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
         <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
         <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
@@ -140,7 +342,7 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
       </g>
-      <g className="nc-car-2b">
+      <g ref={(el) => { nodeRefs.current.lane2_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#475569" strokeWidth="1" />
         <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill="#1e293b" />
         <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
@@ -152,8 +354,8 @@ export function CatBridgeLayer() {
         <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
       </g>
 
-      {/* Встречная полоса 3: легковушка + грузовик */}
-      <g className="nc-car-3a">
+      {/* Встречная полоса 3 */}
+      <g ref={(el) => { nodeRefs.current.lane3_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
         <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
@@ -164,7 +366,7 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
         <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
       </g>
-      <g className="nc-car-3b">
+      <g ref={(el) => { nodeRefs.current.lane3_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
         <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1" />
@@ -179,8 +381,8 @@ export function CatBridgeLayer() {
         <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
       </g>
 
-      {/* Встречная полоса 4: легковушка + грузовик */}
-      <g className="nc-car-4a">
+      {/* Встречная полоса 4 */}
+      <g ref={(el) => { nodeRefs.current.lane4_0 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
         <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
@@ -191,7 +393,7 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
         <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
       </g>
-      <g className="nc-car-4b">
+      <g ref={(el) => { nodeRefs.current.lane4_1 = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
         <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
         <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1" />
