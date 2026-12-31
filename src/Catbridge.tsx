@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
-type VehicleKind = 'car' | 'truck' | 'bus';
-
 interface LaneSpec {
   id: string;
   dir: 'away' | 'toward';
@@ -13,16 +11,17 @@ interface LaneSpec {
   endScale: number;
   minDurCar: number;
   maxDurCar: number;
-  minDurTruck: number;
-  maxDurTruck: number;
-  minDurBus: number;
-  maxDurBus: number;
+  minDurHeavy: number;
+  maxDurHeavy: number;
   truckChance: number;
   busChance: number;
 }
 
+type VehicleKind = 'car' | 'truck' | 'bus';
+
 const DARK_BODY = '#131c2e';
 const LIGHT_BODY = '#3b4963';
+const SLOTS_PER_LANE = 3;
 
 const LANES: LaneSpec[] = [
   {
@@ -34,12 +33,10 @@ const LANES: LaneSpec[] = [
     endX: 483.9,
     endY: 476,
     endScale: 0.11,
-    minDurCar: 12.8,
-    maxDurCar: 15.8,
-    minDurTruck: 16.6,
-    maxDurTruck: 19.8,
-    minDurBus: 15.0,
-    maxDurBus: 18.0,
+    minDurCar: 12.2,
+    maxDurCar: 15.0,
+    minDurHeavy: 15.6,
+    maxDurHeavy: 18.8,
     truckChance: 0.2,
     busChance: 0.2,
   },
@@ -52,12 +49,10 @@ const LANES: LaneSpec[] = [
     endX: 493.0,
     endY: 476,
     endScale: 0.11,
-    minDurCar: 12.0,
-    maxDurCar: 15.0,
-    minDurTruck: 15.8,
-    maxDurTruck: 19.0,
-    minDurBus: 14.5,
-    maxDurBus: 17.5,
+    minDurCar: 11.4,
+    maxDurCar: 14.2,
+    minDurHeavy: 14.8,
+    maxDurHeavy: 18.0,
     truckChance: 0.09,
     busChance: 0,
   },
@@ -70,12 +65,10 @@ const LANES: LaneSpec[] = [
     endX: 147.0,
     endY: 948,
     endScale: 1.56,
-    minDurCar: 12.0,
-    maxDurCar: 15.0,
-    minDurTruck: 15.8,
-    maxDurTruck: 19.0,
-    minDurBus: 14.5,
-    maxDurBus: 17.5,
+    minDurCar: 11.4,
+    maxDurCar: 14.2,
+    minDurHeavy: 14.8,
+    maxDurHeavy: 18.0,
     truckChance: 0.09,
     busChance: 0,
   },
@@ -88,12 +81,10 @@ const LANES: LaneSpec[] = [
     endX: 278.0,
     endY: 948,
     endScale: 1.56,
-    minDurCar: 12.8,
-    maxDurCar: 15.8,
-    minDurTruck: 16.6,
-    maxDurTruck: 19.8,
-    minDurBus: 15.0,
-    maxDurBus: 18.0,
+    minDurCar: 12.2,
+    maxDurCar: 15.0,
+    minDurHeavy: 15.6,
+    maxDurHeavy: 18.8,
     truckChance: 0.2,
     busChance: 0.2,
   },
@@ -125,18 +116,12 @@ function randBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function pickVehicleKind(lane: LaneSpec, forbidHeavy: boolean): VehicleKind {
-  if (forbidHeavy) return 'car';
+function pickVehicleKind(lane: LaneSpec, allowHeavy: boolean): VehicleKind {
+  if (!allowHeavy) return 'car';
   const r = Math.random();
   if (r < lane.busChance) return 'bus';
   if (r < lane.busChance + lane.truckChance) return 'truck';
   return 'car';
-}
-
-function getDurationRange(lane: LaneSpec, kind: VehicleKind): [number, number] {
-  if (kind === 'bus') return [lane.minDurBus, lane.maxDurBus];
-  if (kind === 'truck') return [lane.minDurTruck, lane.maxDurTruck];
-  return [lane.minDurCar, lane.maxDurCar];
 }
 
 function buildPerspectiveDashes(
@@ -198,31 +183,49 @@ export function CatBridgeLayer() {
 
     const states: Record<string, VehicleState[]> = {};
     for (const lane of LANES) {
-      const leadDur = randBetween(lane.minDurCar, lane.maxDurCar);
-      const leadStart = now0 - leadDur * randBetween(0.45, 0.65);
+      const slot0Kind = pickVehicleKind(lane, true);
+      const slot0Dur =
+        slot0Kind === 'car'
+          ? randBetween(lane.minDurCar, lane.maxDurCar)
+          : randBetween(lane.minDurHeavy, lane.maxDurHeavy);
+      const slot0Start = now0 - slot0Dur * randBetween(0.62, 0.78);
 
-      const secondKind = pickVehicleKind(lane, false);
-      const [minD, maxD] = getDurationRange(lane, secondKind);
-      const chosenDur = randBetween(minD, maxD);
-      const leadEnd = leadStart + leadDur;
-      const safeStart = Math.max(now0 + 0.15, leadEnd + 1.35 - chosenDur);
+      const slot1Kind = pickVehicleKind(lane, slot0Kind === 'car');
+      const slot1Min = slot1Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
+      const slot1Max = slot1Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
+      const slot1Dur = randBetween(slot1Min, slot1Max);
+      const slot1Start = now0 - slot1Dur * randBetween(0.22, 0.38);
+
+      const slot2Kind = pickVehicleKind(lane, slot1Kind === 'car');
+      const slot2Min = slot2Kind === 'car' ? lane.minDurCar : lane.minDurHeavy;
+      const slot2Max = slot2Kind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
+      const slot2Dur = randBetween(slot2Min, slot2Max);
+      const slot2Start = now0 + randBetween(0.2, 1.4);
 
       states[lane.id] = [
         {
-          kind: 'car',
+          kind: slot0Kind,
           isLight: Math.random() < 0.45,
           active: true,
-          startTime: leadStart,
-          duration: leadDur,
+          startTime: slot0Start,
+          duration: slot0Dur,
           nextLaunchTime: 0,
         },
         {
-          kind: secondKind,
+          kind: slot1Kind,
+          isLight: Math.random() < 0.45,
+          active: true,
+          startTime: slot1Start,
+          duration: slot1Dur,
+          nextLaunchTime: 0,
+        },
+        {
+          kind: slot2Kind,
           isLight: Math.random() < 0.45,
           active: false,
-          startTime: safeStart,
-          duration: chosenDur,
-          nextLaunchTime: safeStart,
+          startTime: slot2Start,
+          duration: slot2Dur,
+          nextLaunchTime: slot2Start,
         },
       ];
     }
@@ -259,18 +262,34 @@ export function CatBridgeLayer() {
         hideAllForSlot(key);
         if (t < v.nextLaunchTime) return;
 
-        const other = states[lane.id][1 - idx];
-        const nextKind = pickVehicleKind(lane, other.kind !== 'car');
-        const [minD, maxD] = getDurationRange(lane, nextKind);
+        const others = states[lane.id].filter((_, i) => i !== idx && _.active);
+        const minHeadway = 1.05;
+
+        for (const o of others) {
+          if (t - o.startTime < minHeadway) {
+            v.nextLaunchTime = o.startTime + minHeadway;
+            return;
+          }
+        }
+
+        let latestLead: VehicleState | null = null;
+        for (const o of others) {
+          if (!latestLead || o.startTime > latestLead.startTime) {
+            latestLead = o;
+          }
+        }
+
+        const allowHeavy = !latestLead || latestLead.kind === 'car';
+        const nextKind = pickVehicleKind(lane, allowHeavy);
+        const minD = nextKind === 'car' ? lane.minDurCar : lane.minDurHeavy;
+        const maxD = nextKind === 'car' ? lane.maxDurCar : lane.maxDurHeavy;
         let dur = randBetween(minD, maxD);
 
-        if (other.active) {
-          const otherEnd = other.startTime + other.duration;
-          const minSafeGap = 1.35;
-          const minAllowedDur = otherEnd + minSafeGap - t;
-
+        for (const o of others) {
+          const otherEnd = o.startTime + o.duration;
+          const minAllowedDur = otherEnd + minHeadway - t;
           if (minAllowedDur > maxD) {
-            v.nextLaunchTime = otherEnd + minSafeGap - maxD;
+            v.nextLaunchTime = otherEnd + minHeadway - maxD;
             return;
           }
           if (dur < minAllowedDur) {
@@ -288,7 +307,7 @@ export function CatBridgeLayer() {
       const rawU = (t - v.startTime) / v.duration;
       if (rawU >= 1) {
         v.active = false;
-        v.nextLaunchTime = t + randBetween(0.4, 2.2);
+        v.nextLaunchTime = t + randBetween(0.1, 0.75);
         hideAllForSlot(key);
         return;
       }
@@ -317,8 +336,9 @@ export function CatBridgeLayer() {
       const t = nowMs / 1000;
       for (const lane of LANES) {
         const list = states[lane.id];
-        updateVehicle(lane, list[0], 0, t);
-        updateVehicle(lane, list[1], 1, t);
+        for (let i = 0; i < SLOTS_PER_LANE; i++) {
+          updateVehicle(lane, list[i], i, t);
+        }
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -329,6 +349,7 @@ export function CatBridgeLayer() {
 
   const awayLanes = ['lane1', 'lane2'] as const;
   const towardLanes = ['lane3', 'lane4'] as const;
+  const slotIndices = [0, 1, 2] as const;
 
   return (
     <g id="bridge">
@@ -447,7 +468,7 @@ export function CatBridgeLayer() {
 
       {/* Попутные полосы 1 и 2 */}
       {awayLanes.map((laneId) =>
-        [0, 1].map((idx) => {
+        slotIndices.map((idx) => {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
@@ -499,11 +520,11 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Тёмный автобус со стеклянным задним окном */}
+              {/* Тёмный автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3.2" fill={DARK_BODY} />
-                <rect x="-11.5" y="-26.5" width="23" height="12" rx="1.6" fill="#7dd3fc" opacity="0.88" />
-                <line x1="-9" y1="-24" x2="9" y2="-24" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.88" strokeLinecap="round" />
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
+                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
+                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#e0f2fe" strokeWidth="1.3" opacity="0.9" strokeLinecap="round" />
                 <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
                 <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
                 <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
@@ -513,11 +534,11 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Светлый автобус со стеклянным задним окном */}
+              {/* Светлый автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
-                <rect x="-15" y="-32" width="30" height="35" rx="3.2" fill={LIGHT_BODY} />
-                <rect x="-11.5" y="-26.5" width="23" height="12" rx="1.6" fill="#bae6fd" opacity="0.92" />
-                <line x1="-9" y1="-24" x2="9" y2="-24" stroke="#ffffff" strokeWidth="1.2" opacity="0.94" strokeLinecap="round" />
+                <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
+                <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
+                <line x1="-8.5" y1="-24.5" x2="8.5" y2="-24.5" stroke="#ffffff" strokeWidth="1.3" opacity="0.95" strokeLinecap="round" />
                 <circle cx="-11" cy="-29.5" r="1.5" fill="#ff2a4b" />
                 <circle cx="0" cy="-29.5" r="1.5" fill="#ff2a4b" />
                 <circle cx="11" cy="-29.5" r="1.5" fill="#ff2a4b" />
@@ -533,7 +554,7 @@ export function CatBridgeLayer() {
 
       {/* Встречные полосы 3 и 4 */}
       {towardLanes.map((laneId) =>
-        [0, 1].map((idx) => {
+        slotIndices.map((idx) => {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
@@ -595,7 +616,7 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
               </g>
 
-              {/* Тёмный автобус */}
+              {/* Тёмный автобус (спереди как грузовик) */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -611,7 +632,7 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый автобус */}
+              {/* Светлый автобус (спереди как грузовик) */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
