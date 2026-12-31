@@ -10,8 +10,8 @@ export function CatHeroLayer() {
         <line x1="0" y1="972" x2="1000" y2="958" stroke="#171f33" strokeWidth="2" />
 
         <g id="antenna-group">
-          <polygon points="825,862 895,870 895,942 825,932" fill="#13192b" />
-          <polygon points="895,870 925,860 925,932 895,942" fill="#0b0f1c" />
+          <polygon points="824,860 895,867 895,942 824,932" fill="#13192b" />
+          <polygon points="895,867 926,858 926,932 895,942" fill="#0b0f1c" />
           <polygon points="820,860 895,868 930,858 855,851" fill="#232d4a" />
 
           <line x1="872" y1="862" x2="872" y2="625" stroke="#3c4c75" strokeWidth="5" strokeLinecap="round" />
