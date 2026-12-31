@@ -70,12 +70,6 @@ export function NightCatArt() {
           <stop offset="100%" stopColor="#06080d" />
         </linearGradient>
 
-        <linearGradient id="catFurRight" x1="82%" y1="0%" x2="18%" y2="100%">
-          <stop offset="0%" stopColor="#1f273b" />
-          <stop offset="55%" stopColor="#0e121c" />
-          <stop offset="100%" stopColor="#05070c" />
-        </linearGradient>
-
         <linearGradient id="meteorTrail" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
           <stop offset="70%" stopColor="#a8e6ff" stopOpacity="0.6" />
