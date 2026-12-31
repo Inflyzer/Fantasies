@@ -1,87 +1,124 @@
 import React from 'react';
 
 const STARS_A = [
-  [45,42,1.6],[115,85,1.2],[190,32,2.1],[275,72,1.4],[355,28,1.8],[430,90,1.3],
-  [510,45,2.2],[595,82,1.5],[680,25,1.7],[890,55,2.0],[955,95,1.4],[82,165,1.8],
-  [235,145,1.3],[465,155,1.9],[615,135,1.4],[920,160,1.8],[145,225,1.2],[385,205,1.5]
-];
+  [669,72,0.94,'#ffffff'],[707,394,2.33,'#ffffff'],[110,126,1.27,'#ffe8f5'],[240,244,1.84,'#fff9d6'],
+  [363,157,1.15,'#ffffff'],[404,64,1.47,'#ffffff'],[564,78,2.46,'#d6ecff'],[606,113,2.03,'#d6ecff'],
+  [96,134,2.29,'#d6ecff'],[181,204,1.47,'#ffffff'],[638,340,1.17,'#ffe8f5'],[291,342,2.0,'#ffffff'],
+  [249,435,0.95,'#fff9d6'],[950,305,2.3,'#ffe8f5'],[920,344,1.63,'#d6ecff'],[453,313,1.54,'#ffe8f5'],
+  [108,401,0.98,'#ffe8f5'],[625,47,1.52,'#d6ecff'],[581,20,1.99,'#d6ecff'],[802,343,1.44,'#ffffff'],
+  [754,383,1.32,'#ffffff'],[906,335,1.38,'#fff9d6'],[397,405,1.16,'#ffffff'],[515,24,1.08,'#d6ecff'],
+  [260,44,1.29,'#ffe8f5'],[850,50,2.46,'#ffe8f5'],[984,296,1.16,'#fff9d6'],[966,291,2.11,'#ffe8f5'],
+  [702,347,1.5,'#fff9d6'],[245,47,1.44,'#fff9d6'],[22,51,2.03,'#ffffff'],[895,184,1.01,'#fff9d6'],
+  [567,82,2.06,'#fff9d6'],[209,63,1.06,'#ffe8f5'],[899,388,0.99,'#ffffff'],[427,387,1.44,'#fff9d6'],
+  [564,244,1.12,'#ffffff'],[468,428,2.28,'#ffffff'],[110,400,2.26,'#fff9d6'],[900,220,2.34,'#ffe8f5'],
+  [286,416,2.16,'#ffe8f5'],[173,112,1.37,'#ffffff'],[73,40,1.83,'#fff9d6'],[73,275,1.03,'#fff9d6'],
+  [428,76,2.41,'#ffffff'],[649,56,1.57,'#d6ecff'],[224,357,2.05,'#d6ecff'],[483,176,2.39,'#ffffff'],
+  [90,290,1.24,'#ffffff'],[915,140,1.49,'#d6ecff'],[641,428,1.95,'#d6ecff'],[969,354,1.07,'#ffffff'],
+  [174,154,1.35,'#d6ecff'],[532,265,1.3,'#ffe8f5'],[60,16,1.43,'#fff9d6']
+] as const;
 
 const STARS_B = [
-  [70,115,1.4],[155,55,1.7],[240,105,1.2],[320,52,2.0],[400,120,1.4],[485,68,1.6],
-  [560,110,1.9],[645,58,1.3],[865,115,1.5],[935,38,1.9],[120,195,1.5],[305,175,1.8],
-  [535,180,1.3],[945,215,1.6],[205,245,1.4],[445,235,1.7],[625,210,1.5]
-];
+  [579,376,1.58,'#fff9d6'],[573,33,2.24,'#fff9d6'],[57,172,1.48,'#ffffff'],[935,198,1.24,'#ffe8f5'],
+  [650,398,1.15,'#fff9d6'],[917,226,0.94,'#ffe8f5'],[836,357,2.28,'#ffffff'],[406,34,2.27,'#ffe8f5'],
+  [373,171,2.21,'#fff9d6'],[423,183,1.35,'#d6ecff'],[424,362,2.47,'#ffffff'],[913,148,1.19,'#ffffff'],
+  [368,388,2.16,'#ffffff'],[409,310,1.2,'#fff9d6'],[387,235,1.01,'#d6ecff'],[694,78,2.05,'#ffe8f5'],
+  [349,221,2.02,'#ffe8f5'],[708,398,2.34,'#ffffff'],[326,161,1.24,'#d6ecff'],[491,241,1.61,'#fff9d6'],
+  [689,58,1.35,'#ffffff'],[853,399,1.28,'#fff9d6'],[40,38,1.29,'#ffffff'],[481,227,2.32,'#ffe8f5'],
+  [521,219,1.29,'#ffffff'],[239,105,2.19,'#fff9d6'],[954,77,1.63,'#d6ecff'],[642,432,2.05,'#ffe8f5'],
+  [933,96,2.09,'#fff9d6'],[875,341,1.34,'#fff9d6'],[296,240,1.02,'#d6ecff'],[929,291,1.03,'#fff9d6'],
+  [80,227,1.55,'#fff9d6'],[413,409,1.83,'#ffe8f5'],[503,18,2.41,'#ffe8f5'],[566,397,2.08,'#ffe8f5'],
+  [239,154,1.6,'#ffe8f5'],[875,254,2.37,'#ffe8f5'],[621,303,1.96,'#ffe8f5'],[201,40,1.32,'#d6ecff'],
+  [299,400,2.42,'#ffe8f5'],[34,398,1.76,'#ffffff'],[814,348,0.96,'#ffffff'],[651,93,1.28,'#fff9d6'],
+  [491,373,1.31,'#ffffff'],[811,434,1.16,'#d6ecff'],[604,361,2.35,'#fff9d6'],[92,318,2.0,'#d6ecff'],
+  [885,365,1.86,'#ffffff'],[370,287,1.59,'#d6ecff'],[27,230,2.22,'#ffe8f5'],[460,105,2.07,'#ffe8f5'],
+  [491,238,2.22,'#fff9d6'],[865,59,1.35,'#ffe8f5'],[359,29,1.69,'#d6ecff']
+] as const;
 
 export function CatSkyLayer() {
   return (
     <g id="cat-sky-layer">
-      <rect width="1000" height="472" fill="url(#ncSkyGrad)" />
+      <rect width="1000" height="480" fill="url(#skyGrad)" />
 
-      <g className="nc-twinkle-a" fill="#ffffff">
-        {STARS_A.map(([cx, cy, r], i) => (
-          <circle key={i} cx={cx} cy={cy} r={r} />
-        ))}
-      </g>
-      <g className="nc-twinkle-b" fill="#cfe4ff">
-        {STARS_B.map(([cx, cy, r], i) => (
-          <circle key={i} cx={cx} cy={cy} r={r} />
-        ))}
+      <g id="stars">
+        <g className="nc-twinkle-a">
+          {STARS_A.map(([cx, cy, r, fill], i) => (
+            <circle key={i} cx={cx} cy={cy} r={r} fill={fill} />
+          ))}
+        </g>
+        <g className="nc-twinkle-b">
+          {STARS_B.map(([cx, cy, r, fill], i) => (
+            <circle key={i} cx={cx} cy={cy} r={r} fill={fill} />
+          ))}
+        </g>
       </g>
 
-      <g className="nc-moon-pulse">
-        <circle cx="745" cy="200" r="360" fill="url(#ncMoonWide)" />
-        <circle cx="745" cy="200" r="210" fill="url(#ncMoonHalo)" />
-      </g>
-      <circle cx="745" cy="200" r="108" fill="url(#ncMoonDisc)" />
-      <g fill="#e6cf65" opacity="0.55">
-        <circle cx="712" cy="175" r="18" />
-        <circle cx="768" cy="162" r="12" />
-        <circle cx="775" cy="222" r="22" />
-        <circle cx="722" cy="235" r="10" />
-        <circle cx="746" cy="198" r="7" />
+      <g id="moon">
+        <circle cx="750" cy="205" r="420" fill="url(#moonWide)" className="nc-moon-halo" />
+        <circle cx="750" cy="205" r="265" fill="url(#moonHalo)" className="nc-moon-halo" />
+        <circle cx="750" cy="205" r="112" fill="url(#moonDisc)" />
+        <circle cx="715" cy="175" r="22" fill="#d9be6c" opacity="0.38" />
+        <circle cx="785" cy="160" r="14" fill="#d9be6c" opacity="0.32" />
+        <circle cx="795" cy="225" r="28" fill="#cfa94e" opacity="0.35" />
+        <circle cx="732" cy="245" r="17" fill="#d9be6c" opacity="0.3" />
+        <circle cx="695" cy="215" r="11" fill="#cfa94e" opacity="0.35" />
+        <circle cx="760" cy="198" r="9" fill="#c7a146" opacity="0.3" />
       </g>
 
       <g className="nc-meteor-1">
-        <line x1="-110" y1="0" x2="0" y2="0" stroke="url(#ncMeteorTrail)" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="0" cy="0" r="2.6" fill="#ffffff" />
+        <rect x="0" y="0" width="130" height="3" rx="1.5" fill="url(#meteorTrail)" />
+        <circle cx="130" cy="1.5" r="4.5" fill="#ffffff" opacity="0.35" />
+        <circle cx="130" cy="1.5" r="2.8" fill="#ffffff" />
       </g>
       <g className="nc-meteor-2">
-        <line x1="-95" y1="0" x2="0" y2="0" stroke="url(#ncMeteorTrail)" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="0" cy="0" r="2.2" fill="#ffffff" />
+        <rect x="0" y="0" width="110" height="2.6" rx="1.3" fill="url(#meteorTrail)" />
+        <circle cx="110" cy="1.3" r="4.2" fill="#ffffff" opacity="0.35" />
+        <circle cx="110" cy="1.3" r="2.5" fill="#ffffff" />
+      </g>
+      <g className="nc-meteor-3">
+        <rect x="0" y="0" width="95" height="2.4" rx="1.2" fill="url(#meteorTrail)" />
+        <circle cx="95" cy="1.2" r="3.8" fill="#e0f7ff" opacity="0.35" />
+        <circle cx="95" cy="1.2" r="2.2" fill="#e0f7ff" />
+      </g>
+
+      <g opacity="0.45" className="nc-cloud-1">
+        <path d="M 20 130 Q 45 100 85 108 Q 115 80 160 98 Q 200 95 220 125 Q 250 132 245 150 L 10 150 Q -5 138 20 130 Z" fill="#23376b" />
+      </g>
+      <g opacity="0.38" className="nc-cloud-2">
+        <path d="M 15 265 Q 50 235 95 245 Q 135 215 185 238 Q 230 238 250 265 L 5 265 Z" fill="#283e78" />
       </g>
 
       <g className="nc-plane-1">
-        <line x1="-115" y1="0" x2="-24" y2="0" stroke="url(#ncContrailGrad)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M-24,0 L12,0 C19,0 24,2.5 26,4 L-20,4 L-26,-8 L-19,-8 L-13,0 Z" fill="#cbd5e1" />
-        <polygon points="-2,2 8,2 -4,11 -9,11" fill="#94a3b8" />
-        <ellipse cx="-1" cy="5.5" rx="4.5" ry="2" fill="#64748b" />
-        <circle cx="14" cy="1.8" r="1" fill="#38bdf8" />
-        <circle cx="10" cy="1.8" r="1" fill="#38bdf8" />
-        <circle cx="6" cy="1.8" r="1" fill="#38bdf8" />
-        <circle cx="2" cy="1.8" r="1" fill="#38bdf8" />
-        <circle cx="-22" cy="-8" r="2.2" fill="#ff3355" className="nc-blink-a" />
-        <circle cx="-4" cy="10" r="2" fill="#34d399" className="nc-blink-b" />
+        <rect x="-98" y="10.8" width="92" height="2" rx="1" fill="url(#contrailGrad)" />
+        <polygon points="20,10 12,4 17,4 27,10" fill="#8fa3d4" />
+        <rect x="20" y="14.2" width="6.5" height="2.4" rx="1.1" fill="#64748b" />
+        <path d="M -5,11.5 L -3,10.2 L -6,1 L -1.5,1 L 10,10 L 36,10 C 42,10 47,11.5 47,12.5 C 47,13.6 42,14.5 35,14.5 L 9,14.5 L -5,12.8 Z" fill="#dce5fa" />
+        <polygon points="2,12.2 -6,15.2 -3,15.2 5,12.5" fill="#9fb2e0" />
+        <path d="M 37,10.6 L 42,11.9 L 37,12.1 Z" fill="#1e293b" />
+        <line x1="13" y1="12" x2="33" y2="12" stroke="#334155" strokeWidth="1" strokeDasharray="1.5,1.5" />
+        <rect x="15.5" y="17.2" width="7.5" height="2.8" rx="1.3" fill="#7c8da8" />
+        <rect x="21.5" y="17.4" width="1.6" height="2.4" rx="0.6" fill="#cbd5e1" />
+        <polygon points="18,13 9,21 14,21 26,13.5" fill="#a8b9e6" />
+        <circle cx="11.5" cy="20.6" r="1.7" fill="#38ff88" className="nc-blink-a" />
+        <circle cx="-3.5" cy="1.2" r="1.6" fill="#ff3355" className="nc-blink-b" />
       </g>
 
       <g className="nc-plane-2">
-        <line x1="-100" y1="0" x2="-22" y2="0" stroke="url(#ncContrailGrad)" strokeWidth="2" strokeLinecap="round" />
-        <path d="M-22,0 L10,0 C16,0 21,2 23,3.5 L-18,3.5 L-24,-7 L-18,-7 L-12,0 Z" fill="#cbd5e1" />
-        <polygon points="-2,1.8 7,1.8 -4,10 -8,10" fill="#94a3b8" />
-        <ellipse cx="-1" cy="5" rx="4" ry="1.8" fill="#64748b" />
-        <circle cx="11" cy="1.5" r="0.9" fill="#fde047" />
-        <circle cx="7" cy="1.5" r="0.9" fill="#fde047" />
-        <circle cx="3" cy="1.5" r="0.9" fill="#fde047" />
-        <circle cx="-20" cy="-7" r="2" fill="#ff3355" className="nc-blink-b" />
+        <rect x="-98" y="10.8" width="92" height="2" rx="1" fill="url(#contrailGrad)" />
+        <polygon points="20,10 12,4 17,4 27,10" fill="#7d91c4" />
+        <rect x="20" y="14.2" width="6.5" height="2.4" rx="1.1" fill="#475569" />
+        <path d="M -5,11.5 L -3,10.2 L -6,1 L -1.5,1 L 10,10 L 36,10 C 42,10 47,11.5 47,12.5 C 47,13.6 42,14.5 35,14.5 L 9,14.5 L -5,12.8 Z" fill="#c5d2f2" />
+        <polygon points="2,12.2 -6,15.2 -3,15.2 5,12.5" fill="#8fa3d4" />
+        <path d="M 37,10.6 L 42,11.9 L 37,12.1 Z" fill="#1e293b" />
+        <line x1="13" y1="12" x2="33" y2="12" stroke="#334155" strokeWidth="1" strokeDasharray="1.5,1.5" />
+        <rect x="15.5" y="17.2" width="7.5" height="2.8" rx="1.3" fill="#64748b" />
+        <rect x="21.5" y="17.4" width="1.6" height="2.4" rx="0.6" fill="#94a3b8" />
+        <polygon points="18,13 9,21 14,21 26,13.5" fill="#95a8d9" />
+        <circle cx="11.5" cy="20.6" r="1.7" fill="#ff3355" className="nc-blink-a" />
+        <circle cx="-3.5" cy="1.2" r="1.6" fill="#ffffff" className="nc-blink-b" />
       </g>
 
-      <g className="nc-cloud-1" fill="#172347" opacity="0.88">
-        <path d="M10,145 Q25,112 60,115 Q82,92 122,98 Q162,92 182,118 Q215,118 225,145 Z" />
-      </g>
-      <g className="nc-cloud-2" fill="#152040" opacity="0.85">
-        <path d="M15,235 Q35,205 72,208 Q102,185 148,192 Q188,185 212,212 Q248,212 260,235 Z" />
-      </g>
-      <g className="nc-cloud-3" fill="#18254a" opacity="0.8">
-        <path d="M10,185 Q30,158 65,162 Q90,142 130,148 Q165,145 185,168 Q215,170 225,185 Z" />
+      <g opacity="0.52" className="nc-cloud-3">
+        <path d="M 30 225 Q 65 190 115 202 Q 160 172 215 195 Q 265 192 290 225 Q 315 235 305 248 L 15 248 Q 0 236 30 225 Z" fill="#1b2b57" />
       </g>
     </g>
   );

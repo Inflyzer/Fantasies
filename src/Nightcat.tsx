@@ -8,68 +8,82 @@ import { CatHeroLayer } from './Cathero';
 export function NightCatArt() {
   return (
     <svg
-      className="nightcat-svg"
-      viewBox="0 0 1000 1000"
       xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 1000 1000"
+      className="nightcat-svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="ncSkyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#050814" />
-          <stop offset="55%" stopColor="#0b132b" />
-          <stop offset="100%" stopColor="#16213e" />
+        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#040714" />
+          <stop offset="45%" stopColor="#0d1838" />
+          <stop offset="80%" stopColor="#1b2b59" />
+          <stop offset="100%" stopColor="#2a3d73" />
         </linearGradient>
 
-        <radialGradient id="ncMoonWide" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fff3b0" stopOpacity="0.45" />
-          <stop offset="35%" stopColor="#fde047" stopOpacity="0.22" />
-          <stop offset="70%" stopColor="#93c5fd" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#93c5fd" stopOpacity="0" />
+        <radialGradient id="moonWide" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fff8d6" stopOpacity="0.48" />
+          <stop offset="40%" stopColor="#ffe699" stopOpacity="0.22" />
+          <stop offset="75%" stopColor="#ffd166" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#ffd166" stopOpacity="0" />
         </radialGradient>
 
-        <radialGradient id="ncMoonHalo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.85" />
-          <stop offset="45%" stopColor="#fde047" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+        <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fff8d6" stopOpacity="0.88" />
+          <stop offset="45%" stopColor="#ffe699" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#ffe699" stopOpacity="0" />
         </radialGradient>
 
-        <radialGradient id="ncMoonDisc" cx="38%" cy="35%" r="65%">
-          <stop offset="0%" stopColor="#fffbeb" />
-          <stop offset="55%" stopColor="#fef08a" />
-          <stop offset="100%" stopColor="#eab308" />
+        <radialGradient id="moonDisc" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#fffdf2" />
+          <stop offset="55%" stopColor="#fceea7" />
+          <stop offset="88%" stopColor="#e3ca76" />
+          <stop offset="100%" stopColor="#c9ad57" />
         </radialGradient>
 
-        <linearGradient id="ncHazeGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1e3a8a" stopOpacity="0" />
-          <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0.35" />
+        <linearGradient id="riverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#132247" />
+          <stop offset="30%" stopColor="#0d1936" />
+          <stop offset="100%" stopColor="#060c1f" />
         </linearGradient>
 
-        <linearGradient id="ncRiverGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0f172a" />
-          <stop offset="50%" stopColor="#090e1c" />
-          <stop offset="100%" stopColor="#04070f" />
+        <linearGradient id="moonReflection" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffe89e" stopOpacity="0.65" />
+          <stop offset="50%" stopColor="#ffd166" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#ffd166" stopOpacity="0" />
         </linearGradient>
 
-        <linearGradient id="ncMoonWaterGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.52" />
-          <stop offset="45%" stopColor="#fde047" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="#fde047" stopOpacity="0.02" />
+        <linearGradient id="bridgeRoad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#26314d" />
+          <stop offset="100%" stopColor="#111729" />
         </linearGradient>
 
-        <linearGradient id="ncMeteorTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1b2238" />
+          <stop offset="50%" stopColor="#101524" />
+          <stop offset="100%" stopColor="#070a12" />
+        </linearGradient>
+
+        <linearGradient id="catFur" x1="20%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stopColor="#1c2233" />
+          <stop offset="60%" stopColor="#0e121c" />
+          <stop offset="100%" stopColor="#06080d" />
+        </linearGradient>
+
+        <linearGradient id="meteorTrail" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="100%" stopColor="#e0f2fe" stopOpacity="0.95" />
+          <stop offset="70%" stopColor="#a8e6ff" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
         </linearGradient>
 
-        <linearGradient id="ncContrailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0" />
-          <stop offset="100%" stopColor="#e2e8f0" stopOpacity="0.45" />
+        <linearGradient id="contrailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#cbd5e1" stopOpacity="0" />
+          <stop offset="100%" stopColor="#e2e8f0" stopOpacity="0.32" />
         </linearGradient>
 
-        <linearGradient id="ncCatGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#0f172a" />
-          <stop offset="35%" stopColor="#070a14" />
-          <stop offset="100%" stopColor="#04060c" />
+        <linearGradient id="cityHaze" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#1b2b59" stopOpacity="0" />
+          <stop offset="100%" stopColor="#0b132b" stopOpacity="0.55" />
         </linearGradient>
       </defs>
 
