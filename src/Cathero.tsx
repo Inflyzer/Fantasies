@@ -14,29 +14,39 @@ export function CatHeroLayer() {
           <polygon points="895,867 926,858 926,932 895,942" fill="#0b0f1c" />
           <polygon points="820,860 895,868 930,858 855,851" fill="#232d4a" />
 
-          <line x1="872" y1="862" x2="872" y2="625" stroke="#3c4c75" strokeWidth="5" strokeLinecap="round" />
-          <line x1="870" y1="862" x2="870" y2="625" stroke="#8da5db" strokeWidth="1.5" opacity="0.6" />
+          {/* Диагональные связи (крестовина) по крышке тумбы между точками крепления оттяжек */}
+          <line x1="824" y1="860" x2="926" y2="858" stroke="#5c71a8" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />
+          <line x1="856" y1="852" x2="895" y2="868" stroke="#5c71a8" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />
+          <ellipse cx="875" cy="859.5" rx="6" ry="2.2" fill="#3c4c75" stroke="#8da5db" strokeWidth="1" />
 
-          <line x1="872" y1="725" x2="824" y2="860" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
-          <line x1="872" y1="725" x2="926" y2="858" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
-          <line x1="872" y1="725" x2="895" y2="868" stroke="#687eb8" strokeWidth="1.3" opacity="0.85" />
-          <line x1="872" y1="725" x2="856" y2="852" stroke="#3c4c75" strokeWidth="1.2" opacity="0.65" />
-          <circle cx="872" cy="725" r="3" fill="#687eb8" />
+          {/* Ствол мачты ровно из точки пересечения диагоналей (X=875, Y=859.5) */}
+          <line x1="875" y1="859.5" x2="875" y2="625" stroke="#3c4c75" strokeWidth="5" strokeLinecap="round" />
+          <line x1="873" y1="859.5" x2="873" y2="625" stroke="#8da5db" strokeWidth="1.5" opacity="0.6" />
 
-          <line x1="818" y1="650" x2="926" y2="635" stroke="#4d6091" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="826" y1="632" x2="826" y2="668" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="844" y1="628" x2="844" y2="666" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="862" y1="625" x2="862" y2="663" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="884" y1="622" x2="884" y2="660" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="904" y1="619" x2="904" y2="657" stroke="#687eb8" strokeWidth="2.5" />
-          <line x1="920" y1="617" x2="920" y2="653" stroke="#687eb8" strokeWidth="2.5" />
+          {/* Оттяжки от мачты к 4 углам крышки тумбы */}
+          <line x1="875" y1="725" x2="824" y2="860" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
+          <line x1="875" y1="725" x2="926" y2="858" stroke="#4d6091" strokeWidth="1.3" opacity="0.8" />
+          <line x1="875" y1="725" x2="895" y2="868" stroke="#687eb8" strokeWidth="1.3" opacity="0.85" />
+          <line x1="875" y1="725" x2="856" y2="852" stroke="#3c4c75" strokeWidth="1.2" opacity="0.65" />
+          <circle cx="875" cy="725" r="3" fill="#687eb8" />
 
-          <line x1="835" y1="702" x2="910" y2="692" stroke="#4d6091" strokeWidth="3" strokeLinecap="round" />
-          <line x1="842" y1="688" x2="842" y2="714" stroke="#687eb8" strokeWidth="2" />
-          <line x1="902" y1="680" x2="902" y2="706" stroke="#687eb8" strokeWidth="2" />
+          {/* Верхняя траверса с вибраторами, отцентрированная на X=875 */}
+          <line x1="821" y1="650" x2="929" y2="635" stroke="#4d6091" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="829" y1="632" x2="829" y2="668" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="847" y1="628" x2="847" y2="666" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="865" y1="625" x2="865" y2="663" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="887" y1="622" x2="887" y2="660" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="907" y1="619" x2="907" y2="657" stroke="#687eb8" strokeWidth="2.5" />
+          <line x1="923" y1="617" x2="923" y2="653" stroke="#687eb8" strokeWidth="2.5" />
 
-          <circle cx="872" cy="622" r="6.5" fill="#ff3b5c" opacity="0.35" className="nc-blink-b" />
-          <circle cx="872" cy="622" r="3.5" fill="#ff3b5c" className="nc-blink-b" />
+          {/* Нижняя траверса, отцентрированная на X=875 */}
+          <line x1="838" y1="702" x2="913" y2="692" stroke="#4d6091" strokeWidth="3" strokeLinecap="round" />
+          <line x1="845" y1="688" x2="845" y2="714" stroke="#687eb8" strokeWidth="2" />
+          <line x1="905" y1="680" x2="905" y2="706" stroke="#687eb8" strokeWidth="2" />
+
+          {/* Сигнальный огонь на вершине */}
+          <circle cx="875" cy="622" r="6.5" fill="#ff3b5c" opacity="0.35" className="nc-blink-b" />
+          <circle cx="875" cy="622" r="3.5" fill="#ff3b5c" className="nc-blink-b" />
         </g>
       </g>
 
