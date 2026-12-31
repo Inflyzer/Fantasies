@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
   CatBridgePylonsBack,
+  CatBridgePylonsBackBottom,
   CatBridgePylonsFront,
   CatBridgePylonsFrontBottom,
 } from './Catpylons';
@@ -319,7 +320,7 @@ export function CatBridgeLayer() {
         </linearGradient>
       </defs>
 
-      <CatBridgePylonsBack />
+      <CatBridgePylonsBackBottom />
       <CatBridgePylonsFrontBottom />
 
       <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
@@ -426,6 +427,8 @@ export function CatBridgeLayer() {
         <line x1="505" y1="496" x2="501" y2="496" stroke="#64748b" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
       </g>
+
+      <CatBridgePylonsBack />
 
       {towardLanes.map((laneId) =>
         slotIndices.map((idx) => {

@@ -76,6 +76,44 @@ const R_FRONT_CTRL: [number, number] = [380, 835];
 const R_MID_CTRL: [number, number] = [454, 560];
 const R_END_CTRL: [number, number] = [503, 464];
 
+export function CatBridgePylonsBackBottom() {
+  return (
+    <g id="bridge-pylons-back-bottom">
+      {/* Нижняя (подводная) часть левого дальнего пилона */}
+      <polygon
+        points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 8},${L_FAR_BASE_Y + 66} ${L_FAR_BASE_X - 8},${L_FAR_BASE_Y + 66}`}
+        fill="#0d1529"
+      />
+      <line
+        x1={L_FAR_BASE_X - 5}
+        y1={L_FAR_BASE_Y}
+        x2={L_FAR_BASE_X - 7}
+        y2={L_FAR_BASE_Y + 66}
+        stroke="#526ca1"
+        strokeWidth="1.2"
+        opacity="0.6"
+      />
+      <ellipse cx={L_FAR_BASE_X} cy={L_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
+
+      {/* Нижняя (подводная) часть левого ближнего пилона */}
+      <polygon
+        points={`${L_NEAR_BASE_X - 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116} ${L_NEAR_BASE_X - 15},${L_NEAR_BASE_Y + 116}`}
+        fill="#0e162b"
+      />
+      <line
+        x1={L_NEAR_BASE_X - 11}
+        y1={L_NEAR_BASE_Y}
+        x2={L_NEAR_BASE_X - 14}
+        y2={L_NEAR_BASE_Y + 116}
+        stroke="#647fb8"
+        strokeWidth="1.8"
+        opacity="0.72"
+      />
+      <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
+    </g>
+  );
+}
+
 export function CatBridgePylonsBack() {
   const { frontHangers, midHangers, endHangers } = useMemo(() => {
     const front: Hanger[] = [];
@@ -151,22 +189,7 @@ export function CatBridgePylonsBack() {
       ))}
       <polygon points={endCablePts} fill="#93c5fd" opacity="0.78" />
 
-      {/* 2. Левый дальний пилон */}
-      <polygon
-        points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 8},${L_FAR_BASE_Y + 66} ${L_FAR_BASE_X - 8},${L_FAR_BASE_Y + 66}`}
-        fill="#0d1529"
-      />
-      <line
-        x1={L_FAR_BASE_X - 5}
-        y1={L_FAR_BASE_Y}
-        x2={L_FAR_BASE_X - 7}
-        y2={L_FAR_BASE_Y + 66}
-        stroke="#526ca1"
-        strokeWidth="1.2"
-        opacity="0.6"
-      />
-      <ellipse cx={L_FAR_BASE_X} cy={L_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
-
+      {/* 2. Левый дальний пилон (верхняя часть) */}
       <polygon
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_TOP[0] + 4},${L_FAR_TOP[1]} ${L_FAR_TOP[0] - 4},${L_FAR_TOP[1]}`}
         fill="#141e38"
@@ -218,22 +241,7 @@ export function CatBridgePylonsBack() {
       ))}
       <polygon points={midCablePts} fill="#93c5fd" opacity="0.88" />
 
-      {/* 4. Левый ближний пилон */}
-      <polygon
-        points={`${L_NEAR_BASE_X - 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116} ${L_NEAR_BASE_X - 15},${L_NEAR_BASE_Y + 116}`}
-        fill="#0e162b"
-      />
-      <line
-        x1={L_NEAR_BASE_X - 11}
-        y1={L_NEAR_BASE_Y}
-        x2={L_NEAR_BASE_X - 14}
-        y2={L_NEAR_BASE_Y + 116}
-        stroke="#647fb8"
-        strokeWidth="1.8"
-        opacity="0.72"
-      />
-      <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
-
+      {/* 4. Левый ближний пилон (верхняя часть) */}
       <polygon
         points={`${L_NEAR_BASE_X - 11},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 11},${L_NEAR_BASE_Y} ${L_NEAR_TOP[0] + 8},${L_NEAR_TOP[1]} ${L_NEAR_TOP[0] - 8},${L_NEAR_TOP[1]}`}
         fill="#16213d"
