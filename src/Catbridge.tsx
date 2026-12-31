@@ -21,9 +21,9 @@ type VehicleKind = 'car' | 'truck' | 'bus';
 
 const DARK_BODY = '#131c2e';
 const LIGHT_BODY = '#3b4963';
-const SLOTS_PER_LANE = 3;
+const SLOTS_PER_LANE = 12;
 
-const MIN_DURATION = 11.5;
+const MIN_DURATION = 10.0;
 const MAX_DURATION = 15.0;
 const TRUCK_CHANCE = 0.2;
 const BUS_CHANCE = 0.2;
@@ -77,7 +77,8 @@ interface VehicleState {
   active: boolean;
   startTime: number;
   duration: number;
-  nextLaunchTime: number;
+  spawnTriggerU: number;
+  hasSpawnedNext: boolean;
 }
 
 interface DashPoly {
@@ -163,41 +164,34 @@ export function CatBridgeLayer() {
 
     const states: Record<string, VehicleState[]> = {};
     for (const lane of LANES) {
-      const slot0Dur = randBetween(MIN_DURATION, MAX_DURATION);
-      const slot0Start = now0 - slot0Dur * randBetween(0.62, 0.78);
+      const slotList: VehicleState[] = [];
+      const firstDuration = randBetween(MIN_DURATION, MAX_DURATION);
+      const initialU = randBetween(0.1, 0.9);
+      const firstStartTime = now0 - firstDuration * initialU;
 
-      const slot1Dur = randBetween(MIN_DURATION, MAX_DURATION);
-      const slot1Start = now0 - slot1Dur * randBetween(0.22, 0.38);
+      slotList.push({
+        kind: pickVehicleKind(),
+        isLight: Math.random() < 0.5,
+        active: true,
+        startTime: firstStartTime,
+        duration: firstDuration,
+        spawnTriggerU: randBetween(0.1, 0.9),
+        hasSpawnedNext: false,
+      });
 
-      const slot2Dur = randBetween(MIN_DURATION, MAX_DURATION);
-      const slot2Start = now0 + randBetween(0.2, 1.4);
-
-      states[lane.id] = [
-        {
-          kind: pickVehicleKind(),
-          isLight: Math.random() < 0.45,
-          active: true,
-          startTime: slot0Start,
-          duration: slot0Dur,
-          nextLaunchTime: 0,
-        },
-        {
-          kind: pickVehicleKind(),
-          isLight: Math.random() < 0.45,
-          active: true,
-          startTime: slot1Start,
-          duration: slot1Dur,
-          nextLaunchTime: 0,
-        },
-        {
-          kind: pickVehicleKind(),
-          isLight: Math.random() < 0.45,
+      for (let i = 1; i < SLOTS_PER_LANE; i++) {
+        slotList.push({
+          kind: 'car',
+          isLight: false,
           active: false,
-          startTime: slot2Start,
-          duration: slot2Dur,
-          nextLaunchTime: slot2Start,
-        },
-      ];
+          startTime: 0,
+          duration: MIN_DURATION,
+          spawnTriggerU: 0.5,
+          hasSpawnedNext: false,
+        });
+      }
+
+      states[lane.id] = slotList;
     }
 
     const hideAllForSlot = (key: string) => {
@@ -225,50 +219,44 @@ export function CatBridgeLayer() {
       return v.isLight ? carLightRefs.current[key] : carDarkRefs.current[key];
     };
 
+    const spawnFollower = (lane: LaneSpec, leader: VehicleState, t: number) => {
+      const list = states[lane.id];
+      const freeSlot = list.find((s) => !s.active);
+      if (!freeSlot) return;
+
+      const remainingTime = Math.max(0, leader.startTime + leader.duration - t);
+      const minSafeDuration = remainingTime / 0.9;
+      const lowerBound = Math.max(MIN_DURATION, minSafeDuration);
+      const duration =
+        lowerBound >= MAX_DURATION ? lowerBound : randBetween(lowerBound, MAX_DURATION);
+
+      freeSlot.kind = pickVehicleKind();
+      freeSlot.isLight = Math.random() < 0.5;
+      freeSlot.active = true;
+      freeSlot.startTime = t;
+      freeSlot.duration = duration;
+      freeSlot.spawnTriggerU = randBetween(0.1, 0.9);
+      freeSlot.hasSpawnedNext = false;
+    };
+
     const updateVehicle = (lane: LaneSpec, v: VehicleState, idx: number, t: number) => {
       const key = `${lane.id}_${idx}`;
 
       if (!v.active) {
         hideAllForSlot(key);
-        if (t < v.nextLaunchTime) return;
-
-        const others = states[lane.id].filter((_, i) => i !== idx && _.active);
-        const minHeadway = 1.05;
-
-        for (const o of others) {
-          if (t - o.startTime < minHeadway) {
-            v.nextLaunchTime = o.startTime + minHeadway;
-            return;
-          }
-        }
-
-        let dur = randBetween(MIN_DURATION, MAX_DURATION);
-
-        for (const o of others) {
-          const otherEnd = o.startTime + o.duration;
-          const minAllowedDur = otherEnd + minHeadway - t;
-          if (minAllowedDur > MAX_DURATION) {
-            v.nextLaunchTime = otherEnd + minHeadway - MAX_DURATION;
-            return;
-          }
-          if (dur < minAllowedDur) {
-            dur = randBetween(Math.max(MIN_DURATION, minAllowedDur), MAX_DURATION);
-          }
-        }
-
-        v.kind = pickVehicleKind();
-        v.isLight = Math.random() < 0.45;
-        v.active = true;
-        v.startTime = t;
-        v.duration = dur;
+        return;
       }
 
       const rawU = (t - v.startTime) / v.duration;
       if (rawU >= 1) {
         v.active = false;
-        v.nextLaunchTime = t + randBetween(0.1, 0.75);
         hideAllForSlot(key);
         return;
+      }
+
+      if (!v.hasSpawnedNext && rawU >= v.spawnTriggerU) {
+        v.hasSpawnedNext = true;
+        spawnFollower(lane, v, t);
       }
 
       const p = easeProgress(rawU, lane.dir);
@@ -308,7 +296,10 @@ export function CatBridgeLayer() {
 
   const towardLanes = ['lane1', 'lane2'] as const;
   const awayLanes = ['lane3', 'lane4'] as const;
-  const slotIndices = [0, 1, 2] as const;
+  const slotIndices = useMemo(
+    () => Array.from({ length: SLOTS_PER_LANE }, (_, i) => i),
+    []
+  );
 
   return (
     <g id="bridge">
