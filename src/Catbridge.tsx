@@ -104,6 +104,15 @@ interface DashPoly {
   opacity: number;
 }
 
+interface StayCable {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  width: number;
+  opacity: number;
+}
+
 function easeProgress(u: number, dir: 'away' | 'toward'): number {
   const c = Math.max(0, Math.min(1, u));
   if (dir === 'away') {
@@ -163,6 +172,49 @@ function buildPerspectiveDashes(
   return result;
 }
 
+function leftDeckEdgeX(y: number): number {
+  return -314 + (480 - -314) * ((y - 1020) / (474 - 1020));
+}
+
+function rightDeckEdgeX(y: number): number {
+  return 353 + (521 - 353) * ((y - 1020) / (474 - 1020));
+}
+
+function buildTowerCables(
+  apexLeftX: number,
+  apexRightX: number,
+  apexTopY: number,
+  apexBotY: number,
+  targetYs: number[],
+  width: number,
+  baseOpacity: number
+): StayCable[] {
+  const cables: StayCable[] = [];
+  const count = targetYs.length;
+  for (let i = 0; i < count; i++) {
+    const t = count > 1 ? i / (count - 1) : 0;
+    const ay = apexTopY + (apexBotY - apexTopY) * t;
+    const ty = targetYs[i];
+    cables.push({
+      x1: Number(apexLeftX.toFixed(1)),
+      y1: Number(ay.toFixed(1)),
+      x2: Number(leftDeckEdgeX(ty).toFixed(1)),
+      y2: Number(ty.toFixed(1)),
+      width,
+      opacity: baseOpacity,
+    });
+    cables.push({
+      x1: Number(apexRightX.toFixed(1)),
+      y1: Number(ay.toFixed(1)),
+      x2: Number(rightDeckEdgeX(ty).toFixed(1)),
+      y2: Number(ty.toFixed(1)),
+      width,
+      opacity: baseOpacity,
+    });
+  }
+  return cables;
+}
+
 export function CatBridgeLayer() {
   const carDarkRefs = useRef<Record<string, SVGGElement | null>>({});
   const carLightRefs = useRef<Record<string, SVGGElement | null>>({});
@@ -176,6 +228,24 @@ export function CatBridgeLayer() {
     const rightDashes = buildPerspectiveDashes(173, 1020, 509, 474);
     return [...leftDashes, ...rightDashes];
   }, []);
+
+  const nearBackCables = useMemo(
+    () => buildTowerCables(258, 304, 345, 392, [656, 634, 613, 593, 574, 556], 1.45, 0.56),
+    []
+  );
+
+  const nearFrontCables = useMemo(
+    () => buildTowerCables(258, 304, 345, 392, [865, 832, 800, 770, 742, 715], 1.65, 0.68),
+    []
+  );
+
+  const farCables = useMemo(
+    () => [
+      ...buildTowerCables(436, 456, 412, 434, [524, 515, 507, 499], 0.9, 0.42),
+      ...buildTowerCables(436, 456, 412, 434, [574, 563, 553, 543], 1.0, 0.48),
+    ],
+    []
+  );
 
   useEffect(() => {
     let rafId = 0;
@@ -359,23 +429,113 @@ export function CatBridgeLayer() {
           <stop offset="45%" stopColor="#fff3b0" stopOpacity="0.18" />
           <stop offset="100%" stopColor="#fff3b0" stopOpacity="0" />
         </linearGradient>
+
+        <linearGradient id="pylonBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#1b2744" />
+          <stop offset="55%" stopColor="#121b33" />
+          <stop offset="100%" stopColor="#090e1c" />
+        </linearGradient>
+
+        <linearGradient id="pylonPierGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#162038" />
+          <stop offset="65%" stopColor="#0d1426" />
+          <stop offset="100%" stopColor="#070b17" />
+        </linearGradient>
       </defs>
 
-      <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
-      <polygon points="325,765 360,765 365,1020 320,1020" fill="#080d1a" />
-      <polygon points="320,635 342,635 345,705 317,705" fill="#0b1121" />
-      <polygon points="410,635 432,635 435,705 407,705" fill="#080d1a" />
-      <polygon points="412,545 426,545 428,592 410,592" fill="#0b1121" />
-      <polygon points="466,545 480,545 482,592 464,592" fill="#080d1a" />
+      {/* Опоры (быки) дальнего пилона, уходящие в реку */}
+      <g id="bridge-far-piers">
+        <polygon points="363,562 378,562 380,628 361,628" fill="url(#pylonPierGrad)" />
+        <line x1="364" y1="562" x2="362" y2="628" stroke="#475c8a" strokeWidth="1.2" opacity="0.6" />
+        <ellipse cx="370.5" cy="628" rx="14" ry="2.6" fill="#7dd3fc" opacity="0.22" />
 
+        <polygon points="481,562 496,562 498,628 479,628" fill="url(#pylonPierGrad)" />
+        <line x1="482" y1="562" x2="480" y2="628" stroke="#475c8a" strokeWidth="1.2" opacity="0.6" />
+        <ellipse cx="488.5" cy="628" rx="14" ry="2.6" fill="#7dd3fc" opacity="0.22" />
+      </g>
+
+      {/* Опоры (быки) ближнего пилона, уходящие в реку */}
+      <g id="bridge-near-piers">
+        <polygon points="103,760 133,760 137,882 99,882" fill="url(#pylonPierGrad)" />
+        <polygon points="133,760 144,756 148,876 137,882" fill="#070b14" />
+        <line x1="104" y1="760" x2="100" y2="882" stroke="#5c74ab" strokeWidth="1.8" opacity="0.72" />
+        <ellipse cx="122" cy="882" rx="28" ry="4.5" fill="#7dd3fc" opacity="0.26" />
+
+        <polygon points="415,760 445,760 449,882 411,882" fill="url(#pylonPierGrad)" />
+        <polygon points="445,760 456,756 460,876 449,882" fill="#070b14" />
+        <line x1="416" y1="760" x2="412" y2="882" stroke="#5c74ab" strokeWidth="1.8" opacity="0.72" />
+        <ellipse cx="434" cy="882" rx="28" ry="4.5" fill="#7dd3fc" opacity="0.26" />
+      </g>
+
+      {/* Промежуточные опорные колонны под полотном */}
+      <polygon points="248,668 268,668 271,752 245,752" fill="#0b1121" />
+      <polygon points="442,668 462,668 465,752 439,752" fill="#080d1a" />
+      <polygon points="412,535 424,535 426,576 410,576" fill="#0b1121" />
+      <polygon points="496,535 508,535 510,576 494,576" fill="#080d1a" />
+
+      {/* Дальний пилон (за полотном моста) */}
+      <g id="bridge-far-pylon">
+        <polygon points="363,562 375,562 440,404 432,404" fill="url(#pylonBodyGrad)" />
+        <line x1="363" y1="562" x2="432" y2="404" stroke="#6882bd" strokeWidth="1.3" opacity="0.7" />
+        <polygon points="495,562 483,562 452,404 460,404" fill="url(#pylonBodyGrad)" />
+        <line x1="483" y1="562" x2="452" y2="404" stroke="#6882bd" strokeWidth="1.2" opacity="0.62" />
+        <rect x="432" y="399" width="28" height="11" rx="2" fill="#18233d" stroke="#5c74ab" strokeWidth="1" />
+        <polygon points="415,442 467,442 469,450 413,450" fill="#141e36" />
+        <line x1="415" y1="442" x2="467" y2="442" stroke="#6882bd" strokeWidth="1.1" opacity="0.65" />
+        <line x1="438" y1="399" x2="438" y2="387" stroke="#6882bd" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="454" y1="399" x2="454" y2="387" stroke="#6882bd" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="438" cy="386" r="3.4" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
+        <circle cx="438" cy="386" r="1.8" fill="#ff3b5c" className="nc-blink-a" />
+        <circle cx="454" cy="386" r="3.4" fill="#ff3b5c" opacity="0.35" className="nc-blink-a" />
+        <circle cx="454" cy="386" r="1.8" fill="#ff3b5c" className="nc-blink-a" />
+      </g>
+
+      {/* Ванты дальнего пилона */}
+      <g id="bridge-far-cables">
+        {farCables.map((c, idx) => (
+          <line
+            key={idx}
+            x1={c.x1}
+            y1={c.y1}
+            x2={c.x2}
+            y2={c.y2}
+            stroke="#93c5fd"
+            strokeWidth={c.width}
+            opacity={c.opacity}
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
+
+      {/* Задний веер вант ближнего пилона (уходит к дальнему пролёту за спиной пилона) */}
+      <g id="bridge-near-back-cables">
+        {nearBackCables.map((c, idx) => (
+          <line
+            key={idx}
+            x1={c.x1}
+            y1={c.y1}
+            x2={c.x2}
+            y2={c.y2}
+            stroke="#bae6fd"
+            strokeWidth={c.width}
+            opacity={c.opacity}
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
+
+      {/* Дорожное полотно моста */}
       <polygon points="-316,1020 480,474 522,474 373,1020" fill="#0c1222" />
       <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
+      {/* Отбойники */}
       <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#3a4a73" />
       <polygon points="323,1020 353,1020 521,474 517,474" fill="#2d3b5e" />
 
+      {/* Центральная двойная сплошная */}
       <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
+      {/* Прерывистая разметка полос */}
       <g id="bridge-lane-markings">
         {laneMarkings.map((dash, idx) => (
           <polygon
@@ -387,6 +547,7 @@ export function CatBridgeLayer() {
         ))}
       </g>
 
+      {/* Фонари вдоль моста */}
       <g id="bridge-lights">
         <line x1="25" y1="795" x2="25" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
         <line x1="25" y1="735" x2="36" y2="735" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
@@ -472,7 +633,6 @@ export function CatBridgeLayer() {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
-              {/* Тёмная легковушка */}
               <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
                 <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
@@ -483,7 +643,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
               </g>
 
-              {/* Светлая легковушка */}
               <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
                 <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
@@ -494,7 +653,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
               </g>
 
-              {/* Тёмный грузовик со светлой дверцей кузова */}
               <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
                 <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={LIGHT_BODY} />
@@ -507,7 +665,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Светлый грузовик с тёмной дверцей кузова */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
                 <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={DARK_BODY} />
@@ -520,7 +677,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Тёмный автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
                 <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
@@ -534,7 +690,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Светлый автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
                 <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
@@ -558,7 +713,6 @@ export function CatBridgeLayer() {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
-              {/* Тёмная легковушка */}
               <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
                 <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
@@ -571,7 +725,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
               </g>
 
-              {/* Светлая легковушка */}
               <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
                 <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
@@ -584,7 +737,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
               </g>
 
-              {/* Тёмный грузовик */}
               <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -600,7 +752,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый грузовик */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -616,7 +767,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
               </g>
 
-              {/* Тёмный автобус (спереди как грузовик) */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -632,7 +782,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый автобус (спереди как грузовик) */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -651,6 +800,55 @@ export function CatBridgeLayer() {
           );
         })
       )}
+
+      {/* Передний веер вант ближнего пилона (идёт от верхушки к ближнему пролёту поверх машин) */}
+      <g id="bridge-near-front-cables">
+        {nearFrontCables.map((c, idx) => (
+          <line
+            key={idx}
+            x1={c.x1}
+            y1={c.y1}
+            x2={c.x2}
+            y2={c.y2}
+            stroke="#bae6fd"
+            strokeWidth={c.width}
+            opacity={c.opacity}
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
+
+      {/* Ближний А-образный пилон поверх полотна и машин */}
+      <g id="bridge-near-pylon">
+        {/* Левая наклонная стойка пилона */}
+        <polygon points="103,760 128,760 264,335 248,335" fill="url(#pylonBodyGrad)" />
+        <polygon points="128,760 136,757 270,335 264,335" fill="#080c17" />
+        <line x1="103" y1="760" x2="248" y2="335" stroke="#7aa2f7" strokeWidth="2.1" opacity="0.78" />
+        <line x1="128" y1="760" x2="264" y2="335" stroke="#4f6aa3" strokeWidth="1.2" opacity="0.55" />
+
+        {/* Правая наклонная стойка пилона */}
+        <polygon points="445,760 420,760 298,335 314,335" fill="url(#pylonBodyGrad)" />
+        <polygon points="445,760 453,757 320,335 314,335" fill="#080c17" />
+        <line x1="420" y1="760" x2="298" y2="335" stroke="#7aa2f7" strokeWidth="1.9" opacity="0.72" />
+
+        {/* Верхняя портальная перемычка и оголовки анкеровки вант */}
+        <polygon points="248,325 314,325 320,342 242,342" fill="#182442" stroke="#6c8cd1" strokeWidth="1.3" />
+        <rect x="252" y="342" width="12" height="52" rx="2" fill="#131c33" stroke="#5a76b5" strokeWidth="1.1" />
+        <rect x="298" y="342" width="12" height="52" rx="2" fill="#131c33" stroke="#5a76b5" strokeWidth="1.1" />
+
+        {/* Средняя поперечная балка (ригель) портала */}
+        <polygon points="205,455 349,455 354,471 200,471" fill="#16213d" />
+        <line x1="205" y1="455" x2="349" y2="455" stroke="#7aa2f7" strokeWidth="1.6" opacity="0.75" />
+        <line x1="200" y1="471" x2="354" y2="471" stroke="#080c17" strokeWidth="2" />
+
+        {/* Шпили и авиационные сигнальные огни на вершине ближнего пилона */}
+        <line x1="258" y1="325" x2="258" y2="302" stroke="#7aa2f7" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="304" y1="325" x2="304" y2="302" stroke="#7aa2f7" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="258" cy="300" r="5.5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
+        <circle cx="258" cy="300" r="2.8" fill="#ff3b5c" className="nc-blink-b" />
+        <circle cx="304" cy="300" r="5.5" fill="#ff3b5c" opacity="0.38" className="nc-blink-b" />
+        <circle cx="304" cy="300" r="2.8" fill="#ff3b5c" className="nc-blink-b" />
+      </g>
     </g>
   );
 }
