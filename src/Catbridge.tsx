@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { BridgeGoldenGateStructure } from './Bridgelights';
 
 interface LaneSpec {
   id: string;
@@ -361,18 +362,12 @@ export function CatBridgeLayer() {
         </linearGradient>
       </defs>
 
-      <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
-      <polygon points="325,765 360,765 365,1020 320,1020" fill="#080d1a" />
-      <polygon points="320,635 342,635 345,705 317,705" fill="#0b1121" />
-      <polygon points="410,635 432,635 435,705 407,705" fill="#080d1a" />
-      <polygon points="412,545 426,545 428,592 410,592" fill="#0b1121" />
-      <polygon points="466,545 480,545 482,592 464,592" fill="#080d1a" />
-
-      <polygon points="-316,1020 480,474 522,474 373,1020" fill="#0c1222" />
+      {/* Полотно моста и боковые отбойники в терракотовом цвете Золотых Ворот */}
+      <polygon points="-316,1020 480,474 522,474 373,1020" fill="#2b0c09" />
       <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
-      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#3a4a73" />
-      <polygon points="323,1020 353,1020 521,474 517,474" fill="#2d3b5e" />
+      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#9a3412" />
+      <polygon points="323,1020 353,1020 521,474 517,474" fill="#7c281e" />
 
       <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
@@ -387,82 +382,86 @@ export function CatBridgeLayer() {
         ))}
       </g>
 
+      {/* Пилоны, тросы, ванты и водные опоры Золотых Ворот */}
+      <BridgeGoldenGateStructure />
+
+      {/* Уличные фонари вдоль пролётов */}
       <g id="bridge-lights">
-        <line x1="25" y1="795" x2="25" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="25" y1="735" x2="36" y2="735" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="25" y1="795" x2="25" y2="735" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="25" y1="735" x2="36" y2="735" stroke="#9a3412" strokeWidth="3" strokeLinecap="round" />
         <circle cx="38" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
         <circle cx="38" cy="735" r="4.6" fill="#ffe89e" />
 
-        <line x1="168" y1="694" x2="168" y2="648" stroke="#64748b" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="168" y1="648" x2="177" y2="648" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="168" y1="694" x2="168" y2="648" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
+        <line x1="168" y1="648" x2="177" y2="648" stroke="#9a3412" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="178" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
         <circle cx="178" cy="648" r="3.7" fill="#ffe89e" />
 
-        <line x1="278" y1="617" x2="278" y2="582" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="278" y1="582" x2="285" y2="582" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="278" y1="617" x2="278" y2="582" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="278" y1="582" x2="285" y2="582" stroke="#9a3412" strokeWidth="1.9" strokeLinecap="round" />
         <circle cx="286" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="286" cy="582" r="2.8" fill="#ffe89e" />
 
-        <line x1="362" y1="558" x2="362" y2="532" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="362" y1="532" x2="367" y2="532" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="362" y1="558" x2="362" y2="532" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="362" y1="532" x2="367" y2="532" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
         <circle cx="368" cy="532" r="2.2" fill="#ffe89e" />
 
-        <line x1="425" y1="514" x2="425" y2="496" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="425" y1="496" x2="429" y2="496" stroke="#64748b" strokeWidth="1.1" strokeLinecap="round" />
+        <line x1="425" y1="514" x2="425" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="425" y1="496" x2="429" y2="496" stroke="#9a3412" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="430" cy="496" r="1.6" fill="#ffe89e" />
 
-        <line x1="215" y1="795" x2="215" y2="733" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="205" y1="733" x2="225" y2="733" stroke="#64748b" strokeWidth="2.8" strokeLinecap="round" />
+        <line x1="215" y1="795" x2="215" y2="733" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="205" y1="733" x2="225" y2="733" stroke="#9a3412" strokeWidth="2.8" strokeLinecap="round" />
         <circle cx="204" cy="733" r="8" fill="#ffe89e" opacity="0.26" />
         <circle cx="204" cy="733" r="4.2" fill="#ffe89e" />
         <circle cx="226" cy="733" r="8" fill="#ffe89e" opacity="0.26" />
         <circle cx="226" cy="733" r="4.2" fill="#ffe89e" />
 
-        <line x1="305" y1="694" x2="305" y2="646" stroke="#64748b" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="297" y1="646" x2="313" y2="646" stroke="#64748b" strokeWidth="2.3" strokeLinecap="round" />
+        <line x1="305" y1="694" x2="305" y2="646" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
+        <line x1="297" y1="646" x2="313" y2="646" stroke="#9a3412" strokeWidth="2.3" strokeLinecap="round" />
         <circle cx="296" cy="646" r="6.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="296" cy="646" r="3.4" fill="#ffe89e" />
         <circle cx="314" cy="646" r="6.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="314" cy="646" r="3.4" fill="#ffe89e" />
 
-        <line x1="373" y1="617" x2="373" y2="581" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="367" y1="581" x2="379" y2="581" stroke="#64748b" strokeWidth="1.8" strokeLinecap="round" />
+        <line x1="373" y1="617" x2="373" y2="581" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="367" y1="581" x2="379" y2="581" stroke="#9a3412" strokeWidth="1.8" strokeLinecap="round" />
         <circle cx="366" cy="581" r="4.8" fill="#ffe89e" opacity="0.24" />
         <circle cx="366" cy="581" r="2.6" fill="#ffe89e" />
         <circle cx="380" cy="581" r="4.8" fill="#ffe89e" opacity="0.24" />
         <circle cx="380" cy="581" r="2.6" fill="#ffe89e" />
 
-        <line x1="425" y1="558" x2="425" y2="531" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="421" y1="531" x2="429" y2="531" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="425" y1="558" x2="425" y2="531" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="421" y1="531" x2="429" y2="531" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
         <circle cx="420" cy="531" r="2" fill="#ffe89e" />
         <circle cx="430" cy="531" r="2" fill="#ffe89e" />
 
-        <line x1="464" y1="514" x2="464" y2="496" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="461" y1="496" x2="467" y2="496" stroke="#64748b" strokeWidth="1" strokeLinecap="round" />
+        <line x1="464" y1="514" x2="464" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="461" y1="496" x2="467" y2="496" stroke="#9a3412" strokeWidth="1" strokeLinecap="round" />
         <circle cx="460" cy="496" r="1.5" fill="#ffe89e" />
         <circle cx="468" cy="496" r="1.5" fill="#ffe89e" />
 
-        <line x1="406" y1="795" x2="406" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
-        <line x1="406" y1="735" x2="395" y2="735" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
+        <line x1="406" y1="795" x2="406" y2="735" stroke="#9a3412" strokeWidth="3.6" strokeLinecap="round" />
+        <line x1="406" y1="735" x2="395" y2="735" stroke="#9a3412" strokeWidth="3" strokeLinecap="round" />
         <circle cx="393" cy="735" r="9" fill="#ffe89e" opacity="0.28" />
         <circle cx="393" cy="735" r="4.6" fill="#ffe89e" />
 
-        <line x1="442" y1="694" x2="442" y2="648" stroke="#64748b" strokeWidth="2.9" strokeLinecap="round" />
-        <line x1="442" y1="648" x2="433" y2="648" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="442" y1="694" x2="442" y2="648" stroke="#9a3412" strokeWidth="2.9" strokeLinecap="round" />
+        <line x1="442" y1="648" x2="433" y2="648" stroke="#9a3412" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="432" cy="648" r="7" fill="#ffe89e" opacity="0.28" />
         <circle cx="432" cy="648" r="3.7" fill="#ffe89e" />
 
-        <line x1="469" y1="617" x2="469" y2="582" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="469" y1="582" x2="462" y2="582" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="469" y1="617" x2="469" y2="582" stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="469" y1="582" x2="462" y2="582" stroke="#9a3412" strokeWidth="1.9" strokeLinecap="round" />
         <circle cx="461" cy="582" r="5.2" fill="#ffe89e" opacity="0.26" />
         <circle cx="461" cy="582" r="2.8" fill="#ffe89e" />
 
-        <line x1="490" y1="558" x2="490" y2="532" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
-        <line x1="490" y1="532" x2="485" y2="532" stroke="#64748b" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="490" y1="558" x2="490" y2="532" stroke="#9a3412" strokeWidth="1.7" strokeLinecap="round" />
+        <line x1="490" y1="532" x2="485" y2="532" stroke="#9a3412" strokeWidth="1.4" strokeLinecap="round" />
         <circle cx="484" cy="532" r="2.2" fill="#ffe89e" />
 
-        <line x1="505" y1="514" x2="505" y2="496" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="505" y1="496" x2="501" y2="496" stroke="#64748b" strokeWidth="1.1" strokeLinecap="round" />
+        <line x1="505" y1="514" x2="505" y2="496" stroke="#9a3412" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="505" y1="496" x2="501" y2="496" stroke="#9a3412" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="500" cy="496" r="1.6" fill="#ffe89e" />
       </g>
 
@@ -472,7 +471,6 @@ export function CatBridgeLayer() {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
-              {/* Тёмная легковушка */}
               <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-13" y="-9" width="26" height="12" rx="3" fill={DARK_BODY} />
                 <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
@@ -483,7 +481,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
               </g>
 
-              {/* Светлая легковушка */}
               <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-13" y="-9" width="26" height="12" rx="3" fill={LIGHT_BODY} />
                 <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.92" />
@@ -494,7 +491,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
               </g>
 
-              {/* Тёмный грузовик со светлой дверцей кузова */}
               <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
                 <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={LIGHT_BODY} />
@@ -507,7 +503,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Светлый грузовик с тёмной дверцей кузова */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
                 <rect x="-12" y="-28" width="24" height="22" rx="1.5" fill={DARK_BODY} />
@@ -520,7 +515,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Тёмный автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={DARK_BODY} />
                 <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#7dd3fc" opacity="0.88" />
@@ -534,7 +528,6 @@ export function CatBridgeLayer() {
                 <circle cx="10.5" cy="-2.5" r="2.7" fill="#ff2a4b" />
               </g>
 
-              {/* Светлый автобус с прямоугольным задним стеклом */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <rect x="-15" y="-32" width="30" height="35" rx="3" fill={LIGHT_BODY} />
                 <rect x="-11.5" y="-27" width="23" height="14" rx="2" fill="#bae6fd" opacity="0.92" />
@@ -558,7 +551,6 @@ export function CatBridgeLayer() {
           const key = `${laneId}_${idx}`;
           return (
             <React.Fragment key={key}>
-              {/* Тёмная легковушка */}
               <g ref={(el) => { carDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
                 <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
@@ -571,7 +563,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
               </g>
 
-              {/* Светлая легковушка */}
               <g ref={(el) => { carLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
                 <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
@@ -584,7 +575,6 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
               </g>
 
-              {/* Тёмный грузовик */}
               <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -600,7 +590,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый грузовик */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -616,7 +605,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#ffffff" />
               </g>
 
-              {/* Тёмный автобус (спереди как грузовик) */}
               <g ref={(el) => { busDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -632,7 +620,6 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый автобус (спереди как грузовик) */}
               <g ref={(el) => { busLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
