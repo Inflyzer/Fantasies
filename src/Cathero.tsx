@@ -38,7 +38,7 @@ export function CatHeroLayer() {
         </g>
       </g>
 
-      <g id="cat-closeup" transform="translate(650, 795)">
+      <g id="cat-closeup" transform="translate(632, 776) scale(1.42)">
         <ellipse cx="10" cy="112" rx="72" ry="14" fill="#04060a" opacity="0.75" />
 
         <g className="nc-cat-tail">

@@ -51,6 +51,22 @@ function ringHalfPath(rOut: number, rIn: number, isFront: boolean): string {
   return `M ${-rOut} 0 A ${rOut} ${ryOut} 0 0 1 ${rOut} 0 L ${rIn} 0 A ${rIn} ${ryIn} 0 0 0 ${-rIn} 0 Z`;
 }
 
+function renderStar(cx: number, cy: number, r: number, fill: string, key: number) {
+  if (r >= 1.8) {
+    const outer = Number((r * 3.1).toFixed(2));
+    const inner = Number((r * 0.62).toFixed(2));
+    const d = `M ${cx} ${cy - outer} Q ${cx} ${cy} ${cx + outer} ${cy} Q ${cx} ${cy} ${cx} ${cy + outer} Q ${cx} ${cy} ${cx - outer} ${cy} Q ${cx} ${cy} ${cx} ${cy - outer} Z`;
+    const core = `M ${cx} ${cy - inner} L ${cx + inner} ${cy} L ${cx} ${cy + inner} L ${cx - inner} ${cy} Z`;
+    return (
+      <g key={key}>
+        <path d={d} fill={fill} />
+        <path d={core} fill="#ffffff" opacity="0.85" />
+      </g>
+    );
+  }
+  return <circle key={key} cx={cx} cy={cy} r={r} fill={fill} />;
+}
+
 export function CatSkyLayer() {
   return (
     <g id="cat-sky-layer">
@@ -70,14 +86,10 @@ export function CatSkyLayer() {
 
       <g id="stars">
         <g className="nc-twinkle-a">
-          {STARS_A.map(([cx, cy, r, fill], i) => (
-            <circle key={i} cx={cx} cy={cy} r={r} fill={fill} />
-          ))}
+          {STARS_A.map(([cx, cy, r, fill], i) => renderStar(cx, cy, r, fill, i))}
         </g>
         <g className="nc-twinkle-b">
-          {STARS_B.map(([cx, cy, r, fill], i) => (
-            <circle key={i} cx={cx} cy={cy} r={r} fill={fill} />
-          ))}
+          {STARS_B.map(([cx, cy, r, fill], i) => renderStar(cx, cy, r, fill, i))}
         </g>
       </g>
 
