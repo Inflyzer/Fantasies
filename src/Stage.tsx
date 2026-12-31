@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type UserGender, type UserPhoto } from './Types';
-import { SparkArt } from './Arts';
+import { NightCatArt } from './Nightcat';
 import { isPhotoAvatarSource } from './Avacrop';
 import { useHistoryGuard } from './History';
 import {
@@ -129,7 +129,7 @@ export default function Stage({
         {avatarUrl ? (
           <img src={avatarUrl} alt={profileAuthor} className="profile-big-avatar-img" />
         ) : (
-          <SparkArt />
+          <NightCatArt />
         )}
       </div>
 
