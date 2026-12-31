@@ -34,9 +34,14 @@
   100% { transform: translate3d(-160px, 194px, 0) scale(-0.76, 0.76); }
 }
 
-@keyframes ncBirdFlap {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.35); }
+@keyframes ncWingLeft {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes ncWingRight {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-22deg); }
 }
 
 @keyframes ncMeteor1 {
@@ -139,9 +144,15 @@
 
 .nc-birds-1 { animation: ncBirdsFlock1 31s linear -6s infinite; will-change: transform; }
 .nc-birds-2 { animation: ncBirdsFlock2 39s linear -17s infinite; will-change: transform; }
-.nc-bird-wing-a { animation: ncBirdFlap 0.68s ease-in-out infinite; }
-.nc-bird-wing-b { animation: ncBirdFlap 0.68s ease-in-out -0.22s infinite; }
-.nc-bird-wing-c { animation: ncBirdFlap 0.74s ease-in-out -0.45s infinite; }
+
+.nc-wing-l-a { transform-origin: 0px 0px; animation: ncWingLeft 0.56s ease-in-out infinite; }
+.nc-wing-r-a { transform-origin: 0px 0px; animation: ncWingRight 0.56s ease-in-out infinite; }
+
+.nc-wing-l-b { transform-origin: 0px 0px; animation: ncWingLeft 0.58s ease-in-out -0.19s infinite; }
+.nc-wing-r-b { transform-origin: 0px 0px; animation: ncWingRight 0.58s ease-in-out -0.19s infinite; }
+
+.nc-wing-l-c { transform-origin: 0px 0px; animation: ncWingLeft 0.62s ease-in-out -0.37s infinite; }
+.nc-wing-r-c { transform-origin: 0px 0px; animation: ncWingRight 0.62s ease-in-out -0.37s infinite; }
 
 .nc-meteor-1 { animation: ncMeteor1 8.5s linear infinite; will-change: transform, opacity; }
 .nc-meteor-2 { animation: ncMeteor2 11s linear infinite; will-change: transform, opacity; }

@@ -42,19 +42,19 @@ const RING_BANDS: [number, number, string, number][] = [
   [156, 146, '#e8d086', 0.46],
 ];
 
-const FLOCK_1_BIRDS: [number, number, number, string][] = [
-  [0, 0, 1.05, 'nc-bird-wing-a'],
-  [-24, -12, 0.9, 'nc-bird-wing-b'],
-  [-28, 13, 0.88, 'nc-bird-wing-c'],
-  [-50, -21, 0.76, 'nc-bird-wing-c'],
-  [-54, 22, 0.74, 'nc-bird-wing-a'],
+const FLOCK_1_BIRDS: [number, number, number, 'a' | 'b' | 'c'][] = [
+  [0, 0, 1.08, 'a'],
+  [-24, -12, 0.92, 'b'],
+  [-28, 13, 0.9, 'c'],
+  [-50, -21, 0.78, 'c'],
+  [-54, 22, 0.76, 'a'],
 ];
 
-const FLOCK_2_BIRDS: [number, number, number, string][] = [
-  [0, 0, 1.0, 'nc-bird-wing-b'],
-  [-22, -10, 0.86, 'nc-bird-wing-a'],
-  [-25, 11, 0.84, 'nc-bird-wing-c'],
-  [-46, -18, 0.72, 'nc-bird-wing-c'],
+const FLOCK_2_BIRDS: [number, number, number, 'a' | 'b' | 'c'][] = [
+  [0, 0, 1.02, 'b'],
+  [-22, -10, 0.88, 'a'],
+  [-25, 11, 0.86, 'c'],
+  [-46, -18, 0.74, 'c'],
 ];
 
 function ringHalfPath(rOut: number, rIn: number, isFront: boolean): string {
@@ -171,19 +171,29 @@ export function CatSkyLayer() {
         <path d="M 15 265 Q 50 235 95 245 Q 135 215 185 238 Q 230 238 250 265 L 5 265 Z" fill="#30488a" />
       </g>
 
-      {/* Светлые стаи птиц без пропадания */}
+      {/* Светлые стаи птиц с раздельным взмахом левого и правого крыла */}
       <g className="nc-birds-1">
-        {FLOCK_1_BIRDS.map(([bx, by, sc, cls], i) => (
+        {FLOCK_1_BIRDS.map(([bx, by, sc, phase], i) => (
           <g key={i} transform={`translate(${bx}, ${by}) scale(${sc})`}>
-            <g className={cls}>
+            <circle cx="0" cy="0" r="1.5" fill="#dce5fa" opacity="0.92" />
+            <g className={`nc-wing-l-${phase}`}>
               <path
-                d="M -11 -4 Q -5.5 -8 0 -1 Q 5.5 -8 11 -4"
+                d="M 0 0 Q -5.5 -4.5 -11 -1"
                 fill="none"
                 stroke="#dce5fa"
                 strokeWidth="2.1"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.9"
+                opacity="0.92"
+              />
+            </g>
+            <g className={`nc-wing-r-${phase}`}>
+              <path
+                d="M 0 0 Q 5.5 -4.5 11 -1"
+                fill="none"
+                stroke="#dce5fa"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                opacity="0.92"
               />
             </g>
           </g>
@@ -191,17 +201,27 @@ export function CatSkyLayer() {
       </g>
 
       <g className="nc-birds-2">
-        {FLOCK_2_BIRDS.map(([bx, by, sc, cls], i) => (
+        {FLOCK_2_BIRDS.map(([bx, by, sc, phase], i) => (
           <g key={i} transform={`translate(${bx}, ${by}) scale(${sc})`}>
-            <g className={cls}>
+            <circle cx="0" cy="0" r="1.4" fill="#c5d2f2" opacity="0.88" />
+            <g className={`nc-wing-l-${phase}`}>
               <path
-                d="M -11 -4 Q -5.5 -8 0 -1 Q 5.5 -8 11 -4"
+                d="M 0 0 Q -5.5 -4.5 -11 -1"
                 fill="none"
                 stroke="#c5d2f2"
                 strokeWidth="2.0"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.85"
+                opacity="0.88"
+              />
+            </g>
+            <g className={`nc-wing-r-${phase}`}>
+              <path
+                d="M 0 0 Q 5.5 -4.5 11 -1"
+                fill="none"
+                stroke="#c5d2f2"
+                strokeWidth="2.0"
+                strokeLinecap="round"
+                opacity="0.88"
               />
             </g>
           </g>
