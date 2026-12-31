@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 
 interface LaneSpec {
   id: string;
@@ -91,6 +91,11 @@ interface VehicleState {
   nextLaunchTime: number;
 }
 
+interface DashPoly {
+  points: string;
+  opacity: number;
+}
+
 function easeProgress(u: number, dir: 'away' | 'toward'): number {
   const c = Math.max(0, Math.min(1, u));
   if (dir === 'away') {
@@ -103,11 +108,56 @@ function randBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
+function buildPerspectiveDashes(
+  xNear: number,
+  yNear: number,
+  xFar: number,
+  yFar: number
+): DashPoly[] {
+  const result: DashPoly[] = [];
+  const stepCycle = 0.044;
+  const dashRatio = 0.46;
+
+  for (let u0 = 0.012; u0 < 0.96; u0 += stepCycle) {
+    const u1 = Math.min(0.97, u0 + stepCycle * dashRatio);
+    const p0 = easeProgress(u0, 'away');
+    const p1 = easeProgress(u1, 'away');
+
+    const cx0 = xNear + (xFar - xNear) * p0;
+    const cy0 = yNear + (yFar - yNear) * p0;
+    const cx1 = xNear + (xFar - xNear) * p1;
+    const cy1 = yNear + (yFar - yNear) * p1;
+
+    const w0 = 3.2 * (1 - p0) + 0.35 * p0;
+    const w1 = 3.2 * (1 - p1) + 0.35 * p1;
+
+    const fade = u0 > 0.78 ? Math.max(0.12, 1 - (u0 - 0.78) / 0.2) : 1;
+    const opacity = Number((0.72 * fade).toFixed(3));
+
+    const pts = [
+      `${(cx0 - w0).toFixed(2)},${cy0.toFixed(2)}`,
+      `${(cx0 + w0).toFixed(2)},${cy0.toFixed(2)}`,
+      `${(cx1 + w1).toFixed(2)},${cy1.toFixed(2)}`,
+      `${(cx1 - w1).toFixed(2)},${cy1.toFixed(2)}`,
+    ].join(' ');
+
+    result.push({ points: pts, opacity });
+  }
+
+  return result;
+}
+
 export function CatBridgeLayer() {
   const carDarkRefs = useRef<Record<string, SVGGElement | null>>({});
   const carLightRefs = useRef<Record<string, SVGGElement | null>>({});
   const truckDarkRefs = useRef<Record<string, SVGGElement | null>>({});
   const truckLightRefs = useRef<Record<string, SVGGElement | null>>({});
+
+  const laneMarkings = useMemo(() => {
+    const leftDashes = buildPerspectiveDashes(-138, 1020, 491, 474);
+    const rightDashes = buildPerspectiveDashes(173, 1020, 509, 474);
+    return [...leftDashes, ...rightDashes];
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
@@ -267,8 +317,16 @@ export function CatBridgeLayer() {
 
       <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
-      <line x1="-138" y1="1020" x2="491" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
-      <line x1="173" y1="1020" x2="509" y2="474" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="14,14" opacity="0.65" />
+      <g id="bridge-lane-markings">
+        {laneMarkings.map((dash, idx) => (
+          <polygon
+            key={idx}
+            points={dash.points}
+            fill="#cbd5e1"
+            opacity={dash.opacity}
+          />
+        ))}
+      </g>
 
       <g id="bridge-lights">
         <line x1="25" y1="795" x2="25" y2="735" stroke="#64748b" strokeWidth="3.6" strokeLinecap="round" />
@@ -439,7 +497,7 @@ export function CatBridgeLayer() {
                 <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
               </g>
 
-              {/* Тёмный грузовик (без радиатора) */}
+              {/* Тёмный грузовик */}
               <g ref={(el) => { truckDarkRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
@@ -455,7 +513,7 @@ export function CatBridgeLayer() {
                 <circle cx="10" cy="-2.5" r="3" fill="#fff9d6" />
               </g>
 
-              {/* Светлый грузовик (без радиатора) */}
+              {/* Светлый грузовик */}
               <g ref={(el) => { truckLightRefs.current[key] = el; }} style={{ opacity: 0, willChange: 'transform, opacity' }}>
                 <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
                 <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
