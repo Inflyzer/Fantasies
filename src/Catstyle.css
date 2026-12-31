@@ -5,13 +5,13 @@
 }
 
 @keyframes ncCloud1 {
-  0% { transform: translate3d(-180px, 0, 0); }
-  100% { transform: translate3d(1180px, 0, 0); }
+  0% { transform: translate3d(-240px, 0, 0); }
+  100% { transform: translate3d(1220px, 0, 0); }
 }
 
 @keyframes ncCloud2 {
-  0% { transform: translate3d(1150px, 0, 0); }
-  100% { transform: translate3d(-220px, 0, 0); }
+  0% { transform: translate3d(1200px, 0, 0); }
+  100% { transform: translate3d(-260px, 0, 0); }
 }
 
 @keyframes ncPlane1 {
@@ -22,6 +22,21 @@
 @keyframes ncPlane2 {
   0% { transform: translate3d(1140px, 255px, 0) scale(-0.78, 0.78); }
   100% { transform: translate3d(-140px, 255px, 0) scale(-0.78, 0.78); }
+}
+
+@keyframes ncBirdsFlock1 {
+  0% { transform: translate3d(-160px, 178px, 0); }
+  100% { transform: translate3d(1160px, 148px, 0); }
+}
+
+@keyframes ncBirdsFlock2 {
+  0% { transform: translate3d(1160px, 218px, 0) scale(-0.76, 0.76); }
+  100% { transform: translate3d(-160px, 194px, 0) scale(-0.76, 0.76); }
+}
+
+@keyframes ncBirdFlap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(-0.55); }
 }
 
 @keyframes ncMeteor1 {
@@ -121,6 +136,12 @@
 
 .nc-plane-1 { animation: ncPlane1 26s linear infinite; will-change: transform; }
 .nc-plane-2 { animation: ncPlane2 34s linear infinite; will-change: transform; }
+
+.nc-birds-1 { animation: ncBirdsFlock1 31s linear -6s infinite; will-change: transform; }
+.nc-birds-2 { animation: ncBirdsFlock2 39s linear -17s infinite; will-change: transform; }
+.nc-bird-wing-a { animation: ncBirdFlap 0.68s ease-in-out infinite; }
+.nc-bird-wing-b { animation: ncBirdFlap 0.68s ease-in-out -0.22s infinite; }
+.nc-bird-wing-c { animation: ncBirdFlap 0.74s ease-in-out -0.45s infinite; }
 
 .nc-meteor-1 { animation: ncMeteor1 8.5s linear infinite; will-change: transform, opacity; }
 .nc-meteor-2 { animation: ncMeteor2 11s linear infinite; will-change: transform, opacity; }
