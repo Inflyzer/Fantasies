@@ -34,9 +34,38 @@ const STARS_B = [
   [491,238,2.22,'#fff9d6'],[865,59,1.35,'#ffe8f5'],[359,29,1.69,'#d6ecff']
 ] as const;
 
+const RING_BANDS: [number, number, string, number][] = [
+  [264, 250, '#e3ca76', 0.92],
+  [241, 214, '#fff4cc', 0.98],
+  [208, 185, '#f5df94', 0.94],
+  [178, 162, '#d8bc68', 0.78],
+  [156, 146, '#e8d086', 0.46],
+];
+
+function ringHalfPath(rOut: number, rIn: number, isFront: boolean): string {
+  const ryOut = Number((rOut * 0.25).toFixed(2));
+  const ryIn = Number((rIn * 0.25).toFixed(2));
+  if (isFront) {
+    return `M ${-rOut} 0 A ${rOut} ${ryOut} 0 0 0 ${rOut} 0 L ${rIn} 0 A ${rIn} ${ryIn} 0 0 1 ${-rIn} 0 Z`;
+  }
+  return `M ${-rOut} 0 A ${rOut} ${ryOut} 0 0 1 ${rOut} 0 L ${rIn} 0 A ${rIn} ${ryIn} 0 0 0 ${-rIn} 0 Z`;
+}
+
 export function CatSkyLayer() {
   return (
     <g id="cat-sky-layer">
+      <defs>
+        <linearGradient id="saturnRingFade" x1="0" y1="-66" x2="0" y2="66" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.88" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.96" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+        </linearGradient>
+        <mask id="saturnRingMask" maskUnits="userSpaceOnUse" x="-300" y="-100" width="600" height="200">
+          <rect x="-300" y="-100" width="600" height="200" fill="url(#saturnRingFade)" />
+        </mask>
+      </defs>
+
       <rect width="1000" height="480" fill="url(#skyGrad)" />
 
       <g id="stars">
@@ -56,13 +85,15 @@ export function CatSkyLayer() {
         <circle cx="750" cy="205" r="420" fill="url(#moonWide)" className="nc-moon-halo" />
         <circle cx="750" cy="205" r="265" fill="url(#moonHalo)" className="nc-moon-halo" />
 
-        {/* Задняя половина колец — уходит за луну, слегка полупрозрачная */}
-        <g transform="translate(750, 205) rotate(24)" fill="none" strokeLinecap="butt" opacity="0.72">
-          <path d="M -258 0 A 258 64 0 0 1 258 0" stroke="#e9cf7c" strokeWidth="10" />
-          <path d="M -236 0 A 236 58.5 0 0 1 236 0" stroke="#fff3c4" strokeWidth="22" />
-          <path d="M -206 0 A 206 51 0 0 1 206 0" stroke="#fceea7" strokeWidth="18" />
-          <path d="M -180 0 A 180 44.5 0 0 1 180 0" stroke="#d9be6c" strokeWidth="12" />
-          <path d="M -158 0 A 158 39 0 0 1 158 0" stroke="#fff8d6" strokeWidth="6" />
+        <g transform="translate(750, 205) rotate(24)" mask="url(#saturnRingMask)">
+          {RING_BANDS.map(([rOut, rIn, fill, op], i) => (
+            <path
+              key={i}
+              d={ringHalfPath(rOut, rIn, false)}
+              fill={fill}
+              fillOpacity={op}
+            />
+          ))}
         </g>
 
         <circle cx="750" cy="205" r="112" fill="url(#moonDisc)" />
@@ -73,13 +104,15 @@ export function CatSkyLayer() {
         <circle cx="695" cy="215" r="11" fill="#cfa94e" opacity="0.35" />
         <circle cx="760" cy="198" r="9" fill="#c7a146" opacity="0.3" />
 
-        {/* Передняя половина колец — плотная, непрозрачная, полосы не пересекаются */}
-        <g transform="translate(750, 205) rotate(24)" fill="none" strokeLinecap="butt">
-          <path d="M -258 0 A 258 64 0 0 0 258 0" stroke="#e9cf7c" strokeWidth="10" />
-          <path d="M -236 0 A 236 58.5 0 0 0 236 0" stroke="#fff3c4" strokeWidth="22" />
-          <path d="M -206 0 A 206 51 0 0 0 206 0" stroke="#fceea7" strokeWidth="18" />
-          <path d="M -180 0 A 180 44.5 0 0 0 180 0" stroke="#d9be6c" strokeWidth="12" />
-          <path d="M -158 0 A 158 39 0 0 0 158 0" stroke="#fff8d6" strokeWidth="6" />
+        <g transform="translate(750, 205) rotate(24)" mask="url(#saturnRingMask)">
+          {RING_BANDS.map(([rOut, rIn, fill, op], i) => (
+            <path
+              key={i}
+              d={ringHalfPath(rOut, rIn, true)}
+              fill={fill}
+              fillOpacity={op}
+            />
+          ))}
         </g>
       </g>
 
