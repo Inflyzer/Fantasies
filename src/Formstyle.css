@@ -41,27 +41,69 @@
   box-sizing: border-box;
 }
 .floor-card.floor-active { border-color: var(--t-border-hi); box-shadow: 0 0 20px -5px var(--t-glow); }
-.floor-header { position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 24px; margin: 0; padding: 0 4px; box-sizing: border-box; }
+.floor-header { position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 26px; margin: 0; padding: 0 4px; box-sizing: border-box; }
 .floor-title-group { display: contents; }
 .floor-badge { position: absolute; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; color: var(--t-accent); letter-spacing: 0.2px; white-space: nowrap; pointer-events: none; }
-.floor-mode-toggle {
+
+.floor-mode-switch {
+  position: relative;
   margin-right: auto;
-  padding: 4px 10px;
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  height: 26px;
+  padding: 2px;
   border-radius: 999px;
   border: 1px solid var(--t-border);
   background: var(--t-tint);
-  color: var(--t-text);
-  font-size: 11px;
-  font-weight: 700;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
   cursor: pointer;
-  line-height: 1.2;
+  box-sizing: border-box;
+  overflow: hidden;
+  user-select: none;
+  flex-shrink: 0;
 }
-.floor-mode-toggle.is-any {
+
+.floor-mode-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  height: calc(100% - 4px);
+  border-radius: 999px;
   background: var(--t-grad);
-  border-color: var(--t-border-hi);
-  color: #fff;
-  box-shadow: 0 2px 10px -2px var(--t-glow);
+  border: 1px solid var(--t-border-hi);
+  box-shadow: 0 2px 8px -1px var(--t-glow);
+  box-sizing: border-box;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
+
+.floor-mode-switch.is-any .floor-mode-thumb {
+  transform: translateX(100%);
+}
+
+.floor-mode-opt {
+  position: relative;
+  z-index: 1;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--t-text);
+  opacity: 0.72;
+  transition: color 200ms ease, opacity 200ms ease;
+  pointer-events: none;
+}
+
+.floor-mode-opt.is-selected {
+  color: #ffffff;
+  opacity: 1;
+}
+
 .add-block-btn { width: 100%; margin: 0; font-size: 12px; padding: 9px 12px; border-radius: 12px; box-sizing: border-box; }
 
 .block-field { margin: 0; width: 100%; }

@@ -38,6 +38,7 @@ export default function Floorcard({
   const num = floorIdx + 1;
   const limit = num * 5;
   const canDeleteBlock = floor.blocks.length > 1;
+  const isAny = floor.mode === 'any';
 
   const renderArrows = (blockIdx: number) => {
     const up = floorIdx > 0 || blockIdx > 0;
@@ -90,18 +91,22 @@ export default function Floorcard({
           </span>
           <button
             type="button"
-            className={`floor-mode-toggle ${floor.mode === 'any' ? 'is-any' : ''}`}
+            role="switch"
+            aria-checked={isAny}
+            className={`floor-mode-switch ${isAny ? 'is-any' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               onToggleMode();
             }}
             title={
-              floor.mode === 'any'
+              isAny
                 ? 'Выбор любого одного блока закрывает весь этаж'
                 : 'Нужно пройти все блоки этажа'
             }
           >
-            {floor.mode === 'any' ? 'Один из' : 'Все'}
+            <span className="floor-mode-thumb" aria-hidden="true" />
+            <span className={`floor-mode-opt ${!isAny ? 'is-selected' : ''}`}>Все</span>
+            <span className={`floor-mode-opt ${isAny ? 'is-selected' : ''}`}>Один из</span>
           </button>
         </div>
         {totalFloors > 1 && (
