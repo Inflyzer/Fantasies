@@ -56,13 +56,13 @@ export function CatSkyLayer() {
         <circle cx="750" cy="205" r="420" fill="url(#moonWide)" className="nc-moon-halo" />
         <circle cx="750" cy="205" r="265" fill="url(#moonHalo)" className="nc-moon-halo" />
 
-        {/* Задняя половина колец Сатурна (скрыта за диском луны) */}
-        <g transform="translate(750, 205) rotate(-14)" fill="none" strokeLinecap="round">
-          <path d="M -258 0 A 258 62 0 0 1 258 0" stroke="#ffe699" strokeWidth="10" opacity="0.22" />
-          <path d="M -234 0 A 234 56 0 0 1 234 0" stroke="#fff3c4" strokeWidth="22" opacity="0.36" />
-          <path d="M -204 0 A 204 49 0 0 1 204 0" stroke="#fceea7" strokeWidth="18" opacity="0.46" />
-          <path d="M -178 0 A 178 43 0 0 1 178 0" stroke="#e3ca76" strokeWidth="12" opacity="0.34" />
-          <path d="M -156 0 A 156 37 0 0 1 156 0" stroke="#fff8d6" strokeWidth="7" opacity="0.24" />
+        {/* Задняя половина колец — уходит за луну, слегка полупрозрачная */}
+        <g transform="translate(750, 205) rotate(24)" fill="none" strokeLinecap="butt" opacity="0.72">
+          <path d="M -258 0 A 258 64 0 0 1 258 0" stroke="#e9cf7c" strokeWidth="10" />
+          <path d="M -236 0 A 236 58.5 0 0 1 236 0" stroke="#fff3c4" strokeWidth="22" />
+          <path d="M -206 0 A 206 51 0 0 1 206 0" stroke="#fceea7" strokeWidth="18" />
+          <path d="M -180 0 A 180 44.5 0 0 1 180 0" stroke="#d9be6c" strokeWidth="12" />
+          <path d="M -158 0 A 158 39 0 0 1 158 0" stroke="#fff8d6" strokeWidth="6" />
         </g>
 
         <circle cx="750" cy="205" r="112" fill="url(#moonDisc)" />
@@ -73,13 +73,13 @@ export function CatSkyLayer() {
         <circle cx="695" cy="215" r="11" fill="#cfa94e" opacity="0.35" />
         <circle cx="760" cy="198" r="9" fill="#c7a146" opacity="0.3" />
 
-        {/* Передняя половина колец Сатурна (проходит перед диском луны) */}
-        <g transform="translate(750, 205) rotate(-14)" fill="none" strokeLinecap="round">
-          <path d="M -258 0 A 258 62 0 0 0 258 0" stroke="#ffe699" strokeWidth="10" opacity="0.26" />
-          <path d="M -234 0 A 234 56 0 0 0 234 0" stroke="#fff3c4" strokeWidth="22" opacity="0.44" />
-          <path d="M -204 0 A 204 49 0 0 0 204 0" stroke="#fceea7" strokeWidth="18" opacity="0.54" />
-          <path d="M -178 0 A 178 43 0 0 0 178 0" stroke="#e3ca76" strokeWidth="12" opacity="0.4" />
-          <path d="M -156 0 A 156 37 0 0 0 156 0" stroke="#fff8d6" strokeWidth="7" opacity="0.28" />
+        {/* Передняя половина колец — плотная, непрозрачная, полосы не пересекаются */}
+        <g transform="translate(750, 205) rotate(24)" fill="none" strokeLinecap="butt">
+          <path d="M -258 0 A 258 64 0 0 0 258 0" stroke="#e9cf7c" strokeWidth="10" />
+          <path d="M -236 0 A 236 58.5 0 0 0 236 0" stroke="#fff3c4" strokeWidth="22" />
+          <path d="M -206 0 A 206 51 0 0 0 206 0" stroke="#fceea7" strokeWidth="18" />
+          <path d="M -180 0 A 180 44.5 0 0 0 180 0" stroke="#d9be6c" strokeWidth="12" />
+          <path d="M -158 0 A 158 39 0 0 0 158 0" stroke="#fff8d6" strokeWidth="6" />
         </g>
       </g>
 
