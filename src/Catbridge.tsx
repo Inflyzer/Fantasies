@@ -4,11 +4,11 @@ export function CatBridgeLayer() {
   return (
     <g id="bridge">
       <defs>
-        <radialGradient id="headlightBeam" cx="50%" cy="15%" r="85%">
-          <stop offset="0%" stopColor="#fff8d6" stopOpacity="0.46" />
-          <stop offset="55%" stopColor="#fff3b0" stopOpacity="0.18" />
+        <linearGradient id="headlightCone" x1="65%" y1="0%" x2="25%" y2="100%">
+          <stop offset="0%" stopColor="#fff8d6" stopOpacity="0.45" />
+          <stop offset="45%" stopColor="#fff3b0" stopOpacity="0.18" />
           <stop offset="100%" stopColor="#fff3b0" stopOpacity="0" />
-        </radialGradient>
+        </linearGradient>
       </defs>
 
       <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
@@ -154,8 +154,8 @@ export function CatBridgeLayer() {
 
       {/* Встречная полоса 3: легковушка + грузовик */}
       <g className="nc-car-3a">
-        <ellipse cx="-8.5" cy="13" rx="9" ry="13" fill="url(#headlightBeam)" />
-        <ellipse cx="8.5" cy="13" rx="9" ry="13" fill="url(#headlightBeam)" />
+        <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
+        <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
         <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
         <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
@@ -165,8 +165,8 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
       </g>
       <g className="nc-car-3b">
-        <ellipse cx="-10" cy="15" rx="10" ry="15" fill="url(#headlightBeam)" />
-        <ellipse cx="10" cy="15" rx="10" ry="15" fill="url(#headlightBeam)" />
+        <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+        <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1" />
         <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#93c5fd" opacity="0.9" />
         <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#eff6ff" strokeWidth="1.3" strokeLinecap="round" />
@@ -181,8 +181,8 @@ export function CatBridgeLayer() {
 
       {/* Встречная полоса 4: легковушка + грузовик */}
       <g className="nc-car-4a">
-        <ellipse cx="-8.5" cy="13" rx="9" ry="13" fill="url(#headlightBeam)" />
-        <ellipse cx="8.5" cy="13" rx="9" ry="13" fill="url(#headlightBeam)" />
+        <polygon points="-10,-1 -7,-1 -35,34 -12,34" fill="url(#headlightCone)" />
+        <polygon points="7,-1 10,-1 -10,34 13,34" fill="url(#headlightCone)" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
         <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
         <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
@@ -192,8 +192,8 @@ export function CatBridgeLayer() {
         <circle cx="8.5" cy="-2.5" r="2.8" fill="#ffffff" />
       </g>
       <g className="nc-car-4b">
-        <ellipse cx="-10" cy="15" rx="10" ry="15" fill="url(#headlightBeam)" />
-        <ellipse cx="10" cy="15" rx="10" ry="15" fill="url(#headlightBeam)" />
+        <polygon points="-11.5,-1 -8.5,-1 -40,40 -14,40" fill="url(#headlightCone)" />
+        <polygon points="8.5,-1 11.5,-1 -12,40 14,40" fill="url(#headlightCone)" />
         <rect x="-15" y="-32" width="30" height="35" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1" />
         <rect x="-11.5" y="-23" width="23" height="9" rx="1.5" fill="#bae6fd" opacity="0.92" />
         <line x1="-9" y1="-20.5" x2="9" y2="-20.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
