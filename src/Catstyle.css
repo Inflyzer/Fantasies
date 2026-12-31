@@ -103,6 +103,18 @@
   50% { transform: translate3d(-9px, 0, 0); opacity: 1; }
 }
 
+@keyframes ncWinFgFade {
+  0%, 18% { opacity: 0.88; }
+  42%, 58% { opacity: 0.06; }
+  82%, 100% { opacity: 0.88; }
+}
+
+@keyframes ncWinBgFade {
+  0%, 18% { opacity: 0.36; }
+  42%, 58% { opacity: 0.04; }
+  82%, 100% { opacity: 0.36; }
+}
+
 .nc-cloud-1 { animation: ncCloud1 68s linear infinite; will-change: transform; }
 .nc-cloud-2 { animation: ncCloud2 82s linear infinite; will-change: transform; }
 .nc-cloud-3 { animation: ncCloud1 54s linear -18s infinite; will-change: transform; }
@@ -130,3 +142,12 @@
 .nc-blink-a { animation: ncBlink 1.8s ease-in-out infinite; }
 .nc-blink-b { animation: ncBlink 2.3s ease-in-out -0.9s infinite; }
 .nc-ripples { animation: ncRipplesMove 4.2s ease-in-out infinite; will-change: transform; }
+
+.nc-win-fg-1 { animation: ncWinFgFade 9.5s ease-in-out 0s infinite; will-change: opacity; }
+.nc-win-fg-2 { animation: ncWinFgFade 11.5s ease-in-out -5.7s infinite; will-change: opacity; }
+.nc-win-fg-3 { animation: ncWinFgFade 13.5s ease-in-out -3.2s infinite; will-change: opacity; }
+.nc-win-fg-4 { animation: ncWinFgFade 15.5s ease-in-out -10.4s infinite; will-change: opacity; }
+
+.nc-win-bg-1 { animation: ncWinBgFade 10.5s ease-in-out -1.5s infinite; will-change: opacity; }
+.nc-win-bg-2 { animation: ncWinBgFade 12.5s ease-in-out -6.8s infinite; will-change: opacity; }
+.nc-win-bg-3 { animation: ncWinBgFade 14.5s ease-in-out -4.1s infinite; will-change: opacity; }

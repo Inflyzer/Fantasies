@@ -56,6 +56,15 @@ const W4: [number,number][] = [
 ];
 
 export function CatBgSkyscrapers() {
+  const w1Static = W1.filter((_, i) => i % 3 !== 0);
+  const w1Anim = W1.filter((_, i) => i % 3 === 0);
+
+  const w2Static = W2.filter((_, i) => i % 3 !== 1);
+  const w2Anim = W2.filter((_, i) => i % 3 === 1);
+
+  const w3Static = W3.filter((_, i) => i % 3 !== 2);
+  const w3Anim = W3.filter((_, i) => i % 3 === 2);
+
   return (
     <g id="city-bg-skyscrapers">
       {BG_BLDS.map(([x, y, w, h, fill, sx], i) => (
@@ -75,9 +84,15 @@ export function CatBgSkyscrapers() {
           )}
         </React.Fragment>
       ))}
-      <g fill="#5c76b8" opacity="0.32">{W1.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
-      <g fill="#748ec9" opacity="0.32">{W2.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
-      <g fill="#94a8d9" opacity="0.32">{W3.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+      <g fill="#5c76b8" opacity="0.32">{w1Static.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+      <g fill="#5c76b8" className="nc-win-bg-1">{w1Anim.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+
+      <g fill="#748ec9" opacity="0.32">{w2Static.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+      <g fill="#748ec9" className="nc-win-bg-2">{w2Anim.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+
+      <g fill="#94a8d9" opacity="0.32">{w3Static.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+      <g fill="#94a8d9" className="nc-win-bg-3">{w3Anim.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
+
       <g fill="#c9b37e" opacity="0.32">{W4.map(([x, y], i) => <rect key={i} x={x} y={y} width="3" height="4.5" />)}</g>
       <rect x="0" y="260" width="1000" height="212" fill="url(#cityHaze)" />
     </g>
