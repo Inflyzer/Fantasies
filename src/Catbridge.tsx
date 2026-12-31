@@ -102,8 +102,8 @@ export function CatBridgeLayer() {
 
       <g className="nc-car-1a">
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#7dd3fc" opacity="0.88" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
@@ -111,8 +111,8 @@ export function CatBridgeLayer() {
       </g>
       <g className="nc-car-1b">
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#0f172a" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#93c5fd" opacity="0.88" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#eff6ff" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#93c5fd" opacity="0.88" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#eff6ff" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
@@ -121,8 +121,8 @@ export function CatBridgeLayer() {
 
       <g className="nc-car-2a">
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#bae6fd" opacity="0.9" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
@@ -130,8 +130,8 @@ export function CatBridgeLayer() {
       </g>
       <g className="nc-car-2b">
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#0f172a" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#7dd3fc" opacity="0.88" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
         <circle cx="-8.5" cy="-2.5" r="2.6" fill="#ff2a4b" />
         <circle cx="8.5" cy="-2.5" r="4.8" fill="#ff2a4b" opacity="0.35" />
@@ -142,8 +142,8 @@ export function CatBridgeLayer() {
         <polygon points="-13,0 -5,0 -16,20 1,20" fill="#fff3b0" opacity="0.28" />
         <polygon points="5,0 13,0 -1,20 16,20" fill="#fff3b0" opacity="0.28" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#bae6fd" opacity="0.9" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
         <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
         <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
@@ -153,8 +153,8 @@ export function CatBridgeLayer() {
         <polygon points="-13,0 -5,0 -16,20 1,20" fill="#fff3b0" opacity="0.28" />
         <polygon points="5,0 13,0 -1,20 16,20" fill="#fff3b0" opacity="0.28" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#0f172a" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#93c5fd" opacity="0.88" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#eff6ff" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#93c5fd" opacity="0.88" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#eff6ff" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="5" fill="#fff9d6" opacity="0.38" />
         <circle cx="-8.5" cy="-2.5" r="2.8" fill="#fff9d6" />
         <circle cx="8.5" cy="-2.5" r="5" fill="#fff9d6" opacity="0.38" />
@@ -165,8 +165,8 @@ export function CatBridgeLayer() {
         <polygon points="-13,0 -5,0 -16,20 1,20" fill="#fff3b0" opacity="0.26" />
         <polygon points="5,0 13,0 -1,20 16,20" fill="#fff3b0" opacity="0.26" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#1e293b" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#7dd3fc" opacity="0.88" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#7dd3fc" opacity="0.88" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#e0f2fe" strokeWidth="1.2" opacity="0.9" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
         <circle cx="-8.5" cy="-2.5" r="2.8" fill="#ffffff" />
         <circle cx="8.5" cy="-2.5" r="5" fill="#ffffff" opacity="0.38" />
@@ -176,8 +176,8 @@ export function CatBridgeLayer() {
         <polygon points="-13,0 -5,0 -16,20 1,20" fill="#fff3b0" opacity="0.26" />
         <polygon points="5,0 13,0 -1,20 16,20" fill="#fff3b0" opacity="0.26" />
         <rect x="-13" y="-9" width="26" height="12" rx="3" fill="#0f172a" />
-        <rect x="-10" y="-14.5" width="20" height="6.5" rx="2" fill="#bae6fd" opacity="0.9" />
-        <line x1="-7" y1="-12.5" x2="7" y2="-12.5" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
+        <polygon points="-7.5,-15 7.5,-15 11,-8.5 -11,-8.5" fill="#bae6fd" opacity="0.9" />
+        <line x1="-5.5" y1="-13" x2="5.5" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.92" strokeLinecap="round" />
         <circle cx="-8.5" cy="-2.5" r="5" fill="#fff9d6" opacity="0.38" />
         <circle cx="-8.5" cy="-2.5" r="2.8" fill="#fff9d6" />
         <circle cx="8.5" cy="-2.5" r="5" fill="#fff9d6" opacity="0.38" />
