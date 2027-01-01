@@ -84,12 +84,30 @@ export function CatBridgePylonsBackBottom() {
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 8},${L_FAR_BASE_Y + 66} ${L_FAR_BASE_X - 8},${L_FAR_BASE_Y + 66}`}
         fill="#0d1529"
       />
+      <line
+        x1={L_FAR_BASE_X + 5}
+        y1={L_FAR_BASE_Y}
+        x2={L_FAR_BASE_X + 7}
+        y2={L_FAR_BASE_Y + 66}
+        stroke="#526ca1"
+        strokeWidth="1.2"
+        opacity="0.6"
+      />
       <ellipse cx={L_FAR_BASE_X} cy={L_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
 
       {/* Нижняя (подводная) часть левого ближнего пилона */}
       <polygon
         points={`${L_NEAR_BASE_X - 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116} ${L_NEAR_BASE_X - 15},${L_NEAR_BASE_Y + 116}`}
         fill="#0e162b"
+      />
+      <line
+        x1={L_NEAR_BASE_X + 11}
+        y1={L_NEAR_BASE_Y}
+        x2={L_NEAR_BASE_X + 14}
+        y2={L_NEAR_BASE_Y + 116}
+        stroke="#647fb8"
+        strokeWidth="1.8"
+        opacity="0.72"
       />
       <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
     </g>
@@ -176,6 +194,15 @@ export function CatBridgePylonsBack() {
         points={`${L_FAR_BASE_X - 6},${L_FAR_BASE_Y} ${L_FAR_BASE_X + 6},${L_FAR_BASE_Y} ${L_FAR_TOP[0] + 4},${L_FAR_TOP[1]} ${L_FAR_TOP[0] - 4},${L_FAR_TOP[1]}`}
         fill="#141e38"
       />
+      <line
+        x1={L_FAR_TOP[0] + 4}
+        y1={L_FAR_TOP[1]}
+        x2={L_FAR_BASE_X + 6}
+        y2={L_FAR_BASE_Y}
+        stroke="#6d88c4"
+        strokeWidth="1.3"
+        opacity="0.75"
+      />
       <rect
         x={L_FAR_TOP[0] - 6}
         y={L_FAR_TOP[1] - 3}
@@ -222,6 +249,15 @@ export function CatBridgePylonsBack() {
       <polygon
         points={`${L_NEAR_BASE_X + 11},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 17},${L_NEAR_BASE_Y - 3} ${L_NEAR_TOP[0] + 13},${L_NEAR_TOP[1]} ${L_NEAR_TOP[0] + 8},${L_NEAR_TOP[1]}`}
         fill="#090e1c"
+      />
+      <line
+        x1={L_NEAR_TOP[0] + 13}
+        y1={L_NEAR_TOP[1]}
+        x2={L_NEAR_BASE_X + 17}
+        y2={L_NEAR_BASE_Y - 3}
+        stroke="#7aa2f7"
+        strokeWidth="2"
+        opacity="0.82"
       />
       <rect
         x={L_NEAR_TOP[0] - 11}
