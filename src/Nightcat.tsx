@@ -54,8 +54,9 @@ export function NightCatArt() {
         </linearGradient>
 
         <linearGradient id="bridgeRoad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#26314d" />
-          <stop offset="100%" stopColor="#111729" />
+          <stop offset="0%" stopColor="#16191e" />
+          <stop offset="55%" stopColor="#0c0e12" />
+          <stop offset="100%" stopColor="#06070a" />
         </linearGradient>
 
         <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
