@@ -3,6 +3,14 @@ import React from 'react';
 export function CatHeroLayer() {
   return (
     <g id="foreground-hero">
+      <defs>
+        <linearGradient id="catFurRightLit" x1="80%" y1="0%" x2="20%" y2="100%">
+          <stop offset="0%" stopColor="#242e47" />
+          <stop offset="55%" stopColor="#101522" />
+          <stop offset="100%" stopColor="#06080d" />
+        </linearGradient>
+      </defs>
+
       <g id="foreground-roof">
         <polygon points="0,905 565,845 1000,890 1000,1000 0,1000" fill="url(#roofGrad)" />
         <polyline points="0,905 565,845 1000,890" fill="none" stroke="#4a6099" strokeWidth="3.5" opacity="0.7" />
@@ -54,35 +62,34 @@ export function CatHeroLayer() {
         <ellipse cx="10" cy="112" rx="72" ry="14" fill="#04060a" opacity="0.75" />
 
         <g className="nc-cat-tail">
-          <path d="M 45 96 C 95 95, 130 62, 118 22 C 112 2, 92 -4, 88 12 C 85 24, 98 35, 95 54 C 92 72, 68 82, 42 84 Z" fill="url(#catFur)" />
-          <path d="M 118 22 C 112 2, 92 -4, 88 12" fill="none" stroke="#89a7e6" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
+          <path d="M 45 96 C 95 95, 130 62, 118 22 C 112 2, 92 -4, 88 12 C 85 24, 98 35, 95 54 C 92 72, 68 82, 42 84 Z" fill="url(#catFurRightLit)" />
+          <path d="M 118 22 C 112 2, 92 -4, 88 12" fill="none" stroke="#9bb8f2" strokeWidth="2.2" opacity="0.72" strokeLinecap="round" />
         </g>
 
-        <path d="M -42 110 C -48 65, -36 12, -18 -18 L 28 -18 C 46 15, 56 68, 48 110 Z" fill="url(#catFur)" />
+        <path d="M -42 110 C -48 65, -36 12, -18 -18 L 28 -18 C 46 15, 56 68, 48 110 Z" fill="url(#catFurRightLit)" />
 
-        <ellipse cx="-26" cy="110" rx="14" ry="8" fill="#0a0d14" />
-        <ellipse cx="4" cy="111" rx="14" ry="8" fill="#0c1018" />
-
-        <path d="M -42 106 C -47 65, -36 14, -19 -16" fill="none" stroke="#9bb8f2" strokeWidth="2.5" opacity="0.65" strokeLinecap="round" />
+        <path d="M 48 106 C 55 66, 45 14, 28 -16" fill="none" stroke="#9bb8f2" strokeWidth="2.6" opacity="0.75" strokeLinecap="round" />
 
         <g className="nc-cat-head">
-          <ellipse cx="4" cy="-36" rx="34" ry="29" fill="url(#catFur)" />
+          <ellipse cx="4" cy="-36" rx="34" ry="29" fill="url(#catFurRightLit)" />
 
-          <polygon points="-27,-48 -33,-86 -5,-60" fill="#131826" />
-          <polyline points="-27,-48 -33,-86 -5,-60" fill="none" stroke="#9bb8f2" strokeWidth="2" opacity="0.7" strokeLinejoin="round" />
+          <polygon points="-27,-48 -33,-86 -5,-60" fill="#0d111c" />
+          <line x1="-33" y1="-86" x2="-5" y2="-60" stroke="#9bb8f2" strokeWidth="2" opacity="0.75" strokeLinecap="round" />
 
           <g className="nc-cat-ear">
-            <polygon points="12,-60 39,-86 34,-48" fill="#0d111c" />
-            <polyline points="12,-60 39,-86" fill="none" stroke="#7c98d4" strokeWidth="1.5" opacity="0.55" strokeLinecap="round" />
+            <polygon points="12,-60 39,-86 34,-48" fill="#131826" />
+            <polyline points="12,-60 39,-86 34,-48" fill="none" stroke="#9bb8f2" strokeWidth="2.1" opacity="0.82" strokeLinejoin="round" />
           </g>
 
-          <path d="M -25 -52 Q 4 -68 31 -52" fill="none" stroke="#9bb8f2" strokeWidth="2.2" opacity="0.65" strokeLinecap="round" />
+          <path d="M -12 -57 Q 10 -65 31 -52" fill="none" stroke="#9bb8f2" strokeWidth="2.2" opacity="0.72" strokeLinecap="round" />
 
-          <g stroke="#b8ccf5" strokeWidth="1.2" opacity="0.65" strokeLinecap="round">
+          <g stroke="#7c98d4" strokeWidth="1.1" opacity="0.34" strokeLinecap="round">
             <line x1="-26" y1="-34" x2="-54" y2="-38" />
             <line x1="-27" y1="-29" x2="-56" y2="-29" />
             <line x1="-25" y1="-24" x2="-52" y2="-20" />
+          </g>
 
+          <g stroke="#d4e3ff" strokeWidth="1.35" opacity="0.88" strokeLinecap="round">
             <line x1="34" y1="-34" x2="60" y2="-38" />
             <line x1="35" y1="-29" x2="62" y2="-29" />
             <line x1="33" y1="-24" x2="58" y2="-20" />
