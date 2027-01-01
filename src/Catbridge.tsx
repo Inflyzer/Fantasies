@@ -404,6 +404,8 @@ export function CatBridgeLayer() {
       )}
 
       <CatBridgePylonsFront />
+
+      <polygon points="351,1020 373,1020 522,474 520,474" fill="#0c1222" />
     </g>
   );
 }
