@@ -89,9 +89,8 @@ export function CatBridgePylonsBackBottom() {
         y1={L_FAR_BASE_Y}
         x2={L_FAR_BASE_X + 7}
         y2={L_FAR_BASE_Y + 66}
-        stroke="#526ca1"
+        stroke="#26375e"
         strokeWidth="1.2"
-        opacity="0.6"
       />
       <ellipse cx={L_FAR_BASE_X} cy={L_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
 
@@ -102,7 +101,7 @@ export function CatBridgePylonsBackBottom() {
       />
       <polygon
         points={`${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 18},${L_NEAR_BASE_Y - 3} ${L_NEAR_BASE_X + 21},${L_NEAR_BASE_Y + 113} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116}`}
-        fill="#1b2847"
+        fill="#26375e"
       />
       <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
     </g>
@@ -194,9 +193,8 @@ export function CatBridgePylonsBack() {
         y1={L_FAR_TOP[1]}
         x2={L_FAR_BASE_X + 6}
         y2={L_FAR_BASE_Y}
-        stroke="#6d88c4"
+        stroke="#26375e"
         strokeWidth="1.3"
-        opacity="0.75"
       />
       <rect
         x={L_FAR_TOP[0] - 6}
@@ -299,9 +297,8 @@ export function CatBridgePylonsFrontBottom() {
         y1={R_FAR_BASE_Y}
         x2={R_FAR_BASE_X + 7}
         y2={R_FAR_BASE_Y + 66}
-        stroke="#526ca1"
+        stroke="#26375e"
         strokeWidth="1.2"
-        opacity="0.6"
       />
       <ellipse cx={R_FAR_BASE_X} cy={R_FAR_BASE_Y + 66} rx="13" ry="2.4" fill="#7dd3fc" opacity="0.22" />
 
@@ -312,7 +309,7 @@ export function CatBridgePylonsFrontBottom() {
       />
       <polygon
         points={`${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 20},${R_NEAR_BASE_Y - 4} ${R_NEAR_BASE_X + 23},${R_NEAR_BASE_Y + 111} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116}`}
-        fill="#1b2847"
+        fill="#26375e"
       />
       <ellipse cx={R_NEAR_BASE_X} cy={R_NEAR_BASE_Y + 116} rx="26" ry="4.2" fill="#7dd3fc" opacity="0.26" />
     </g>
@@ -405,9 +402,8 @@ export function CatBridgePylonsFront() {
           y1={R_FAR_TOP[1]}
           x2={R_FAR_BASE_X + 6}
           y2={R_FAR_BASE_Y}
-          stroke="#6d88c4"
+          stroke="#26375e"
           strokeWidth="1.3"
-          opacity="0.75"
         />
         <rect
           x={R_FAR_TOP[0] - 6}
