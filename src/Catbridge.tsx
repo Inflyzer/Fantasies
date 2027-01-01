@@ -5,144 +5,17 @@ import {
   CatBridgePylonsFront,
   CatBridgePylonsFrontBottom,
 } from './Catpylons';
-
-interface LaneSpec {
-  id: string;
-  dir: 'away' | 'toward';
-  startX: number;
-  startY: number;
-  startScale: number;
-  endX: number;
-  endY: number;
-  endScale: number;
-}
-
-type VehicleKind = 'car' | 'truck' | 'bus';
-
-const DARK_BODY = '#131c2e';
-const LIGHT_BODY = '#3b4963';
-const SLOTS_PER_LANE = 12;
-
-const MIN_DURATION = 10.0;
-const MAX_DURATION = 15.0;
-const TRUCK_CHANCE = 0.2;
-const BUS_CHANCE = 0.2;
-
-const LANES: LaneSpec[] = [
-  {
-    id: 'lane1',
-    dir: 'toward',
-    startX: 483.9,
-    startY: 476,
-    startScale: 0.11,
-    endX: -120.0,
-    endY: 948,
-    endScale: 1.56,
-  },
-  {
-    id: 'lane2',
-    dir: 'toward',
-    startX: 493.0,
-    startY: 476,
-    startScale: 0.11,
-    endX: 10.0,
-    endY: 948,
-    endScale: 1.56,
-  },
-  {
-    id: 'lane3',
-    dir: 'away',
-    startX: 147.0,
-    startY: 948,
-    startScale: 1.56,
-    endX: 503.5,
-    endY: 476,
-    endScale: 0.11,
-  },
-  {
-    id: 'lane4',
-    dir: 'away',
-    startX: 278.0,
-    startY: 948,
-    startScale: 1.56,
-    endX: 512.5,
-    endY: 476,
-    endScale: 0.11,
-  },
-];
-
-interface VehicleState {
-  kind: VehicleKind;
-  isLight: boolean;
-  active: boolean;
-  startTime: number;
-  duration: number;
-  spawnTriggerU: number;
-  hasSpawnedNext: boolean;
-}
-
-interface DashPoly {
-  points: string;
-  opacity: number;
-}
-
-function easeProgress(u: number, dir: 'away' | 'toward'): number {
-  const c = Math.max(0, Math.min(1, u));
-  if (dir === 'away') {
-    return 1 - Math.pow(1 - c, 2.35);
-  }
-  return Math.pow(c, 2.35);
-}
-
-function randBetween(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-
-function pickVehicleKind(): VehicleKind {
-  const r = Math.random();
-  if (r < BUS_CHANCE) return 'bus';
-  if (r < BUS_CHANCE + TRUCK_CHANCE) return 'truck';
-  return 'car';
-}
-
-function buildPerspectiveDashes(
-  xNear: number,
-  yNear: number,
-  xFar: number,
-  yFar: number
-): DashPoly[] {
-  const result: DashPoly[] = [];
-  const stepCycle = 0.044;
-  const dashRatio = 0.46;
-
-  for (let u0 = 0.012; u0 < 0.96; u0 += stepCycle) {
-    const u1 = Math.min(0.97, u0 + stepCycle * dashRatio);
-    const p0 = easeProgress(u0, 'away');
-    const p1 = easeProgress(u1, 'away');
-
-    const cx0 = xNear + (xFar - xNear) * p0;
-    const cy0 = yNear + (yFar - yNear) * p0;
-    const cx1 = xNear + (xFar - xNear) * p1;
-    const cy1 = yNear + (yFar - yNear) * p1;
-
-    const w0 = 3.2 * (1 - p0) + 0.35 * p0;
-    const w1 = 3.2 * (1 - p1) + 0.35 * p1;
-
-    const fade = u0 > 0.78 ? Math.max(0.12, 1 - (u0 - 0.78) / 0.2) : 1;
-    const opacity = Number((0.72 * fade).toFixed(3));
-
-    const pts = [
-      `${(cx0 - w0).toFixed(2)},${cy0.toFixed(2)}`,
-      `${(cx0 + w0).toFixed(2)},${cy0.toFixed(2)}`,
-      `${(cx1 + w1).toFixed(2)},${cy1.toFixed(2)}`,
-      `${(cx1 - w1).toFixed(2)},${cy1.toFixed(2)}`,
-    ].join(' ');
-
-    result.push({ points: pts, opacity });
-  }
-
-  return result;
-}
+import {
+  DARK_BODY,
+  LIGHT_BODY,
+  SLOTS_PER_LANE,
+  LANES,
+  type VehicleState,
+  easeProgress,
+  buildPerspectiveDashes,
+  createInitialTrafficState,
+  stepTrafficSimulation,
+} from './Cattraffic';
 
 export function CatBridgeLayer() {
   const carDarkRefs = useRef<Record<string, SVGGElement | null>>({});
@@ -160,39 +33,7 @@ export function CatBridgeLayer() {
 
   useEffect(() => {
     let rafId = 0;
-    const now0 = performance.now() / 1000;
-
-    const states: Record<string, VehicleState[]> = {};
-    for (const lane of LANES) {
-      const slotList: VehicleState[] = [];
-      const firstDuration = randBetween(MIN_DURATION, MAX_DURATION);
-      const initialU = randBetween(0.1, 0.9);
-      const firstStartTime = now0 - firstDuration * initialU;
-
-      slotList.push({
-        kind: pickVehicleKind(),
-        isLight: Math.random() < 0.5,
-        active: true,
-        startTime: firstStartTime,
-        duration: firstDuration,
-        spawnTriggerU: randBetween(0.1, 0.9),
-        hasSpawnedNext: false,
-      });
-
-      for (let i = 1; i < SLOTS_PER_LANE; i++) {
-        slotList.push({
-          kind: 'car',
-          isLight: false,
-          active: false,
-          startTime: 0,
-          duration: MIN_DURATION,
-          spawnTriggerU: 0.5,
-          hasSpawnedNext: false,
-        });
-      }
-
-      states[lane.id] = slotList;
-    }
+    const states = createInitialTrafficState(performance.now() / 1000);
 
     const hideAllForSlot = (key: string) => {
       const a = carDarkRefs.current[key];
@@ -219,74 +60,43 @@ export function CatBridgeLayer() {
       return v.isLight ? carLightRefs.current[key] : carDarkRefs.current[key];
     };
 
-    const spawnFollower = (lane: LaneSpec, leader: VehicleState, t: number) => {
-      const list = states[lane.id];
-      const freeSlot = list.find((s) => !s.active);
-      if (!freeSlot) return;
-
-      const remainingTime = Math.max(0, leader.startTime + leader.duration - t);
-      const minSafeDuration = remainingTime / 0.9;
-      const lowerBound = Math.max(MIN_DURATION, minSafeDuration);
-      const duration =
-        lowerBound >= MAX_DURATION ? lowerBound : randBetween(lowerBound, MAX_DURATION);
-
-      freeSlot.kind = pickVehicleKind();
-      freeSlot.isLight = Math.random() < 0.5;
-      freeSlot.active = true;
-      freeSlot.startTime = t;
-      freeSlot.duration = duration;
-      freeSlot.spawnTriggerU = randBetween(0.1, 0.9);
-      freeSlot.hasSpawnedNext = false;
-    };
-
-    const updateVehicle = (lane: LaneSpec, v: VehicleState, idx: number, t: number) => {
-      const key = `${lane.id}_${idx}`;
-
-      if (!v.active) {
-        hideAllForSlot(key);
-        return;
-      }
-
-      const rawU = (t - v.startTime) / v.duration;
-      if (rawU >= 1) {
-        v.active = false;
-        hideAllForSlot(key);
-        return;
-      }
-
-      if (!v.hasSpawnedNext && rawU >= v.spawnTriggerU) {
-        v.hasSpawnedNext = true;
-        spawnFollower(lane, v, t);
-      }
-
-      const p = easeProgress(rawU, lane.dir);
-      const x = lane.startX + (lane.endX - lane.startX) * p;
-      const y = lane.startY + (lane.endY - lane.startY) * p;
-      const scale = lane.startScale + (lane.endScale - lane.startScale) * p;
-
-      let alpha = 1;
-      if (lane.dir === 'away') {
-        if (rawU > 0.9) alpha = Math.max(0, 1 - (rawU - 0.9) / 0.1);
-      } else {
-        if (rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
-      }
-
-      hideAllForSlot(key);
-      const activeEl = getActiveEl(key, v);
-      if (activeEl) {
-        activeEl.style.opacity = alpha.toFixed(3);
-        activeEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-      }
-    };
-
     const tick = (nowMs: number) => {
       const t = nowMs / 1000;
+      stepTrafficSimulation(states, t);
+
       for (const lane of LANES) {
         const list = states[lane.id];
         for (let i = 0; i < SLOTS_PER_LANE; i++) {
-          updateVehicle(lane, list[i], i, t);
+          const key = `${lane.id}_${i}`;
+          const v = list[i];
+
+          if (!v.active) {
+            hideAllForSlot(key);
+            continue;
+          }
+
+          const rawU = (t - v.startTime) / v.duration;
+          const p = easeProgress(rawU, lane.dir);
+          const x = lane.startX + (lane.endX - lane.startX) * p;
+          const y = lane.startY + (lane.endY - lane.startY) * p;
+          const scale = lane.startScale + (lane.endScale - lane.startScale) * p;
+
+          let alpha = 1;
+          if (lane.dir === 'away') {
+            if (rawU > 0.9) alpha = Math.max(0, 1 - (rawU - 0.9) / 0.1);
+          } else {
+            if (rawU < 0.08) alpha = Math.max(0, rawU / 0.08);
+          }
+
+          hideAllForSlot(key);
+          const activeEl = getActiveEl(key, v);
+          if (activeEl) {
+            activeEl.style.opacity = alpha.toFixed(3);
+            activeEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+          }
         }
       }
+
       rafId = window.requestAnimationFrame(tick);
     };
 
