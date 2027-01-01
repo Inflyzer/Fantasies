@@ -138,6 +138,8 @@ export function buildPerspectiveDashes(
   return result;
 }
 
+const lastFrameTimeMap = new WeakMap<Record<string, VehicleState[]>, number>();
+
 export function createInitialTrafficState(now0: number): Record<string, VehicleState[]> {
   const simStart = now0 - WARMUP_SECONDS;
   const states: Record<string, VehicleState[]> = {};
@@ -183,13 +185,14 @@ export function createInitialTrafficState(now0: number): Record<string, VehicleS
   }
 
   for (let simT = simStart; simT < now0; simT += WARMUP_STEP) {
-    stepTrafficSimulation(states, simT);
+    advanceTraffic(states, simT);
   }
 
+  lastFrameTimeMap.set(states, now0);
   return states;
 }
 
-export function stepTrafficSimulation(states: Record<string, VehicleState[]>, t: number): void {
+function advanceTraffic(states: Record<string, VehicleState[]>, t: number): void {
   for (const lane of LANES) {
     const list = states[lane.id];
     for (let i = 0; i < SLOTS_PER_LANE; i++) {
@@ -222,4 +225,24 @@ export function stepTrafficSimulation(states: Record<string, VehicleState[]>, t:
       }
     }
   }
+}
+
+export function stepTrafficSimulation(states: Record<string, VehicleState[]>, t: number): void {
+  const prevT = lastFrameTimeMap.get(states);
+  if (prevT !== undefined) {
+    const dt = t - prevT;
+    if (dt > 0.1) {
+      const frozenGap = dt - 1 / 60;
+      for (const lane of LANES) {
+        const list = states[lane.id];
+        for (let i = 0; i < SLOTS_PER_LANE; i++) {
+          if (list[i].active) {
+            list[i].startTime += frozenGap;
+          }
+        }
+      }
+    }
+  }
+  lastFrameTimeMap.set(states, t);
+  advanceTraffic(states, t);
 }
