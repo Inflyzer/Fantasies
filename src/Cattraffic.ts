@@ -231,15 +231,22 @@ export function stepTrafficSimulation(states: Record<string, VehicleState[]>, t:
   const prevT = lastFrameTimeMap.get(states);
   if (prevT !== undefined) {
     const dt = t - prevT;
-    if (dt > 0.1) {
-      const frozenGap = dt - 1 / 60;
-      for (const lane of LANES) {
-        const list = states[lane.id];
-        for (let i = 0; i < SLOTS_PER_LANE; i++) {
-          if (list[i].active) {
-            list[i].startTime += frozenGap;
+    if (dt > WARMUP_STEP) {
+      let simStart = prevT;
+      if (dt > WARMUP_SECONDS) {
+        const skipGap = dt - WARMUP_SECONDS;
+        for (const lane of LANES) {
+          const list = states[lane.id];
+          for (let i = 0; i < SLOTS_PER_LANE; i++) {
+            if (list[i].active) {
+              list[i].startTime += skipGap;
+            }
           }
         }
+        simStart = t - WARMUP_SECONDS;
+      }
+      for (let simT = simStart + WARMUP_STEP; simT < t; simT += WARMUP_STEP) {
+        advanceTraffic(states, simT);
       }
     }
   }
