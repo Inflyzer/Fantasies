@@ -14,6 +14,7 @@ import {
   CatBridgeCarsToward,
   CatBridgeCarsAway,
 } from './Catcars';
+import { CatYachtShip } from './Catyacht';
 import {
   SLOTS_PER_LANE,
   LANES,
@@ -145,6 +146,8 @@ export function CatBridgeLayer() {
 
       <CatBridgePylonsBackBottom />
       <CatBridgePylonsFrontBottom />
+
+      <CatYachtShip />
 
       <polygon points="180,765 215,765 220,1020 175,1020" fill="#0b1121" />
       <polygon points="325,765 360,765 365,1020 320,1020" fill="#080d1a" />

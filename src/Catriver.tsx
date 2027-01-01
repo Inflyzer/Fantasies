@@ -2,7 +2,6 @@ import React from 'react';
 import { SHORE_LAMPS, BEACONS, RIPPLES, BEAM_CAPS_A, BEAM_CAPS_B } from './Catriverdata';
 import { CatCargoShip } from './Catcargo';
 import { CatLinerShip } from './Catliner';
-import { CatYachtShip } from './Catyacht';
 
 export function CatRiverLayer() {
   return (
@@ -50,7 +49,6 @@ export function CatRiverLayer() {
 
       <CatCargoShip />
       <CatLinerShip />
-      <CatYachtShip />
     </g>
   );
 }
