@@ -134,8 +134,8 @@ export function CatBridgeLayer() {
       <polygon points="-316,1020 480,474 522,474 373,1020" fill="#0c1222" />
       <polygon points="-300,1020 482,474 520,474 351,1020" fill="url(#bridgeRoad)" />
 
-      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#3a4a73" />
-      <polygon points="323,1020 353,1020 521,474 517,474" fill="#2d3b5e" />
+      <polygon points="-314,1020 -278,1020 484,474 480,474" fill="#4f6499" />
+      <polygon points="323,1020 353,1020 521,474 517,474" fill="#3f5280" />
 
       <polygon points="8,1020 22,1020 501,474 499,474" fill="#f4a261" opacity="0.9" />
 
@@ -405,7 +405,7 @@ export function CatBridgeLayer() {
 
       <CatBridgePylonsFront />
 
-      <polygon points="351,1020 373,1020 522,474 520,474" fill="#0c1222" />
+      <polygon points="351,1020 373,1020 522,474 520,474" fill="#26375e" />
     </g>
   );
 }

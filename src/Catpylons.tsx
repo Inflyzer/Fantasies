@@ -100,14 +100,9 @@ export function CatBridgePylonsBackBottom() {
         points={`${L_NEAR_BASE_X - 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116} ${L_NEAR_BASE_X - 15},${L_NEAR_BASE_Y + 116}`}
         fill="#0e162b"
       />
-      <line
-        x1={L_NEAR_BASE_X + 11}
-        y1={L_NEAR_BASE_Y}
-        x2={L_NEAR_BASE_X + 14}
-        y2={L_NEAR_BASE_Y + 116}
-        stroke="#647fb8"
-        strokeWidth="1.8"
-        opacity="0.72"
+      <polygon
+        points={`${L_NEAR_BASE_X + 12},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 18},${L_NEAR_BASE_Y - 3} ${L_NEAR_BASE_X + 21},${L_NEAR_BASE_Y + 113} ${L_NEAR_BASE_X + 15},${L_NEAR_BASE_Y + 116}`}
+        fill="#1b2847"
       />
       <ellipse cx={L_NEAR_BASE_X} cy={L_NEAR_BASE_Y + 116} rx="25" ry="4" fill="#7dd3fc" opacity="0.26" />
     </g>
@@ -248,16 +243,7 @@ export function CatBridgePylonsBack() {
       />
       <polygon
         points={`${L_NEAR_BASE_X + 11},${L_NEAR_BASE_Y} ${L_NEAR_BASE_X + 17},${L_NEAR_BASE_Y - 3} ${L_NEAR_TOP[0] + 13},${L_NEAR_TOP[1]} ${L_NEAR_TOP[0] + 8},${L_NEAR_TOP[1]}`}
-        fill="#090e1c"
-      />
-      <line
-        x1={L_NEAR_TOP[0] + 13}
-        y1={L_NEAR_TOP[1]}
-        x2={L_NEAR_BASE_X + 17}
-        y2={L_NEAR_BASE_Y - 3}
-        stroke="#7aa2f7"
-        strokeWidth="2"
-        opacity="0.82"
+        fill="#26375e"
       />
       <rect
         x={L_NEAR_TOP[0] - 11}
@@ -326,16 +312,7 @@ export function CatBridgePylonsFrontBottom() {
       />
       <polygon
         points={`${R_NEAR_BASE_X + 12},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 20},${R_NEAR_BASE_Y - 4} ${R_NEAR_BASE_X + 23},${R_NEAR_BASE_Y + 111} ${R_NEAR_BASE_X + 15},${R_NEAR_BASE_Y + 116}`}
-        fill="#070a12"
-      />
-      <line
-        x1={R_NEAR_BASE_X + 19}
-        y1={R_NEAR_BASE_Y - 4}
-        x2={R_NEAR_BASE_X + 22}
-        y2={R_NEAR_BASE_Y + 111}
-        stroke="#647fb8"
-        strokeWidth="1.8"
-        opacity="0.72"
+        fill="#1b2847"
       />
       <ellipse cx={R_NEAR_BASE_X} cy={R_NEAR_BASE_Y + 116} rx="26" ry="4.2" fill="#7dd3fc" opacity="0.26" />
     </g>
@@ -479,16 +456,7 @@ export function CatBridgePylonsFront() {
         />
         <polygon
           points={`${R_NEAR_BASE_X + 11},${R_NEAR_BASE_Y} ${R_NEAR_BASE_X + 18},${R_NEAR_BASE_Y - 3} ${R_NEAR_TOP[0] + 13},${R_NEAR_TOP[1]} ${R_NEAR_TOP[0] + 8},${R_NEAR_TOP[1]}`}
-          fill="#080c17"
-        />
-        <line
-          x1={R_NEAR_TOP[0] + 13}
-          y1={R_NEAR_TOP[1]}
-          x2={R_NEAR_BASE_X + 18}
-          y2={R_NEAR_BASE_Y - 3}
-          stroke="#7aa2f7"
-          strokeWidth="2"
-          opacity="0.82"
+          fill="#26375e"
         />
         <rect
           x={R_NEAR_TOP[0] - 11}
