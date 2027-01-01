@@ -65,14 +65,14 @@
   100% { opacity: 0; }
 }
 
-@keyframes ncShipRight {
-  0% { transform: translate3d(-180px, 0, 0); }
-  100% { transform: translate3d(1180px, 0, 0); }
+@keyframes ncShipLeft {
+  0% { transform: translate3d(1180px, 0, 0); }
+  100% { transform: translate3d(-240px, 0, 0); }
 }
 
-@keyframes ncShipLeft {
-  0% { transform: translate3d(1160px, 0, 0); }
-  100% { transform: translate3d(-180px, 0, 0); }
+@keyframes ncShipRight {
+  0% { transform: translate3d(-240px, 0, 0); }
+  100% { transform: translate3d(1180px, 0, 0); }
 }
 
 @keyframes ncTailWag {
@@ -161,8 +161,9 @@
 .nc-meteor-2 { animation: ncMeteor2 11s linear infinite; will-change: transform, opacity; }
 .nc-meteor-3 { animation: ncMeteor3 13.5s linear infinite; will-change: transform, opacity; }
 
-.nc-ship-right { animation: ncShipRight 38s linear -8s infinite; will-change: transform; }
-.nc-ship-left { animation: ncShipLeft 46s linear -19s infinite; will-change: transform; }
+.nc-ship-cargo { animation: ncShipLeft 58s linear -14s infinite; will-change: transform; }
+.nc-ship-liner { animation: ncShipRight 42s linear -11s infinite; will-change: transform; }
+.nc-ship-yacht { animation: ncShipLeft 34s linear -21s infinite; will-change: transform; }
 
 .nc-cat-tail { transform-origin: 48px 95px; animation: ncTailWag 5.5s ease-in-out infinite; }
 .nc-cat-ear { transform-origin: 22px -55px; animation: ncEarTwitch 6.5s ease-in-out infinite; }
