@@ -81,7 +81,7 @@ export function CatHeroLayer() {
             <polyline points="12,-60 39,-86 34,-48" fill="none" stroke="#9bb8f2" strokeWidth="2.1" opacity="0.82" strokeLinejoin="round" />
           </g>
 
-          <path d="M -12 -57 Q 10 -65 31 -52" fill="none" stroke="#9bb8f2" strokeWidth="2.2" opacity="0.72" strokeLinecap="round" />
+          <path d="M -12 -57 Q 13 -65 34 -48" fill="none" stroke="#9bb8f2" strokeWidth="2.2" opacity="0.72" strokeLinecap="round" />
 
           <g stroke="#7c98d4" strokeWidth="1.1" opacity="0.34" strokeLinecap="round">
             <line x1="-26" y1="-34" x2="-54" y2="-38" />
